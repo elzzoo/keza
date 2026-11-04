@@ -37,15 +37,16 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     // Persist email in the JWT so we can use it server-side
     async jwt({ token, user }) {
-      if (user?.email) token.email = user.email;
+      if (user?.email) {
+        token.email = user.email;
+        await grantTrialIfNew(user.email);
+      }
       return token;
     },
     // Expose email in the session object visible to useSession()
     async session({ session, token }) {
       if (token.email && session.user) {
         session.user.email = String(token.email);
-        // Grant 7-day trial to new users (only once per email)
-        await grantTrialIfNew(token.email);
       }
       return session;
     },

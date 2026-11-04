@@ -61,25 +61,16 @@ export async function revokePro(email: string): Promise<void> {
 export async function grantTrialIfNew(email: string): Promise<boolean> {
   try {
     const now = new Date();
-    const existingTrial = await redis.get<TrialStatus>(TRIAL_KEY(email));
-
-    // Check if trial exists AND has not yet expired
-    if (existingTrial !== null && new Date(existingTrial.expiresAt) > now) {
-      return false; // Already has a valid (non-expired) trial
-    }
-
-    // If trial is expired, delete it and grant a new one
-    if (existingTrial !== null && new Date(existingTrial.expiresAt) <= now) {
-      await redis.del(TRIAL_KEY(email.toLowerCase()));
-    }
-
     const expiresAt = new Date(now.getTime() + TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000);
     const status: TrialStatus = {
       createdAt: now.toISOString(),
       expiresAt: expiresAt.toISOString(),
     };
     const lowerEmail = email.toLowerCase();
-    await redis.set(TRIAL_KEY(lowerEmail), JSON.stringify(status));
+    // Keep the original record after expiry so neither a later login nor a
+    // concurrent login can create another trial for the same email.
+    const granted = await redis.set(TRIAL_KEY(lowerEmail), JSON.stringify(status), { nx: true });
+    if (granted !== "OK") return false;
     await redis.sadd("keza:trial:pending_reminders", lowerEmail);
     return true;
   } catch {
@@ -140,7 +131,8 @@ export async function needsTrialReminder(email: string): Promise<boolean> {
 /** Revoke trial for a user */
 export async function revokeTrial(email: string): Promise<void> {
   try {
-    await redis.del(TRIAL_KEY(email));
+    const revokedAt = new Date().toISOString();
+    await redis.set(TRIAL_KEY(email), JSON.stringify({ createdAt: revokedAt, expiresAt: revokedAt }));
   } catch {
     // fail open
   }
