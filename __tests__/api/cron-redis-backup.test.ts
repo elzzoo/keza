@@ -123,8 +123,8 @@ describe("GET /api/cron/redis-backup", () => {
     const res = await GET(new NextRequest("http://localhost/api/cron/redis-backup"));
     const data = await res.json();
 
-    expect(res.status).toBe(200);
-    expect(data.ok).toBe(true);
+    expect(res.status).toBe(503);
+    expect(data.ok).toBe(false);
     expect(data.emailed).toBe(false);
     expect(data.counts).toEqual(backup.counts);
     expect(mockRedisSet).toHaveBeenCalledWith(
@@ -152,6 +152,11 @@ describe("GET /api/cron/redis-backup", () => {
       { counts: backup.counts },
     );
     expect(mockResendSend).not.toHaveBeenCalled();
+    expect(mockRedisSet).toHaveBeenCalledWith(
+      expect.stringContaining(":job:api:cron:redis-backup"),
+      expect.objectContaining({ status: "rejected" }),
+      expect.anything(),
+    );
   });
 
   it("emails the JSON backup when ADMIN_BACKUP_EMAIL is configured", async () => {

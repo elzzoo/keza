@@ -121,6 +121,18 @@ describe("observed daily crons", () => {
     );
   });
 
+  it("rejects a malformed JSON success response", async () => {
+    const run = observeDailyCron("/api/cron/deals", async () =>
+      new Response("{not-json", { status: 200, headers: { "content-type": "application/json" } }),
+    );
+    await run(request);
+    expect(mockRedisSet).toHaveBeenCalledWith(
+      expect.stringContaining(":job:api:cron:deals"),
+      expect.objectContaining({ status: "rejected", statusCode: 200 }),
+      expect.anything(),
+    );
+  });
+
   it("does not let an unauthorized call alter cron state", async () => {
     mockHasCronSecret.mockReturnValue(false);
     const run = observeDailyCron("/api/cron/deals", async () => new Response("no", { status: 401 }));

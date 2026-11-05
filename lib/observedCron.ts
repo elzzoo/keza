@@ -19,7 +19,7 @@ async function succeeded(response: Response): Promise<boolean> {
     if (typeof body.errors === "number" && body.errors > 0) return false;
     if (Array.isArray(body.errors) && body.errors.length > 0) return false;
   } catch {
-    return true;
+    return false;
   }
   return true;
 }

@@ -49,11 +49,11 @@ async function runDailyCron(req: NextRequest): Promise<NextResponse> {
           counts: backup.counts,
         });
         return NextResponse.json({
-          ok: true,
+          ok: false,
           emailed: false,
           warning: "ADMIN_BACKUP_EMAIL not configured",
           counts: backup.counts,
-        });
+        }, { status: 503 });
       }
 
       const json = JSON.stringify(backup, null, 2);
