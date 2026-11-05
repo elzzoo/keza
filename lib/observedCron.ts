@@ -49,6 +49,11 @@ export function observeDailyCron<T extends Request>(
           { status: 409 },
         );
       }
+      // A completed job can outlive its lock if extending the lock failed.
+      const previous = await redis.get<CronJobState>(key);
+      if (previous?.status === "completed") {
+        return NextResponse.json({ ok: true, duplicate: true, completed: true, path, runId });
+      }
     } catch (error) {
       logWarn("[observedCron] failed to acquire lock", error instanceof Error ? error.message : String(error), { path });
       return NextResponse.json({ ok: false, error: "Cron lock unavailable" }, { status: 503 });

@@ -149,6 +149,15 @@ describe("observed daily crons", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it("does not rerun completed work if its lock expired", async () => {
+    mockRedisGet.mockResolvedValueOnce({ status: "completed" });
+    const handler = jest.fn(async () => new Response("unreachable"));
+    const response = await observeDailyCron("/api/cron/deals", handler)(request);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(expect.objectContaining({ duplicate: true, completed: true }));
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it("fails closed when the distributed lock is unavailable", async () => {
     mockRedisSet.mockRejectedValueOnce(new Error("redis down"));
     const handler = jest.fn(async () => new Response("unreachable"));
