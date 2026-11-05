@@ -2,6 +2,7 @@ const mockGetAllActiveRoutes = jest.fn();
 const mockGetAlertsByRoute = jest.fn();
 const mockSendDigestEmail = jest.fn();
 const mockFetchCalendarPrices = jest.fn();
+const claims = new Map<string, string>();
 
 jest.mock("@/lib/observedCron", () => ({ observeDailyCron: (_path: string, handler: unknown) => handler }));
 jest.mock("@/lib/auth", () => ({ hasCronSecret: jest.fn(() => true) }));
@@ -19,7 +20,16 @@ jest.mock("@/lib/engine", () => ({
 jest.mock("@/lib/discord", () => ({ notifyCronSummary: jest.fn(async () => undefined) }));
 jest.mock("@/lib/analytics", () => ({ trackServerEvent: jest.fn(async () => undefined) }));
 jest.mock("@/lib/logger", () => ({ logError: jest.fn() }));
-jest.mock("@/lib/redis", () => ({ redis: { get: jest.fn(async () => null) } }));
+jest.mock("@/lib/redis", () => ({
+  redis: { get: jest.fn(async () => null) },
+  strictRedisGet: jest.fn(async (key: string) => claims.get(key) ?? null),
+  strictRedisSet: jest.fn(async (key: string, value: string, options?: { nx?: boolean; xx?: boolean }) => {
+    if (options?.nx && claims.has(key)) return null;
+    if (options?.xx && !claims.has(key)) return null;
+    claims.set(key, value);
+    return "OK";
+  }),
+}));
 jest.mock("@sentry/nextjs", () => ({ withMonitor: (_name: string, callback: () => unknown) => callback() }));
 
 import { NextRequest } from "next/server";
@@ -28,6 +38,7 @@ import { GET } from "@/app/api/cron/digest/route";
 describe("digest cron delivery", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    claims.clear();
     jest.useFakeTimers().setSystemTime(new Date("2026-11-05T10:00:00Z"));
     mockGetAllActiveRoutes.mockResolvedValue(["DSS:CDG"]);
     mockGetAlertsByRoute.mockResolvedValue([{
@@ -51,5 +62,22 @@ describe("digest cron delivery", () => {
     expect(body.sent).toBe(0);
     expect(body.skipped).toBe(1);
     expect(body.errors).toEqual(["user@example.com: digest email was not accepted"]);
+  });
+
+  it("does not resend a successful recipient after another recipient fails", async () => {
+    mockGetAlertsByRoute.mockResolvedValue([
+      { id: "one", email: "one@example.com", active: true, cabin: "economy", notifFrequency: "daily" },
+      { id: "two", email: "two@example.com", active: true, cabin: "economy", notifFrequency: "daily" },
+    ]);
+    mockSendDigestEmail.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const request = new NextRequest("http://localhost/api/cron/digest");
+
+    expect((await (await GET(request)).json()).ok).toBe(false);
+    const replay = await (await GET(request)).json();
+    expect(replay.ok).toBe(false);
+    expect(replay.alreadySent).toBe(1);
+    expect(replay.errors).toContain("two@example.com: digest delivery requires reconciliation");
+    expect(mockSendDigestEmail).toHaveBeenCalledTimes(2);
+    expect(mockSendDigestEmail).toHaveBeenCalledWith("one@example.com", expect.any(Array), []);
   });
 });

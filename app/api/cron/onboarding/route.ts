@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { observeDailyCron } from "@/lib/observedCron";
+import { claimCronEmail, confirmCronEmail } from "@/lib/cronEmailClaim";
 import {
   getAllActiveRoutes,
   getAlertsByRoute,
@@ -9,7 +10,6 @@ import {
 import { fetchCalendarPrices, CABIN_MULTIPLIER } from "@/lib/engine";
 import { hasCronSecret } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/ratelimit";
-import { redis } from "@/lib/redis";
 import { logError } from "@/lib/logger";
 import * as Sentry from "@sentry/nextjs";
 
@@ -28,8 +28,6 @@ async function runDailyCron(req: NextRequest) {
   }
 
   return Sentry.withMonitor("cron-onboarding", async () => {
-  const THIRTY_DAYS = 30 * 86400;
-
   let j3Sent = 0;
   let j7Sent = 0;
   const errors: string[] = [];
@@ -57,8 +55,12 @@ async function runDailyCron(req: NextRequest) {
         try {
           if (isJ3Window) {
             const j3Key = `keza:onboarding:${alert.id}:j3`;
-            const alreadySent = await redis.exists(j3Key);
-            if (alreadySent) continue;
+            const claim = await claimCronEmail(j3Key);
+            if (claim === "sent") continue;
+            if (claim === "unresolved") {
+              errors.push(`${alert.id}: J3 delivery requires reconciliation`);
+              continue;
+            }
 
             // Fetch current price for J3 email
             let currentPrice: number | null = null;
@@ -89,7 +91,7 @@ async function runDailyCron(req: NextRequest) {
 
             const ok = await sendOnboardingJ3Email(alert, currentPrice);
             if (ok) {
-              await redis.set(j3Key, "1", { ex: THIRTY_DAYS });
+              await confirmCronEmail(j3Key);
               j3Sent++;
             } else {
               errors.push(`${alert.id}: J3 email was not accepted`);
@@ -98,12 +100,16 @@ async function runDailyCron(req: NextRequest) {
 
           if (isJ7Window) {
             const j7Key = `keza:onboarding:${alert.id}:j7`;
-            const alreadySent = await redis.exists(j7Key);
-            if (alreadySent) continue;
+            const claim = await claimCronEmail(j7Key);
+            if (claim === "sent") continue;
+            if (claim === "unresolved") {
+              errors.push(`${alert.id}: J7 delivery requires reconciliation`);
+              continue;
+            }
 
             const ok = await sendOnboardingJ7Email(alert);
             if (ok) {
-              await redis.set(j7Key, "1", { ex: THIRTY_DAYS });
+              await confirmCronEmail(j7Key);
               j7Sent++;
             } else {
               errors.push(`${alert.id}: J7 email was not accepted`);

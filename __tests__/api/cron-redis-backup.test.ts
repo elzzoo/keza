@@ -129,15 +129,15 @@ describe("GET /api/cron/redis-backup", () => {
     expect(data.ok).toBe(false);
     expect(data.emailed).toBe(false);
     expect(data.counts).toEqual(backup.counts);
-    expect(mockRedisSet).toHaveBeenCalledWith(
+    expect(mockRedisSet).not.toHaveBeenCalledWith(
       "keza:backup:redis:last",
       backup.exportedAt,
-      expect.objectContaining({ ex: expect.any(Number) }),
+      expect.anything(),
     );
-    expect(mockRedisSet).toHaveBeenCalledWith(
+    expect(mockRedisSet).not.toHaveBeenCalledWith(
       "keza:backup:redis:last_counts",
       backup.counts,
-      expect.objectContaining({ ex: expect.any(Number) }),
+      expect.anything(),
     );
     expect(mockRedisSet).toHaveBeenCalledWith(
       "keza:backup:redis:last_meta",
@@ -214,5 +214,30 @@ describe("GET /api/cron/redis-backup", () => {
       expect.objectContaining({ status: "rejected" }),
       expect.anything(),
     );
+  });
+
+  it("does not resend an accepted backup if metadata persistence fails", async () => {
+    process.env.ADMIN_BACKUP_EMAIL = "ops@example.com";
+    let claim: string | null = null;
+    mockRedisSet.mockImplementation(async (key: string, value: string, options?: { nx?: boolean; xx?: boolean }) => {
+      if (key.startsWith("cron:email:redis-backup:")) {
+        if (options?.nx && claim !== null) return null;
+        if (options?.xx && claim === null) return null;
+        claim = value;
+        return "OK";
+      }
+      if (key === "keza:backup:redis:last_meta") throw new Error("metadata unavailable");
+      return "OK";
+    });
+    mockRedisGet.mockImplementation(async (key: string) =>
+      key.startsWith("cron:email:redis-backup:") ? claim : null);
+    const request = new NextRequest("http://localhost/api/cron/redis-backup");
+
+    expect((await GET(request)).status).toBe(500);
+    expect(claim).toBe("1");
+    const replay = await GET(request);
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toEqual(expect.objectContaining({ duplicate: true, emailed: true }));
+    expect(mockResendSend).toHaveBeenCalledTimes(1);
   });
 });

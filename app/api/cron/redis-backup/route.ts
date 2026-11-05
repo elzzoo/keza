@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { observeDailyCron } from "@/lib/observedCron";
+import { claimCronEmail, confirmCronEmail } from "@/lib/cronEmailClaim";
+import { createHash } from "node:crypto";
 import * as Sentry from "@sentry/nextjs";
 import { Resend } from "resend";
 import { hasCronSecret } from "@/lib/auth";
@@ -12,11 +14,17 @@ import {
   REDIS_BACKUP_STATE_TTL_SECONDS,
   buildCriticalRedisBackup,
 } from "@/lib/redisBackup";
-import { redis } from "@/lib/redis";
+import { strictRedisSet } from "@/lib/redis";
 
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL ?? "Xalifly Ops <onboarding@resend.dev>";
 
 export const maxDuration = 10;
+
+async function writeBackupState(key: string, value: unknown): Promise<void> {
+  if (await strictRedisSet(key, value, { ex: REDIS_BACKUP_STATE_TTL_SECONDS }) !== "OK") {
+    throw new Error(`Backup state write not confirmed: ${key}`);
+  }
+}
 
 async function runDailyCron(req: NextRequest): Promise<NextResponse> {
   const limited = await rateLimitResponse(req, {
@@ -33,17 +41,11 @@ async function runDailyCron(req: NextRequest): Promise<NextResponse> {
   return Sentry.withMonitor("cron-redis-backup", async () => {
     try {
       const backup = await buildCriticalRedisBackup();
-      await Promise.all([
-        redis.set(REDIS_BACKUP_LAST_KEY, backup.exportedAt, { ex: REDIS_BACKUP_STATE_TTL_SECONDS }),
-        redis.set(REDIS_BACKUP_COUNTS_KEY, backup.counts, { ex: REDIS_BACKUP_STATE_TTL_SECONDS }),
-      ]);
-
       const to = process.env.ADMIN_BACKUP_EMAIL;
       if (!to) {
-        await redis.set(
+        await writeBackupState(
           REDIS_BACKUP_META_KEY,
           { exportedAt: backup.exportedAt, emailed: false, warning: "ADMIN_BACKUP_EMAIL not configured" },
-          { ex: REDIS_BACKUP_STATE_TTL_SECONDS },
         );
         logWarn("[api/cron/redis-backup] ADMIN_BACKUP_EMAIL is not configured", undefined, {
           counts: backup.counts,
@@ -54,6 +56,19 @@ async function runDailyCron(req: NextRequest): Promise<NextResponse> {
           warning: "ADMIN_BACKUP_EMAIL not configured",
           counts: backup.counts,
         }, { status: 503 });
+      }
+
+      const recipient = createHash("sha256").update(to.trim().toLowerCase()).digest("hex");
+      const claimKey = `cron:email:redis-backup:${backup.exportedAt.slice(0, 10)}:${recipient}`;
+      const claim = await claimCronEmail(claimKey);
+      if (claim === "sent") {
+        return NextResponse.json({ ok: true, emailed: true, duplicate: true });
+      }
+      if (claim === "unresolved") {
+        return NextResponse.json(
+          { ok: false, emailed: false, error: "Backup email delivery requires reconciliation" },
+          { status: 503 },
+        );
       }
 
       const json = JSON.stringify(backup, null, 2);
@@ -87,10 +102,15 @@ async function runDailyCron(req: NextRequest): Promise<NextResponse> {
         throw new Error(`Resend rejected backup email: ${result.error.name}`);
       }
 
-      await redis.set(
+      await confirmCronEmail(claimKey);
+
+      await Promise.all([
+        writeBackupState(REDIS_BACKUP_LAST_KEY, backup.exportedAt),
+        writeBackupState(REDIS_BACKUP_COUNTS_KEY, backup.counts),
+      ]);
+      await writeBackupState(
         REDIS_BACKUP_META_KEY,
         { exportedAt: backup.exportedAt, emailed: true, emailTo: to },
-        { ex: REDIS_BACKUP_STATE_TTL_SECONDS },
       );
 
       Sentry.captureMessage("[cron] Redis backup emailed", {

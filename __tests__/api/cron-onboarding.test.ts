@@ -3,7 +3,6 @@ const mockGetAlertsByRoute = jest.fn();
 const mockSendOnboardingJ3Email = jest.fn();
 const mockSendOnboardingJ7Email = jest.fn();
 const mockFetchCalendarPrices = jest.fn();
-const mockRedisExists = jest.fn();
 const mockRedisSet = jest.fn();
 const mockRedisGet = jest.fn();
 const mockRedisIncr = jest.fn();
@@ -25,7 +24,6 @@ jest.mock("@/lib/redis", () => ({
   strictRedisSet: (...args: unknown[]) => mockRedisSet(...args),
   strictRedisGet: (...args: unknown[]) => mockRedisGet(...args),
   redis: {
-    exists: (...args: unknown[]) => mockRedisExists(...args),
     set: (...args: unknown[]) => mockRedisSet(...args),
     get: (...args: unknown[]) => mockRedisGet(...args),
     incr: (...args: unknown[]) => mockRedisIncr(...args),
@@ -67,7 +65,6 @@ describe("GET /api/cron/onboarding", () => {
     jest.clearAllMocks();
     process.env = { ...OLD_ENV, CRON_SECRET: "test-cron-secret" };
     // Default: not yet sent
-    mockRedisExists.mockResolvedValue(0);
     mockRedisSet.mockResolvedValue("OK");
     mockRedisGet.mockResolvedValue(null);
     mockRedisIncr.mockResolvedValue(1);
@@ -106,7 +103,7 @@ describe("GET /api/cron/onboarding", () => {
     expect(mockRedisSet).toHaveBeenCalledWith(
       "keza:onboarding:alt_onboard_test:j3",
       "1",
-      expect.objectContaining({ ex: 30 * 86400 })
+      expect.objectContaining({ xx: true, ex: 31 * 86400 })
     );
   });
 
@@ -127,7 +124,7 @@ describe("GET /api/cron/onboarding", () => {
     expect(mockRedisSet).toHaveBeenCalledWith(
       "keza:onboarding:alt_onboard_test:j7",
       "1",
-      expect.objectContaining({ ex: 30 * 86400 })
+      expect.objectContaining({ xx: true, ex: 31 * 86400 })
     );
   });
 
@@ -148,14 +145,31 @@ describe("GET /api/cron/onboarding", () => {
   it("skips J3 email if Redis flag already set (dedup)", async () => {
     const createdAt = new Date(Date.now() - 72 * 3600 * 1000).toISOString();
     mockGetAlertsByRoute.mockResolvedValue([{ ...BASE_ALERT, createdAt }]);
-    // Already sent
-    mockRedisExists.mockResolvedValue(1);
+    mockRedisSet.mockImplementation(async (key: string, _value: unknown, options?: { nx?: boolean }) =>
+      key === "keza:onboarding:alt_onboard_test:j3" && options?.nx ? null : "OK");
+    mockRedisGet.mockImplementation(async (key: string) =>
+      key === "keza:onboarding:alt_onboard_test:j3" ? "1" : null);
 
     const res = await GET(makeRequest("test-cron-secret"));
     const body = await res.json();
 
     expect(res.status).toBe(200);
     expect(body.j3Sent).toBe(0);
+    expect(mockSendOnboardingJ3Email).not.toHaveBeenCalled();
+  });
+
+  it("does not replay a pending J3 delivery after an uncertain result", async () => {
+    const createdAt = new Date(Date.now() - 72 * 3600 * 1000).toISOString();
+    mockGetAlertsByRoute.mockResolvedValue([{ ...BASE_ALERT, createdAt }]);
+    mockRedisSet.mockImplementation(async (key: string, _value: unknown, options?: { nx?: boolean }) =>
+      key === "keza:onboarding:alt_onboard_test:j3" && options?.nx ? null : "OK");
+    mockRedisGet.mockImplementation(async (key: string) =>
+      key === "keza:onboarding:alt_onboard_test:j3" ? "pending" : null);
+
+    const res = await GET(makeRequest("test-cron-secret"));
+    const body = await res.json();
+    expect(body.ok).toBe(false);
+    expect(body.errors).toContain("alt_onboard_test: J3 delivery requires reconciliation");
     expect(mockSendOnboardingJ3Email).not.toHaveBeenCalled();
   });
 

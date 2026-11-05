@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { observeDailyCron } from "@/lib/observedCron";
+import { claimCronEmail, confirmCronEmail } from "@/lib/cronEmailClaim";
+import { createHash } from "node:crypto";
 import {
   getAllActiveRoutes,
   getAlertsByRoute,
@@ -131,12 +133,26 @@ async function runDailyCron(req: NextRequest) {
     // 5. Send one digest email per email
     let sent = 0;
     let skipped = 0;
+    let alreadySent = 0;
     const errors: string[] = [];
 
     for (const [email, items] of Array.from(byEmail)) {
       try {
+        const recipient = createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
+        const claimKey = `cron:email:digest:${today.toISOString().slice(0, 10)}:${recipient}`;
+        const claim = await claimCronEmail(claimKey);
+        if (claim === "sent") {
+          alreadySent++;
+          continue;
+        }
+        if (claim === "unresolved") {
+          errors.push(`${email}: digest delivery requires reconciliation`);
+          continue;
+        }
+
         const ok = await sendDigestEmail(email, items, isMonday ? topDeals : []);
         if (ok) {
+          await confirmCronEmail(claimKey);
           sent++;
           // 6. Batch-update lastCheckedAt for all alerts in parallel
           await Promise.all(
@@ -163,6 +179,7 @@ async function runDailyCron(req: NextRequest) {
       totalEmails: byEmail.size,
       sent,
       skipped,
+      alreadySent,
       errors: errors.length > 0 ? errors : undefined,
       ts: new Date().toISOString(),
     });
