@@ -6,6 +6,8 @@ jest.mock("@/lib/auth", () => ({
   hasCronSecret: (...args: unknown[]) => mockHasCronSecret(...args),
 }));
 jest.mock("@/lib/redis", () => ({
+  strictRedisSet: (...args: unknown[]) => mockRedisSet(...args),
+  strictRedisGet: (...args: unknown[]) => mockRedisGet(...args),
   redis: {
     set: (...args: unknown[]) => mockRedisSet(...args),
     get: (...args: unknown[]) => mockRedisGet(...args),
@@ -172,6 +174,14 @@ describe("observed daily crons", () => {
 
   it("fails closed when the distributed lock is unavailable", async () => {
     mockRedisSet.mockRejectedValueOnce(new Error("redis down"));
+    const handler = jest.fn(async () => new Response("unreachable"));
+    const response = await observeDailyCron("/api/cron/deals", handler)(request);
+    expect(response.status).toBe(503);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the completed-state read is unavailable", async () => {
+    mockRedisGet.mockRejectedValueOnce(new Error("redis unavailable"));
     const handler = jest.fn(async () => new Response("unreachable"));
     const response = await observeDailyCron("/api/cron/deals", handler)(request);
     expect(response.status).toBe(503);

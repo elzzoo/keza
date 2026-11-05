@@ -2,6 +2,8 @@ const mockHset = jest.fn();
 const mockExpire = jest.fn();
 
 jest.mock("@/lib/redis", () => ({
+  strictRedisHset: (...args: unknown[]) => mockHset(...args),
+  strictRedisExpire: (...args: unknown[]) => mockExpire(...args),
   redis: {
     hset: (...args: unknown[]) => mockHset(...args),
     expire: (...args: unknown[]) => mockExpire(...args),
@@ -30,5 +32,10 @@ describe("recordDailyPrice", () => {
     mockHset.mockRejectedValue(new Error("down"));
     expect(await recordDailyPrice("DSS", "CDG", 450)).toBe(false);
     expect(mockExpire).not.toHaveBeenCalled();
+  });
+
+  it("does not confirm a history write if the TTL could not be applied", async () => {
+    mockExpire.mockResolvedValue(0);
+    expect(await recordDailyPrice("DSS", "CDG", 450)).toBe(false);
   });
 });

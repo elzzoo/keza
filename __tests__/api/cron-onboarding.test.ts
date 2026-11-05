@@ -22,6 +22,8 @@ jest.mock("@/lib/engine", () => ({
 }));
 
 jest.mock("@/lib/redis", () => ({
+  strictRedisSet: (...args: unknown[]) => mockRedisSet(...args),
+  strictRedisGet: (...args: unknown[]) => mockRedisGet(...args),
   redis: {
     exists: (...args: unknown[]) => mockRedisExists(...args),
     set: (...args: unknown[]) => mockRedisSet(...args),

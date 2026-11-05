@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { hasCronSecret } from "@/lib/auth";
 import { DAILY_CRON_JOBS } from "@/lib/cronJobs";
 import { cronJobKey, cronLastRunKey, recordCronState, type CronJobState } from "@/lib/cronState";
-import { redis } from "@/lib/redis";
+import { strictRedisGet, strictRedisSet } from "@/lib/redis";
 import { logWarn } from "@/lib/logger";
 
 type DailyCronPath = (typeof DAILY_CRON_JOBS)[number];
@@ -38,9 +38,9 @@ export function observeDailyCron<T extends Request>(
     const lockKey = `${key}:lock`;
 
     try {
-      const acquired = await redis.set(lockKey, startedAt, { nx: true, ex: 10 * 60 });
+      const acquired = await strictRedisSet(lockKey, startedAt, { nx: true, ex: 10 * 60 });
       if (acquired !== "OK") {
-        const previous = await redis.get<CronJobState>(key).catch(() => null);
+        const previous = await strictRedisGet<CronJobState>(key);
         if (previous?.status === "completed") {
           return NextResponse.json({ ok: true, duplicate: true, completed: true, path, runId });
         }
@@ -50,7 +50,7 @@ export function observeDailyCron<T extends Request>(
         );
       }
       // A completed job can outlive its lock if extending the lock failed.
-      const previous = await redis.get<CronJobState>(key);
+      const previous = await strictRedisGet<CronJobState>(key);
       if (previous?.status === "completed") {
         return NextResponse.json({ ok: true, duplicate: true, completed: true, path, runId });
       }
@@ -85,7 +85,7 @@ export function observeDailyCron<T extends Request>(
         return NextResponse.json({ ok: false, error: "Cron result not recorded" }, { status: 503 });
       }
       if (completed) {
-        await redis.set(lockKey, startedAt, { ex: 26 * 60 * 60 }).catch((error) => {
+        await strictRedisSet(lockKey, startedAt, { ex: 26 * 60 * 60 }).catch((error) => {
           logWarn("[observedCron] failed to extend lock", error instanceof Error ? error.message : String(error), { path });
         });
       }

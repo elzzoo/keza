@@ -3,6 +3,8 @@ const mockRedisSet = jest.fn();
 const mockFetch = jest.fn();
 
 jest.mock("@/lib/redis", () => ({
+  strictRedisGet: (...args: unknown[]) => mockRedisGet(...args),
+  strictRedisSet: (...args: unknown[]) => mockRedisSet(...args),
   redis: {
     get: (...args: unknown[]) => mockRedisGet(...args),
     set: (...args: unknown[]) => mockRedisSet(...args),

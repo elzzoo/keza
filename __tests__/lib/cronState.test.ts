@@ -67,6 +67,20 @@ describe("cronState", () => {
     );
   });
 
+  it("rejects the error sentinel returned by the safe Redis proxy", async () => {
+    mockRedisSet.mockResolvedValue("ERROR");
+    await expect(recordCronState("cron:daily:lastRun", {
+      runId: "run-1",
+      status: "running",
+      startedAt: "2026-09-15T00:00:00.000Z",
+    })).resolves.toBe(false);
+    expect(mockLogWarn).toHaveBeenCalledWith(
+      "[cronState] failed to record state",
+      "Redis write not confirmed",
+      { key: "cron:daily:lastRun" },
+    );
+  });
+
   it("derives cron health from last run and job states", () => {
     const now = new Date("2026-09-15T12:00:00.000Z");
     const freshRun = {

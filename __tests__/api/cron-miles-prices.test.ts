@@ -7,7 +7,10 @@ jest.mock("@/lib/observedCron", () => ({ observeDailyCron: (_path: string, handl
 jest.mock("@/lib/redis", () => ({ redis: {
   get: (...args: unknown[]) => mockRedisGet(...args),
   set: (...args: unknown[]) => mockRedisSet(...args),
-} }));
+},
+  strictRedisGet: (...args: unknown[]) => mockRedisGet(...args),
+  strictRedisSet: (...args: unknown[]) => mockRedisSet(...args),
+}));
 jest.mock("@/data/milesPrices", () => ({ MILES_PRICE_MAP: new Map([["flying-blue", 1.2]]) }));
 jest.mock("@/lib/autoCalibrate", () => ({
   recalibrate: (...args: unknown[]) => mockRecalibrate(...args),

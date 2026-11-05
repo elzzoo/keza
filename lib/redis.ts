@@ -40,6 +40,28 @@ function getRedis(): Redis {
   return _redis;
 }
 
+// Cron execution must distinguish a missing key from an unavailable Redis service.
+export async function strictRedisGet<T = unknown>(key: string): Promise<T | null> {
+  return getRedis().get<T>(prefixRedisKey(key));
+}
+
+export async function strictRedisSet(
+  key: string,
+  value: unknown,
+  options?: { ex?: number; nx?: boolean; xx?: boolean },
+): Promise<"OK" | null> {
+  const result = await getRedis().set(prefixRedisKey(key), value, options as Parameters<Redis["set"]>[2]);
+  return result === "OK" ? "OK" : null;
+}
+
+export async function strictRedisHset(key: string, fields: Record<string, number>): Promise<number> {
+  return getRedis().hset(prefixRedisKey(key), fields);
+}
+
+export async function strictRedisExpire(key: string, seconds: number): Promise<number> {
+  return getRedis().expire(prefixRedisKey(key), seconds);
+}
+
 // Wrapper functions that log errors
 export async function safeGet<T = unknown>(key: string): Promise<T | null> {
   const redisKey = prefixRedisKey(key);

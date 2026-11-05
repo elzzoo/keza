@@ -55,8 +55,9 @@ export async function recordCronState(
   ttlSeconds = CRON_STATE_TTL_SECONDS,
 ): Promise<boolean> {
   try {
-    await redis.set(key, value, { ex: ttlSeconds });
-    return true;
+    const recorded = await redis.set(key, value, { ex: ttlSeconds }) === "OK";
+    if (!recorded) logWarn("[cronState] failed to record state", "Redis write not confirmed", { key });
+    return recorded;
   } catch (err) {
     logWarn("[cronState] failed to record state", String(err), { key });
     return false;

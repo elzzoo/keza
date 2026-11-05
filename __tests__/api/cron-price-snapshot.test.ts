@@ -9,7 +9,10 @@ jest.mock("@/lib/auth", () => ({ hasCronSecret: (...args: unknown[]) => mockHasC
 jest.mock("@/lib/ratelimit", () => ({ rateLimitResponse: (...args: unknown[]) => mockRateLimitResponse(...args) }));
 jest.mock("@/lib/engine", () => ({ fetchCalendarPrices: (...args: unknown[]) => mockFetchCalendarPrices(...args) }));
 jest.mock("@/lib/priceHistoryRedis", () => ({ recordDailyPrice: (...args: unknown[]) => mockRecordDailyPrice(...args) }));
-jest.mock("@/lib/redis", () => ({ redis: {
+jest.mock("@/lib/redis", () => ({
+  strictRedisSet: (...args: unknown[]) => mockRedisSet(...args),
+  strictRedisGet: (...args: unknown[]) => mockRedisGet(...args),
+  redis: {
   set: (...args: unknown[]) => mockRedisSet(...args),
   get: (...args: unknown[]) => mockRedisGet(...args),
 } }));
