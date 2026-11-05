@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { observeDailyCron } from "@/lib/observedCron";
 import fs from "fs";
 import path from "path";
 import { redis } from "@/lib/redis";
@@ -8,7 +9,7 @@ import { rateLimitResponse } from "@/lib/ratelimit";
 import * as Sentry from "@sentry/nextjs";
 import { logError } from "@/lib/logger";
 
-export async function GET(request: Request) {
+async function runDailyCron(request: Request) {
   const limited = await rateLimitResponse(request, {
     namespace: "api:cron:promotions",
     limit: 5,
@@ -54,3 +55,4 @@ export async function GET(request: Request) {
   }
   }, { schedule: { type: "crontab", value: "15 6 * * *" } });
 }
+export const GET = observeDailyCron("/api/cron/promotions", runDailyCron);

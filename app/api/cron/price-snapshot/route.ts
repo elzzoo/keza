@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { observeDailyCron } from "@/lib/observedCron";
 import { fetchCalendarPrices } from "@/lib/engine";
 import { hasCronSecret } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/ratelimit";
@@ -67,7 +68,7 @@ const POPULAR_ROUTES = [
 ];
 
 // GET /api/cron/price-snapshot — record daily prices for popular routes
-export async function GET(req: NextRequest) {
+async function runDailyCron(req: NextRequest) {
   const limited = await rateLimitResponse(req, {
     namespace: "api:cron:price-snapshot",
     limit: 5,
@@ -108,13 +109,18 @@ export async function GET(req: NextRequest) {
 
           const cheapest = Math.min(...allPrices);
 
-          // Fire-and-forget — never let a Redis failure crash the loop
-          recordDailyPrice(from, to, cheapest).catch(() => {});
+          if (!await recordDailyPrice(from, to, cheapest)) {
+            throw new Error("Price history write failed");
+          }
 
           recorded++;
         } catch (err) {
           errors.push(`${route}: ${(err as Error).message}`);
         }
+      }
+
+      if (recorded === 0) {
+        return NextResponse.json({ ok: false, recorded, total: POPULAR_ROUTES.length, errors }, { status: 503 });
       }
 
       return NextResponse.json({
@@ -128,3 +134,4 @@ export async function GET(req: NextRequest) {
     }
   }, { schedule: { type: "crontab", value: "0 9 * * *" } });
 }
+export const GET = observeDailyCron("/api/cron/price-snapshot", runDailyCron);

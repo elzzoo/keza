@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { observeDailyCron } from "@/lib/observedCron";
 import {
   getAllActiveRoutes,
   getAlertsByRoute,
@@ -14,7 +15,7 @@ import * as Sentry from "@sentry/nextjs";
 
 // GET /api/cron/onboarding — send J3 and J7 onboarding emails
 // Called by Vercel Cron daily at 11am UTC (after digest at 10am)
-export async function GET(req: NextRequest) {
+async function runDailyCron(req: NextRequest) {
   const limited = await rateLimitResponse(req, {
     namespace: "api:cron:onboarding",
     limit: 5,
@@ -127,3 +128,4 @@ export async function GET(req: NextRequest) {
   }
   }, { schedule: { type: "crontab", value: "0 11 * * *" } });
 }
+export const GET = observeDailyCron("/api/cron/onboarding", runDailyCron);

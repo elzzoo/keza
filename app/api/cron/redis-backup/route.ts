@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { observeDailyCron } from "@/lib/observedCron";
 import * as Sentry from "@sentry/nextjs";
 import { Resend } from "resend";
 import { hasCronSecret } from "@/lib/auth";
@@ -17,7 +18,7 @@ const FROM_EMAIL = process.env.RESEND_FROM_EMAIL ?? "Xalifly Ops <onboarding@res
 
 export const maxDuration = 10;
 
-export async function GET(req: NextRequest): Promise<NextResponse> {
+async function runDailyCron(req: NextRequest): Promise<NextResponse> {
   const limited = await rateLimitResponse(req, {
     namespace: "api:cron:redis-backup",
     limit: 3,
@@ -101,3 +102,4 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     }
   }, { schedule: { type: "crontab", value: "30 6 * * *" } });
 }
+export const GET = observeDailyCron("/api/cron/redis-backup", runDailyCron);

@@ -24,14 +24,16 @@ export async function recordDailyPrice(
   from: string,
   to: string,
   price: number
-): Promise<void> {
+): Promise<boolean> {
   try {
     const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
     const key = HISTORY_KEY(from, to);
     await redis.hset(key, { [today]: Math.round(price) });
     await redis.expire(key, HISTORY_TTL);
+    return true;
   } catch {
     // Never crash because of history recording
+    return false;
   }
 }
 

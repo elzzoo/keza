@@ -1,5 +1,6 @@
 // app/api/cron/deals/route.ts
 import { NextResponse } from "next/server";
+import { observeDailyCron } from "@/lib/observedCron";
 import { redis } from "@/lib/redis";
 import { sortDeals, type RawDeal } from "@/lib/dealsEngine";
 import { DEALS_KEY } from "@/lib/redisKeys";
@@ -51,7 +52,7 @@ async function fetchBestPrice(
   }
 }
 
-export async function GET(request: Request) {
+async function runDailyCron(request: Request) {
   const limited = await rateLimitResponse(request, {
     namespace: "api:cron:deals",
     limit: 5,
@@ -106,3 +107,4 @@ export async function GET(request: Request) {
     }
   }, { schedule: { type: "crontab", value: "0 6 * * *" } });
 }
+export const GET = observeDailyCron("/api/cron/deals", runDailyCron);

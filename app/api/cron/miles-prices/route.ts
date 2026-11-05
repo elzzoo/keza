@@ -6,6 +6,7 @@ import { hasCronSecret } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/ratelimit";
 import * as Sentry from "@sentry/nextjs";
 import { logError } from "@/lib/logger";
+import { observeDailyCron } from "@/lib/observedCron";
 
 // ─── Daily cron job: fully automatic data refresh ────────────────────────────
 // Runs every day at 03:00 UTC (configured in vercel.json)
@@ -17,7 +18,7 @@ import { logError } from "@/lib/logger";
 // 3. SYNC static baselines to Redis (fallback if no observations yet)
 // 4. REPORT what changed
 
-export async function GET(request: Request): Promise<NextResponse> {
+async function runDailyCron(request: Request): Promise<NextResponse> {
   const limited = await rateLimitResponse(request, {
     namespace: "api:cron:miles-prices",
     limit: 5,
@@ -86,3 +87,5 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
   }, { schedule: { type: "crontab", value: "0 3 * * *" } });
 }
+
+export const GET = observeDailyCron("/api/cron/miles-prices", runDailyCron);

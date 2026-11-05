@@ -35,11 +35,13 @@ describe("cronState", () => {
   });
 
   it("records state with the default TTL", async () => {
-    await recordCronState("cron:daily:lastRun", {
+    const recorded = await recordCronState("cron:daily:lastRun", {
       runId: "run-1",
       status: "dispatched",
       startedAt: "2026-09-15T00:00:00.000Z",
     });
+
+    expect(recorded).toBe(true);
 
     expect(mockRedisSet).toHaveBeenCalledWith(
       "cron:daily:lastRun",
@@ -56,7 +58,7 @@ describe("cronState", () => {
       status: "failed",
       startedAt: "2026-09-15T00:00:00.000Z",
       error: "boom",
-    })).resolves.toBeUndefined();
+    })).resolves.toBe(false);
 
     expect(mockLogWarn).toHaveBeenCalledWith(
       "[cronState] failed to record state",
@@ -75,7 +77,9 @@ describe("cronState", () => {
 
     expect(deriveCronHealth(null, [], { now })).toBe("unknown");
     expect(deriveCronHealth(freshRun, [{ runId: "run-1", path: "/x", status: "accepted", startedAt: freshRun.startedAt }], { now })).toBe("ok");
+    expect(deriveCronHealth(freshRun, [{ runId: "run-1", path: "/x", status: "completed", startedAt: freshRun.startedAt }], { now })).toBe("ok");
     expect(deriveCronHealth(freshRun, [null], { now })).toBe("running");
+    expect(deriveCronHealth({ ...freshRun, startedAt: "2026-09-15T01:00:00.000Z" }, [null], { now })).toBe("degraded");
     expect(deriveCronHealth(freshRun, [{ runId: "run-1", path: "/x", status: "rejected", startedAt: freshRun.startedAt }], { now })).toBe("degraded");
     expect(
       deriveCronHealth(

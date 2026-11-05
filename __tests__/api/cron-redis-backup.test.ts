@@ -112,7 +112,7 @@ describe("GET /api/cron/redis-backup", () => {
     const res = await GET(new NextRequest("http://localhost/api/cron/redis-backup"));
 
     expect(res.status).toBe(429);
-    expect(mockHasCronSecret).not.toHaveBeenCalled();
+    expect(mockHasCronSecret).toHaveBeenCalledTimes(1);
     expect(mockBuildCriticalRedisBackup).not.toHaveBeenCalled();
   });
 

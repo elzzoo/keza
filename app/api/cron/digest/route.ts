@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { observeDailyCron } from "@/lib/observedCron";
 import {
   getAllActiveRoutes,
   getAlertsByRoute,
@@ -19,7 +20,7 @@ import type { LiveDeal } from "@/lib/dealsEngine";
 
 // GET /api/cron/digest — send daily/weekly digest emails
 // Called by Vercel Cron daily (separate schedule from /api/cron/alerts)
-export async function GET(req: NextRequest) {
+async function runDailyCron(req: NextRequest) {
   const limited = await rateLimitResponse(req, {
     namespace: "api:cron:digest",
     limit: 5,
@@ -173,3 +174,4 @@ export async function GET(req: NextRequest) {
   }
   }, { schedule: { type: "crontab", value: "0 10 * * *" } });
 }
+export const GET = observeDailyCron("/api/cron/digest", runDailyCron);
