@@ -62,6 +62,22 @@ export async function strictRedisExpire(key: string, seconds: number): Promise<n
   return getRedis().expire(prefixRedisKey(key), seconds);
 }
 
+export async function strictRedisSmembers<T = unknown>(key: string): Promise<T[]> {
+  return getRedis().smembers<T[]>(prefixRedisKey(key));
+}
+
+export async function strictRedisKeys(pattern: string): Promise<string[]> {
+  return getRedis().keys(prefixRedisKey(pattern));
+}
+
+export async function strictRedisLrange<T = unknown>(key: string, start: number, stop: number): Promise<T[]> {
+  return getRedis().lrange<T>(prefixRedisKey(key), start, stop);
+}
+
+export async function strictRedisZrange<T = unknown>(key: string, start: number, stop: number): Promise<T[]> {
+  return getRedis().zrange<T[]>(prefixRedisKey(key), start, stop);
+}
+
 // Wrapper functions that log errors
 export async function safeGet<T = unknown>(key: string): Promise<T | null> {
   const redisKey = prefixRedisKey(key);

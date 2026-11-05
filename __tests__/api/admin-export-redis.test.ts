@@ -22,6 +22,11 @@ jest.mock("@/lib/auth", () => ({
 
 jest.mock("@/lib/redis", () => ({
   redisKeyPrefix: () => process.env.NEXT_REDIS_PREFIX ?? "",
+  strictRedisSmembers: (...args: unknown[]) => mockRedisSmembers(...args),
+  strictRedisGet: (...args: unknown[]) => mockRedisGet(...args),
+  strictRedisLrange: (...args: unknown[]) => mockRedisLrange(...args),
+  strictRedisZrange: (...args: unknown[]) => mockRedisZrange(...args),
+  strictRedisKeys: (...args: unknown[]) => mockRedisKeys(...args),
   redis: {
     smembers: (...args: unknown[]) => mockRedisSmembers(...args),
     get: (...args: unknown[]) => mockRedisGet(...args),
