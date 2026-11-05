@@ -60,16 +60,14 @@ async function runDailyCron(request: Request): Promise<NextResponse> {
     const now = new Date().toISOString();
     const programs = Array.from(MILES_PRICE_MAP.entries());
     for (const [program, staticValue] of programs) {
-      const existing = await redis.get<number>(`miles:price:${program}`).catch(() => null);
+      const existing = await redis.get<number>(`miles:price:${program}`);
       if (typeof existing !== "number") {
         await redis.set(`miles:price:${program}`, staticValue, { ex: 7 * 24 * 60 * 60 });
         synced.push(program);
       }
       // Always stamp lastUpdated — either we just synced OR recalibration
       // already wrote a fresh value above.  Either way the cron ran today.
-      await redis
-        .set(`miles:lastUpdated:${program}`, now, { ex: 8 * 24 * 60 * 60 })
-        .catch(() => null);
+      await redis.set(`miles:lastUpdated:${program}`, now, { ex: 8 * 24 * 60 * 60 });
     }
     report.synced = synced;
 
