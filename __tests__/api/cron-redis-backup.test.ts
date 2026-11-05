@@ -5,6 +5,7 @@ const mockHasCronSecret = jest.fn();
 const mockRateLimitResponse = jest.fn();
 const mockBuildCriticalRedisBackup = jest.fn();
 const mockRedisSet = jest.fn();
+const mockRedisGet = jest.fn();
 const mockResendSend = jest.fn();
 const mockLogWarn = jest.fn();
 const mockLogError = jest.fn();
@@ -29,6 +30,7 @@ jest.mock("@/lib/redisBackup", () => ({
 jest.mock("@/lib/redis", () => ({
   redis: {
     set: (...args: unknown[]) => mockRedisSet(...args),
+    get: (...args: unknown[]) => mockRedisGet(...args),
   },
 }));
 
@@ -86,6 +88,7 @@ describe("GET /api/cron/redis-backup", () => {
     mockRateLimitResponse.mockResolvedValue(null);
     mockBuildCriticalRedisBackup.mockResolvedValue(backup);
     mockRedisSet.mockResolvedValue("OK");
+    mockRedisGet.mockResolvedValue(null);
     mockResendSend.mockResolvedValue({ data: { id: "email_1" } });
   });
 

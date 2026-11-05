@@ -5,6 +5,7 @@ const mockSendOnboardingJ7Email = jest.fn();
 const mockFetchCalendarPrices = jest.fn();
 const mockRedisExists = jest.fn();
 const mockRedisSet = jest.fn();
+const mockRedisGet = jest.fn();
 const mockRedisIncr = jest.fn();
 const mockRedisTtl = jest.fn();
 
@@ -24,6 +25,7 @@ jest.mock("@/lib/redis", () => ({
   redis: {
     exists: (...args: unknown[]) => mockRedisExists(...args),
     set: (...args: unknown[]) => mockRedisSet(...args),
+    get: (...args: unknown[]) => mockRedisGet(...args),
     incr: (...args: unknown[]) => mockRedisIncr(...args),
     ttl: (...args: unknown[]) => mockRedisTtl(...args),
   },
@@ -31,6 +33,7 @@ jest.mock("@/lib/redis", () => ({
 
 jest.mock("@/lib/logger", () => ({
   logError: jest.fn(),
+  logWarn: jest.fn(),
 }));
 
 import { NextRequest } from "next/server";
@@ -64,6 +67,7 @@ describe("GET /api/cron/onboarding", () => {
     // Default: not yet sent
     mockRedisExists.mockResolvedValue(0);
     mockRedisSet.mockResolvedValue("OK");
+    mockRedisGet.mockResolvedValue(null);
     mockRedisIncr.mockResolvedValue(1);
     mockRedisTtl.mockResolvedValue(300);
     mockFetchCalendarPrices.mockResolvedValue([]);

@@ -3,12 +3,16 @@ const mockRateLimitResponse = jest.fn();
 const mockFetchCalendarPrices = jest.fn();
 const mockRecordDailyPrice = jest.fn();
 const mockRedisSet = jest.fn();
+const mockRedisGet = jest.fn();
 
 jest.mock("@/lib/auth", () => ({ hasCronSecret: (...args: unknown[]) => mockHasCronSecret(...args) }));
 jest.mock("@/lib/ratelimit", () => ({ rateLimitResponse: (...args: unknown[]) => mockRateLimitResponse(...args) }));
 jest.mock("@/lib/engine", () => ({ fetchCalendarPrices: (...args: unknown[]) => mockFetchCalendarPrices(...args) }));
 jest.mock("@/lib/priceHistoryRedis", () => ({ recordDailyPrice: (...args: unknown[]) => mockRecordDailyPrice(...args) }));
-jest.mock("@/lib/redis", () => ({ redis: { set: (...args: unknown[]) => mockRedisSet(...args) } }));
+jest.mock("@/lib/redis", () => ({ redis: {
+  set: (...args: unknown[]) => mockRedisSet(...args),
+  get: (...args: unknown[]) => mockRedisGet(...args),
+} }));
 jest.mock("@/lib/logger", () => ({ logError: jest.fn(), logWarn: jest.fn() }));
 jest.mock("@sentry/nextjs", () => ({ withMonitor: (_name: string, callback: () => unknown) => callback() }));
 
@@ -23,6 +27,7 @@ describe("price snapshot cron completion", () => {
     mockHasCronSecret.mockReturnValue(true);
     mockRateLimitResponse.mockResolvedValue(null);
     mockRedisSet.mockResolvedValue("OK");
+    mockRedisGet.mockResolvedValue(null);
     mockFetchCalendarPrices.mockResolvedValue([]);
     mockFetchCalendarPrices.mockResolvedValueOnce([{ date: "2026-11-20", price: 500 }]);
   });
