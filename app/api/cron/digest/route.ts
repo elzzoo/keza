@@ -150,7 +150,7 @@ async function runDailyCron(req: NextRequest) {
           continue;
         }
 
-        const ok = await sendDigestEmail(email, items, isMonday ? topDeals : []);
+        const ok = await sendDigestEmail(email, items, isMonday ? topDeals : [], claimKey);
         if (ok) {
           await confirmCronEmail(claimKey);
           sent++;

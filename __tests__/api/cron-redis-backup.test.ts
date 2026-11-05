@@ -182,6 +182,7 @@ describe("GET /api/cron/redis-backup", () => {
           }),
         ],
       }),
+      { idempotencyKey: expect.stringMatching(/^cron:email:redis-backup:2026-09-16:[a-f0-9]{64}$/) },
     );
     expect(mockRedisSet).toHaveBeenCalledWith(
       "keza:backup:redis:last_meta",

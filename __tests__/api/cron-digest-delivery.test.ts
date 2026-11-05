@@ -78,6 +78,11 @@ describe("digest cron delivery", () => {
     expect(replay.alreadySent).toBe(1);
     expect(replay.errors).toContain("two@example.com: digest delivery requires reconciliation");
     expect(mockSendDigestEmail).toHaveBeenCalledTimes(2);
-    expect(mockSendDigestEmail).toHaveBeenCalledWith("one@example.com", expect.any(Array), []);
+    expect(mockSendDigestEmail).toHaveBeenCalledWith(
+      "one@example.com",
+      expect.any(Array),
+      [],
+      expect.stringMatching(/^cron:email:digest:2026-11-05:[a-f0-9]{64}$/),
+    );
   });
 });

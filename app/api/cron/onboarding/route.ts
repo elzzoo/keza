@@ -89,7 +89,7 @@ async function runDailyCron(req: NextRequest) {
               // proceed with null price
             }
 
-            const ok = await sendOnboardingJ3Email(alert, currentPrice);
+            const ok = await sendOnboardingJ3Email(alert, currentPrice, j3Key);
             if (ok) {
               await confirmCronEmail(j3Key);
               j3Sent++;
@@ -107,7 +107,7 @@ async function runDailyCron(req: NextRequest) {
               continue;
             }
 
-            const ok = await sendOnboardingJ7Email(alert);
+            const ok = await sendOnboardingJ7Email(alert, j7Key);
             if (ok) {
               await confirmCronEmail(j7Key);
               j7Sent++;

@@ -355,8 +355,13 @@ function getResend() {
   return new Resend(process.env.RESEND_API_KEY);
 }
 
-async function sendAlertEmail(payload: Parameters<Resend["emails"]["send"]>[0]): Promise<void> {
-  const result = await getResend().emails.send(payload);
+async function sendAlertEmail(
+  payload: Parameters<Resend["emails"]["send"]>[0],
+  idempotencyKey?: string,
+): Promise<void> {
+  const result = idempotencyKey
+    ? await getResend().emails.send(payload, { idempotencyKey })
+    : await getResend().emails.send(payload);
   if (result?.error) {
     throw new Error(`Resend rejected alert email: ${result.error.name} (${result.error.statusCode ?? "unknown"})`);
   }
@@ -367,6 +372,7 @@ export async function sendDigestEmail(
   items: Array<{ alert: PriceAlert; currentPrice: number }>,
   /** Top deals of the week from the deals engine — shown at top of weekly digest */
   topDeals: LiveDeal[] = [],
+  idempotencyKey?: string,
 ): Promise<boolean> {
   if (items.length === 0 && topDeals.length === 0) return false;
 
@@ -572,7 +578,7 @@ export async function sendDigestEmail(
       subject,
       text: plainText,
       html,
-    });
+    }, idempotencyKey);
     return true;
   } catch (err) {
     logError("[alerts] digest email failed:", err);
@@ -844,7 +850,8 @@ export async function sendAlertConfirmationEmail(alert: PriceAlert): Promise<boo
 
 export async function sendOnboardingJ3Email(
   alert: PriceAlert,
-  currentPrice: number | null
+  currentPrice: number | null,
+  idempotencyKey?: string,
 ): Promise<boolean> {
   const manageToken = createManageAlertsToken(alert.email);
   const manageUrl = withUtm(
@@ -939,7 +946,7 @@ export async function sendOnboardingJ3Email(
           <img src="${emailOpenPixelUrl("onboarding-j3", alert.email)}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
         </div>
       `,
-    });
+    }, idempotencyKey);
     return true;
   } catch (err) {
     logError("[alerts] onboarding j3 email failed:", err);
@@ -947,7 +954,7 @@ export async function sendOnboardingJ3Email(
   }
 }
 
-export async function sendOnboardingJ7Email(alert: PriceAlert): Promise<boolean> {
+export async function sendOnboardingJ7Email(alert: PriceAlert, idempotencyKey?: string): Promise<boolean> {
   const manageToken = createManageAlertsToken(alert.email);
   const manageUrl = withUtm(
     `${SITE_URL}/alertes?email=${encodeURIComponent(alert.email)}&token=${encodeURIComponent(manageToken ?? "")}`,
@@ -1019,7 +1026,7 @@ export async function sendOnboardingJ7Email(alert: PriceAlert): Promise<boolean>
           <img src="${emailOpenPixelUrl("onboarding-j7", alert.email)}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
         </div>
       `,
-    });
+    }, idempotencyKey);
     return true;
   } catch (err) {
     logError("[alerts] onboarding j7 email failed:", err);

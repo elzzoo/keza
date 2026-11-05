@@ -98,7 +98,8 @@ describe("GET /api/cron/onboarding", () => {
     expect(body.j7Sent).toBe(0);
     expect(mockSendOnboardingJ3Email).toHaveBeenCalledWith(
       expect.objectContaining({ id: "alt_onboard_test" }),
-      400 // economy multiplier = 1.0, min(400,500) = 400
+      400, // economy multiplier = 1.0, min(400,500) = 400
+      "keza:onboarding:alt_onboard_test:j3",
     );
     expect(mockRedisSet).toHaveBeenCalledWith(
       "keza:onboarding:alt_onboard_test:j3",
@@ -119,7 +120,8 @@ describe("GET /api/cron/onboarding", () => {
     expect(body.j7Sent).toBe(1);
     expect(body.j3Sent).toBe(0);
     expect(mockSendOnboardingJ7Email).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "alt_onboard_test" })
+      expect.objectContaining({ id: "alt_onboard_test" }),
+      "keza:onboarding:alt_onboard_test:j7",
     );
     expect(mockRedisSet).toHaveBeenCalledWith(
       "keza:onboarding:alt_onboard_test:j7",

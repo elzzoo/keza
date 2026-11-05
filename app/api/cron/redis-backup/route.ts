@@ -97,7 +97,7 @@ async function runDailyCron(req: NextRequest): Promise<NextResponse> {
             content: Buffer.from(json).toString("base64"),
           },
         ],
-      });
+      }, { idempotencyKey: claimKey });
       if (result.error) {
         throw new Error(`Resend rejected backup email: ${result.error.name}`);
       }

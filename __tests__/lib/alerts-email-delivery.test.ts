@@ -77,3 +77,13 @@ it("applies the same provider-result check to digest emails", async () => {
   expect(await sendDigestEmail(alert.email, [{ alert, currentPrice: 700 }])).toBe(false);
   expect(logError).toHaveBeenCalledTimes(1);
 });
+
+it("passes the digest idempotency key to Resend", async () => {
+  mockSend.mockResolvedValue({ data: { id: "email_123" }, error: null, headers: null });
+
+  expect(await sendDigestEmail(alert.email, [{ alert, currentPrice: 700 }], [], "digest/2026-11-05/user")).toBe(true);
+  expect(mockSend).toHaveBeenCalledWith(
+    expect.objectContaining({ to: alert.email }),
+    { idempotencyKey: "digest/2026-11-05/user" },
+  );
+});
