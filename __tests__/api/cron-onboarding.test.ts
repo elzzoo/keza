@@ -156,4 +156,27 @@ describe("GET /api/cron/onboarding", () => {
     expect(body.j3Sent).toBe(0);
     expect(mockSendOnboardingJ3Email).not.toHaveBeenCalled();
   });
+
+  it("records a rejected J3 email as a failed job", async () => {
+    const createdAt = new Date(Date.now() - 72 * 3600 * 1000).toISOString();
+    mockGetAlertsByRoute.mockResolvedValue([{ ...BASE_ALERT, createdAt }]);
+    mockSendOnboardingJ3Email.mockResolvedValue(false);
+
+    const res = await GET(makeRequest("test-cron-secret"));
+    const body = await res.json();
+
+    expect(body.ok).toBe(false);
+    expect(body.j3Sent).toBe(0);
+    expect(body.errors).toContain("alt_onboard_test: J3 email was not accepted");
+    expect(mockRedisSet).not.toHaveBeenCalledWith(
+      "keza:onboarding:alt_onboard_test:j3",
+      "1",
+      expect.anything(),
+    );
+    expect(mockRedisSet).toHaveBeenCalledWith(
+      expect.stringContaining(":job:api:cron:onboarding"),
+      expect.objectContaining({ status: "rejected" }),
+      expect.anything(),
+    );
+  });
 });

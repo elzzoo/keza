@@ -1,0 +1,55 @@
+const mockGetAllActiveRoutes = jest.fn();
+const mockGetAlertsByRoute = jest.fn();
+const mockSendDigestEmail = jest.fn();
+const mockFetchCalendarPrices = jest.fn();
+
+jest.mock("@/lib/observedCron", () => ({ observeDailyCron: (_path: string, handler: unknown) => handler }));
+jest.mock("@/lib/auth", () => ({ hasCronSecret: jest.fn(() => true) }));
+jest.mock("@/lib/ratelimit", () => ({ rateLimitResponse: jest.fn(async () => null) }));
+jest.mock("@/lib/alerts", () => ({
+  getAllActiveRoutes: (...args: unknown[]) => mockGetAllActiveRoutes(...args),
+  getAlertsByRoute: (...args: unknown[]) => mockGetAlertsByRoute(...args),
+  sendDigestEmail: (...args: unknown[]) => mockSendDigestEmail(...args),
+  updateAlertAfterCheck: jest.fn(async () => undefined),
+}));
+jest.mock("@/lib/engine", () => ({
+  fetchCalendarPrices: (...args: unknown[]) => mockFetchCalendarPrices(...args),
+  CABIN_MULTIPLIER: { economy: 1 },
+}));
+jest.mock("@/lib/discord", () => ({ notifyCronSummary: jest.fn(async () => undefined) }));
+jest.mock("@/lib/analytics", () => ({ trackServerEvent: jest.fn(async () => undefined) }));
+jest.mock("@/lib/logger", () => ({ logError: jest.fn() }));
+jest.mock("@/lib/redis", () => ({ redis: { get: jest.fn(async () => null) } }));
+jest.mock("@sentry/nextjs", () => ({ withMonitor: (_name: string, callback: () => unknown) => callback() }));
+
+import { NextRequest } from "next/server";
+import { GET } from "@/app/api/cron/digest/route";
+
+describe("digest cron delivery", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers().setSystemTime(new Date("2026-11-05T10:00:00Z"));
+    mockGetAllActiveRoutes.mockResolvedValue(["DSS:CDG"]);
+    mockGetAlertsByRoute.mockResolvedValue([{
+      id: "digest-alert",
+      email: "user@example.com",
+      active: true,
+      cabin: "economy",
+      notifFrequency: "daily",
+    }]);
+    mockFetchCalendarPrices.mockResolvedValue([{ date: "2026-11-20", price: 400 }]);
+  });
+
+  afterEach(() => jest.useRealTimers());
+
+  it("reports a rejected email instead of completing silently", async () => {
+    mockSendDigestEmail.mockResolvedValue(false);
+    const response = await GET(new NextRequest("http://localhost/api/cron/digest"));
+    const body = await response.json();
+
+    expect(body.ok).toBe(false);
+    expect(body.sent).toBe(0);
+    expect(body.skipped).toBe(1);
+    expect(body.errors).toEqual(["user@example.com: digest email was not accepted"]);
+  });
+});

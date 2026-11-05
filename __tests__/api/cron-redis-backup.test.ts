@@ -190,4 +190,22 @@ describe("GET /api/cron/redis-backup", () => {
       expect.objectContaining({ level: "info" }),
     );
   });
+
+  it("does not record an emailed backup when Resend rejects it", async () => {
+    process.env.ADMIN_BACKUP_EMAIL = "ops@example.com";
+    mockResendSend.mockResolvedValue({ data: null, error: { name: "validation_error" } });
+
+    const res = await GET(new NextRequest("http://localhost/api/cron/redis-backup"));
+    expect(res.status).toBe(500);
+    expect(mockRedisSet).not.toHaveBeenCalledWith(
+      "keza:backup:redis:last_meta",
+      expect.objectContaining({ emailed: true }),
+      expect.anything(),
+    );
+    expect(mockRedisSet).toHaveBeenCalledWith(
+      expect.stringContaining(":job:api:cron:redis-backup"),
+      expect.objectContaining({ status: "rejected" }),
+      expect.anything(),
+    );
+  });
 });

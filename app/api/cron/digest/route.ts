@@ -147,6 +147,7 @@ async function runDailyCron(req: NextRequest) {
           trackServerEvent("Digest Sent", { email_count: 1 }).catch(() => {});
         } else {
           skipped++;
+          errors.push(`${email}: digest email was not accepted`);
         }
       } catch (err) {
         errors.push(`${email}: ${(err as Error).message}`);
@@ -157,7 +158,7 @@ async function runDailyCron(req: NextRequest) {
     notifyCronSummary({ routes: routes.length, checked: byEmail.size, notified: sent, errors }).catch(() => {});
 
     return NextResponse.json({
-      ok: true,
+      ok: errors.length === 0,
       routes: routes.length,
       totalEmails: byEmail.size,
       sent,

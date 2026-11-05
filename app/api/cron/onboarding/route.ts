@@ -91,6 +91,8 @@ async function runDailyCron(req: NextRequest) {
             if (ok) {
               await redis.set(j3Key, "1", { ex: THIRTY_DAYS });
               j3Sent++;
+            } else {
+              errors.push(`${alert.id}: J3 email was not accepted`);
             }
           }
 
@@ -103,6 +105,8 @@ async function runDailyCron(req: NextRequest) {
             if (ok) {
               await redis.set(j7Key, "1", { ex: THIRTY_DAYS });
               j7Sent++;
+            } else {
+              errors.push(`${alert.id}: J7 email was not accepted`);
             }
           }
         } catch (err) {
@@ -112,7 +116,7 @@ async function runDailyCron(req: NextRequest) {
     }
 
     return NextResponse.json({
-      ok: true,
+      ok: errors.length === 0,
       j3Sent,
       j7Sent,
       errors: errors.length > 0 ? errors : undefined,
