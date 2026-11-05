@@ -25,11 +25,15 @@ could not be recorded; investigate Redis before retrying.
 ## Replay caution
 
 Data refresh jobs are generally overwrite-oriented, but inspect the failed
-job's logs before replaying. Do not automatically replay `digest`, `onboarding`,
-or `redis-backup` after partial delivery: the job-level lock does not deduplicate
-individual emails. Recipient-level idempotency is still required for safe email
-retries. A deployment that changes the schedules should happen after the last
-daily job window, then be checked against the next day's run.
+job's logs before replaying. `digest`, `onboarding`, and `redis-backup` place a
+31-day Redis claim before sending each email. A confirmed claim is skipped on
+replay. An unresolved `pending` claim is **not** resent: check Resend's delivery
+record and the function logs before manually resolving it. Never delete or
+reset a pending claim solely to clear a health warning; the original send may
+have succeeded. These claims are not durable if Redis data is lost, and there
+is no automatic recipient-level retry. A deployment that changes the schedules
+should happen after the last daily job window, then be checked against the next
+day's run.
 
 See [Vercel Cron limits](https://vercel.com/docs/cron-jobs/usage-and-pricing)
 and [Vercel Cron failure behavior](https://vercel.com/docs/cron-jobs/manage-cron-jobs).

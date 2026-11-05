@@ -173,6 +173,32 @@ describe("GET /api/cron/onboarding", () => {
     expect(mockSendOnboardingJ3Email).not.toHaveBeenCalled();
   });
 
+  it("does not resend J3 if confirmation of an accepted email fails", async () => {
+    const createdAt = new Date(Date.now() - 72 * 3600 * 1000).toISOString();
+    mockGetAlertsByRoute.mockResolvedValue([{ ...BASE_ALERT, createdAt }]);
+    mockSendOnboardingJ3Email.mockResolvedValue(true);
+    let claimed = false;
+    mockRedisSet.mockImplementation(async (key: string, _value: unknown, options?: { nx?: boolean; xx?: boolean }) => {
+      if (key === "keza:onboarding:alt_onboard_test:j3") {
+        if (options?.nx) {
+          if (claimed) return null;
+          claimed = true;
+          return "OK";
+        }
+        if (options?.xx) return null;
+      }
+      return "OK";
+    });
+    mockRedisGet.mockImplementation(async (key: string) =>
+      key === "keza:onboarding:alt_onboard_test:j3" && claimed ? "pending" : null);
+    const request = makeRequest("test-cron-secret");
+
+    expect((await (await GET(request)).json()).ok).toBe(false);
+    const replay = await (await GET(request)).json();
+    expect(replay.errors).toContain("alt_onboard_test: J3 delivery requires reconciliation");
+    expect(mockSendOnboardingJ3Email).toHaveBeenCalledTimes(1);
+  });
+
   it("records a rejected J3 email as a failed job", async () => {
     const createdAt = new Date(Date.now() - 72 * 3600 * 1000).toISOString();
     mockGetAlertsByRoute.mockResolvedValue([{ ...BASE_ALERT, createdAt }]);
