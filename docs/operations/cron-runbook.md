@@ -47,15 +47,19 @@ record, but do not paste recipient addresses or backup contents into tickets.
 
 | Evidence | Action |
 | --- | --- |
-| Provider accepted the email, but Redis confirmation failed | Mark the existing `pending` claim as sent (`1`) after verifying the provider record; do not resend. |
-| Provider explicitly rejected the email and confirms no message was accepted | A designated operator may clear only that exact `pending` claim, then rerun the affected job within its intended daily window. Confirm the retry result before closing the incident. |
+| Provider accepted the email, but Redis confirmation failed | Mark the existing `pending:<attempt-id>` claim as sent (`1`) only if that exact attempt ID still matches, after verifying the provider record; do not resend. |
+| Provider returns a definite validation/authentication rejection (HTTP 400, 401, 403, or 422) | The job atomically clears only its own `pending` claim. After correcting the cause, retry within the intended daily window and confirm the result. |
+| Provider confirms a different definite non-delivery | A designated operator may clear only that exact `pending` claim after checking the job is idle, then retry within the intended daily window. Record the provider evidence. |
 | Transport timeout, missing provider record, or conflicting evidence | Leave `pending` unchanged. Escalate to the email provider; do not infer non-delivery from an absent application log. |
 
 The provider idempotency key is the Redis claim key, but its protection is
 time-limited. It cannot justify a blind replay after an outage, and a replay
 may construct a different digest or backup body. A Redis claim expiring after
 31 days is not proof that the email was never sent. Never replay an old daily
-job to resolve a historical pending claim.
+job to resolve a historical pending claim. HTTP 409 (idempotency conflict),
+429 (rate limit), and 5xx are treated as uncertain: none releases a claim.
+The attempt ID prevents a delayed response from confirming or clearing a newer
+claim after expiration or operator reconciliation.
 
 See [Vercel Cron limits](https://vercel.com/docs/cron-jobs/usage-and-pricing)
 and [Vercel Cron failure behavior](https://vercel.com/docs/cron-jobs/manage-cron-jobs).

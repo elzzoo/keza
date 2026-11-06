@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { observeDailyCron } from "@/lib/observedCron";
-import { claimCronEmail, confirmCronEmail } from "@/lib/cronEmailClaim";
+import { claimCronEmail, confirmCronEmail, releaseRejectedCronEmail } from "@/lib/cronEmailClaim";
+import { DefinitiveEmailRejectionError } from "@/lib/emailDeliveryError";
 import {
   getAllActiveRoutes,
   getAlertsByRoute,
@@ -59,8 +60,8 @@ async function runDailyCron(req: NextRequest) {
           if (isJ3Window) {
             const j3Key = `keza:onboarding:${alert.id}:j3`;
             const claim = await claimCronEmail(j3Key);
-            if (claim === "sent") continue;
-            if (claim === "unresolved") {
+            if (claim.status === "sent") continue;
+            if (claim.status === "unresolved") {
               errors.push(`${alert.id}: J3 delivery requires reconciliation`);
               continue;
             }
@@ -92,9 +93,17 @@ async function runDailyCron(req: NextRequest) {
               // proceed with null price
             }
 
-            const ok = await sendOnboardingJ3Email(alert, currentPrice, j3Key);
+            let ok: boolean;
+            try {
+              ok = await sendOnboardingJ3Email(alert, currentPrice, j3Key);
+            } catch (error) {
+              if (error instanceof DefinitiveEmailRejectionError) {
+                await releaseRejectedCronEmail(j3Key, claim.token);
+              }
+              throw error;
+            }
             if (ok) {
-              await confirmCronEmail(j3Key);
+              await confirmCronEmail(j3Key, claim.token);
               j3Sent++;
             } else {
               errors.push(`${alert.id}: J3 email was not accepted`);
@@ -104,15 +113,23 @@ async function runDailyCron(req: NextRequest) {
           if (isJ7Window) {
             const j7Key = `keza:onboarding:${alert.id}:j7`;
             const claim = await claimCronEmail(j7Key);
-            if (claim === "sent") continue;
-            if (claim === "unresolved") {
+            if (claim.status === "sent") continue;
+            if (claim.status === "unresolved") {
               errors.push(`${alert.id}: J7 delivery requires reconciliation`);
               continue;
             }
 
-            const ok = await sendOnboardingJ7Email(alert, j7Key);
+            let ok: boolean;
+            try {
+              ok = await sendOnboardingJ7Email(alert, j7Key);
+            } catch (error) {
+              if (error instanceof DefinitiveEmailRejectionError) {
+                await releaseRejectedCronEmail(j7Key, claim.token);
+              }
+              throw error;
+            }
             if (ok) {
-              await confirmCronEmail(j7Key);
+              await confirmCronEmail(j7Key, claim.token);
               j7Sent++;
             } else {
               errors.push(`${alert.id}: J7 email was not accepted`);

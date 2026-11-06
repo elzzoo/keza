@@ -6,6 +6,8 @@ const mockRateLimitResponse = jest.fn();
 const mockBuildCriticalRedisBackup = jest.fn();
 const mockRedisSet = jest.fn();
 const mockRedisGet = jest.fn();
+const mockRedisCompareDel = jest.fn();
+const mockRedisCompareSet = jest.fn();
 const mockResendSend = jest.fn();
 const mockLogWarn = jest.fn();
 const mockLogError = jest.fn();
@@ -30,6 +32,8 @@ jest.mock("@/lib/redisBackup", () => ({
 jest.mock("@/lib/redis", () => ({
   strictRedisSet: (...args: unknown[]) => mockRedisSet(...args),
   strictRedisGet: (...args: unknown[]) => mockRedisGet(...args),
+  strictRedisDeleteIfValue: (...args: unknown[]) => mockRedisCompareDel(...args),
+  strictRedisSetIfValue: (...args: unknown[]) => mockRedisCompareSet(...args),
   redis: {
     set: (...args: unknown[]) => mockRedisSet(...args),
     get: (...args: unknown[]) => mockRedisGet(...args),
@@ -91,6 +95,8 @@ describe("GET /api/cron/redis-backup", () => {
     mockBuildCriticalRedisBackup.mockResolvedValue(backup);
     mockRedisSet.mockResolvedValue("OK");
     mockRedisGet.mockResolvedValue(null);
+    mockRedisCompareDel.mockResolvedValue(true);
+    mockRedisCompareSet.mockResolvedValue(true);
     mockResendSend.mockResolvedValue({ data: { id: "email_1" } });
   });
 
@@ -116,7 +122,7 @@ describe("GET /api/cron/redis-backup", () => {
     expect(mockBuildCriticalRedisBackup).not.toHaveBeenCalled();
     expect(mockRedisSet).not.toHaveBeenCalledWith(
       expect.stringContaining("cron:email:redis-backup:"),
-      "pending",
+      expect.stringMatching(/^pending:/),
       expect.anything(),
     );
   });
@@ -227,6 +233,46 @@ describe("GET /api/cron/redis-backup", () => {
       expect.objectContaining({ status: "rejected" }),
       expect.anything(),
     );
+    expect(mockRedisCompareDel).not.toHaveBeenCalled();
+  });
+
+  it("clears a backup claim only after a definitive provider rejection", async () => {
+    process.env.ADMIN_BACKUP_EMAIL = "ops@example.com";
+    mockResendSend.mockResolvedValue({ data: null, error: { name: "validation_error", statusCode: 422 } });
+
+    const res = await GET(new NextRequest("http://localhost/api/cron/redis-backup"));
+    expect(res.status).toBe(500);
+    expect(mockRedisCompareDel).toHaveBeenCalledWith(
+      expect.stringMatching(/^cron:email:redis-backup:2026-09-16:[a-f0-9]{64}$/),
+      expect.stringMatching(/^pending:/),
+    );
+  });
+
+  it("does not confirm a backup without a provider delivery ID", async () => {
+    process.env.ADMIN_BACKUP_EMAIL = "ops@example.com";
+    mockResendSend.mockResolvedValue({ data: null, error: null });
+
+    const res = await GET(new NextRequest("http://localhost/api/cron/redis-backup"));
+    expect(res.status).toBe(500);
+    expect(mockRedisCompareSet).not.toHaveBeenCalledWith(
+      expect.stringMatching(/^cron:email:redis-backup:/),
+      expect.anything(),
+      "1",
+      expect.anything(),
+    );
+    expect(mockRedisCompareDel).not.toHaveBeenCalled();
+  });
+
+  it("retains the backup claim on a contradictory provider response", async () => {
+    process.env.ADMIN_BACKUP_EMAIL = "ops@example.com";
+    mockResendSend.mockResolvedValue({
+      data: { id: "email_accepted" },
+      error: { name: "validation_error", statusCode: 422 },
+    });
+
+    const res = await GET(new NextRequest("http://localhost/api/cron/redis-backup"));
+    expect(res.status).toBe(500);
+    expect(mockRedisCompareDel).not.toHaveBeenCalled();
   });
 
   it("does not resend an accepted backup if metadata persistence fails", async () => {
@@ -244,6 +290,11 @@ describe("GET /api/cron/redis-backup", () => {
     });
     mockRedisGet.mockImplementation(async (key: string) =>
       key.startsWith("cron:email:redis-backup:") ? claim : null);
+    mockRedisCompareSet.mockImplementation(async (_key: string, expected: string, value: string) => {
+      if (claim !== expected) return false;
+      claim = value;
+      return true;
+    });
     const request = new NextRequest("http://localhost/api/cron/redis-backup");
 
     expect((await GET(request)).status).toBe(500);

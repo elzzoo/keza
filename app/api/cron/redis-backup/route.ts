@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { observeDailyCron } from "@/lib/observedCron";
-import { claimCronEmail, confirmCronEmail } from "@/lib/cronEmailClaim";
+import { claimCronEmail, confirmCronEmail, releaseRejectedCronEmail } from "@/lib/cronEmailClaim";
+import { DefinitiveEmailRejectionError, emailProviderError } from "@/lib/emailDeliveryError";
 import { createHash } from "node:crypto";
 import * as Sentry from "@sentry/nextjs";
 import { Resend } from "resend";
@@ -64,10 +65,10 @@ async function runDailyCron(req: NextRequest): Promise<NextResponse> {
       const recipient = createHash("sha256").update(to.trim().toLowerCase()).digest("hex");
       const claimKey = `cron:email:redis-backup:${backup.exportedAt.slice(0, 10)}:${recipient}`;
       const claim = await claimCronEmail(claimKey);
-      if (claim === "sent") {
+      if (claim.status === "sent") {
         return NextResponse.json({ ok: true, emailed: true, duplicate: true });
       }
-      if (claim === "unresolved") {
+      if (claim.status === "unresolved") {
         return NextResponse.json(
           { ok: false, emailed: false, error: "Backup email delivery requires reconciliation" },
           { status: 503 },
@@ -101,11 +102,20 @@ async function runDailyCron(req: NextRequest): Promise<NextResponse> {
           },
         ],
       }, { idempotencyKey: claimKey });
+      const deliveryId = (result as { data?: { id?: string } | null }).data?.id;
       if (result.error) {
-        throw new Error(`Resend rejected backup email: ${result.error.name}`);
+        if (deliveryId) throw new Error("Email provider returned conflicting delivery status");
+        const error = emailProviderError(result.error);
+        if (error instanceof DefinitiveEmailRejectionError) {
+          await releaseRejectedCronEmail(claimKey, claim.token);
+        }
+        throw error;
+      }
+      if (!deliveryId) {
+        throw new Error("Email provider returned no delivery ID");
       }
 
-      await confirmCronEmail(claimKey);
+      await confirmCronEmail(claimKey, claim.token);
 
       await Promise.all([
         writeBackupState(REDIS_BACKUP_LAST_KEY, backup.exportedAt),

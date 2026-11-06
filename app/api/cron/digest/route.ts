@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { observeDailyCron } from "@/lib/observedCron";
-import { claimCronEmail, confirmCronEmail } from "@/lib/cronEmailClaim";
+import { claimCronEmail, confirmCronEmail, releaseRejectedCronEmail } from "@/lib/cronEmailClaim";
+import { DefinitiveEmailRejectionError } from "@/lib/emailDeliveryError";
 import { createHash } from "node:crypto";
 import {
   getAllActiveRoutes,
@@ -157,18 +158,26 @@ async function runDailyCron(req: NextRequest) {
         const recipient = createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
         const claimKey = `cron:email:digest:${today.toISOString().slice(0, 10)}:${recipient}`;
         const claim = await claimCronEmail(claimKey);
-        if (claim === "sent") {
+        if (claim.status === "sent") {
           alreadySent++;
           continue;
         }
-        if (claim === "unresolved") {
+        if (claim.status === "unresolved") {
           errors.push(`${email}: digest delivery requires reconciliation`);
           continue;
         }
 
-        const ok = await sendDigestEmail(email, items, isMonday ? topDeals : [], claimKey);
+        let ok: boolean;
+        try {
+          ok = await sendDigestEmail(email, items, isMonday ? topDeals : [], claimKey);
+        } catch (error) {
+          if (error instanceof DefinitiveEmailRejectionError) {
+            await releaseRejectedCronEmail(claimKey, claim.token);
+          }
+          throw error;
+        }
         if (ok) {
-          await confirmCronEmail(claimKey);
+          await confirmCronEmail(claimKey, claim.token);
           sent++;
           // 6. Batch-update lastCheckedAt for all alerts in parallel
           await Promise.all(

@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { redis } from "./redis";
 import { Resend } from "resend";
 import { logError } from "@/lib/logger";
+import { DefinitiveEmailRejectionError, emailProviderError } from "@/lib/emailDeliveryError";
 import { isValidCabin } from "@/lib/validate";
 import {
   createManageAlertsToken,
@@ -362,8 +363,13 @@ async function sendAlertEmail(
   const result = idempotencyKey
     ? await getResend().emails.send(payload, { idempotencyKey })
     : await getResend().emails.send(payload);
+  const deliveryId = (result as { data?: { id?: string } | null } | null)?.data?.id;
   if (result?.error) {
-    throw new Error(`Resend rejected alert email: ${result.error.name} (${result.error.statusCode ?? "unknown"})`);
+    if (deliveryId) throw new Error("Email provider returned conflicting delivery status");
+    throw emailProviderError(result.error);
+  }
+  if (!deliveryId) {
+    throw new Error("Email provider returned no delivery ID");
   }
 }
 
@@ -582,6 +588,7 @@ export async function sendDigestEmail(
     return true;
   } catch (err) {
     logError("[alerts] digest email failed:", err);
+    if (err instanceof DefinitiveEmailRejectionError) throw err;
     return false;
   }
 }
@@ -950,6 +957,7 @@ export async function sendOnboardingJ3Email(
     return true;
   } catch (err) {
     logError("[alerts] onboarding j3 email failed:", err);
+    if (err instanceof DefinitiveEmailRejectionError) throw err;
     return false;
   }
 }
@@ -1030,6 +1038,7 @@ export async function sendOnboardingJ7Email(alert: PriceAlert, idempotencyKey?: 
     return true;
   } catch (err) {
     logError("[alerts] onboarding j7 email failed:", err);
+    if (err instanceof DefinitiveEmailRejectionError) throw err;
     return false;
   }
 }

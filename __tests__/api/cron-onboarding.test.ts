@@ -7,6 +7,8 @@ const mockRedisSet = jest.fn();
 const mockRedisGet = jest.fn();
 const mockRedisIncr = jest.fn();
 const mockRedisTtl = jest.fn();
+const mockRedisCompareDel = jest.fn();
+const mockRedisCompareSet = jest.fn();
 
 jest.mock("@/lib/alerts", () => ({
   getAllActiveRoutes: (...args: unknown[]) => mockGetAllActiveRoutes(...args),
@@ -23,6 +25,8 @@ jest.mock("@/lib/engine", () => ({
 jest.mock("@/lib/redis", () => ({
   strictRedisSet: (...args: unknown[]) => mockRedisSet(...args),
   strictRedisGet: (...args: unknown[]) => mockRedisGet(...args),
+  strictRedisDeleteIfValue: (...args: unknown[]) => mockRedisCompareDel(...args),
+  strictRedisSetIfValue: (...args: unknown[]) => mockRedisCompareSet(...args),
   redis: {
     set: (...args: unknown[]) => mockRedisSet(...args),
     get: (...args: unknown[]) => mockRedisGet(...args),
@@ -38,6 +42,7 @@ jest.mock("@/lib/logger", () => ({
 
 import { NextRequest } from "next/server";
 import { GET } from "@/app/api/cron/onboarding/route";
+import { DefinitiveEmailRejectionError } from "@/lib/emailDeliveryError";
 
 const OLD_ENV = process.env;
 
@@ -69,6 +74,8 @@ describe("GET /api/cron/onboarding", () => {
     mockRedisGet.mockResolvedValue(null);
     mockRedisIncr.mockResolvedValue(1);
     mockRedisTtl.mockResolvedValue(300);
+    mockRedisCompareDel.mockResolvedValue(true);
+    mockRedisCompareSet.mockResolvedValue(true);
     mockFetchCalendarPrices.mockResolvedValue([]);
     mockGetAllActiveRoutes.mockResolvedValue(["DSS:CDG"]);
   });
@@ -89,7 +96,7 @@ describe("GET /api/cron/onboarding", () => {
     expect(mockGetAllActiveRoutes).not.toHaveBeenCalled();
     expect(mockRedisSet).not.toHaveBeenCalledWith(
       expect.stringContaining("onboarding:"),
-      "pending",
+      expect.stringMatching(/^pending:/),
       expect.anything(),
     );
   });
@@ -113,10 +120,11 @@ describe("GET /api/cron/onboarding", () => {
       400, // economy multiplier = 1.0, min(400,500) = 400
       "keza:onboarding:alt_onboard_test:j3",
     );
-    expect(mockRedisSet).toHaveBeenCalledWith(
+    expect(mockRedisCompareSet).toHaveBeenCalledWith(
       "keza:onboarding:alt_onboard_test:j3",
+      expect.stringMatching(/^pending:/),
       "1",
-      expect.objectContaining({ xx: true, ex: 31 * 86400 })
+      31 * 86400,
     );
   });
 
@@ -135,10 +143,11 @@ describe("GET /api/cron/onboarding", () => {
       expect.objectContaining({ id: "alt_onboard_test" }),
       "keza:onboarding:alt_onboard_test:j7",
     );
-    expect(mockRedisSet).toHaveBeenCalledWith(
+    expect(mockRedisCompareSet).toHaveBeenCalledWith(
       "keza:onboarding:alt_onboard_test:j7",
+      expect.stringMatching(/^pending:/),
       "1",
-      expect.objectContaining({ xx: true, ex: 31 * 86400 })
+      31 * 86400,
     );
   });
 
@@ -205,6 +214,7 @@ describe("GET /api/cron/onboarding", () => {
     });
     mockRedisGet.mockImplementation(async (key: string) =>
       key === "keza:onboarding:alt_onboard_test:j3" && claimed ? "pending" : null);
+    mockRedisCompareSet.mockResolvedValue(false);
     const request = makeRequest("test-cron-secret");
 
     expect((await (await GET(request)).json()).ok).toBe(false);
@@ -224,8 +234,9 @@ describe("GET /api/cron/onboarding", () => {
     expect(body.ok).toBe(false);
     expect(body.j3Sent).toBe(0);
     expect(body.errors).toContain("alt_onboard_test: J3 email was not accepted");
-    expect(mockRedisSet).not.toHaveBeenCalledWith(
+    expect(mockRedisCompareSet).not.toHaveBeenCalledWith(
       "keza:onboarding:alt_onboard_test:j3",
+      expect.anything(),
       "1",
       expect.anything(),
     );
@@ -234,5 +245,27 @@ describe("GET /api/cron/onboarding", () => {
       expect.objectContaining({ status: "rejected" }),
       expect.anything(),
     );
+  });
+
+  it("clears only a definitively rejected J3 claim", async () => {
+    const createdAt = new Date(Date.now() - 72 * 3600 * 1000).toISOString();
+    mockGetAlertsByRoute.mockResolvedValue([{ ...BASE_ALERT, createdAt }]);
+    mockSendOnboardingJ3Email.mockRejectedValue(new DefinitiveEmailRejectionError("validation_error", 422));
+
+    const body = await (await GET(makeRequest("test-cron-secret"))).json();
+    expect(body.ok).toBe(false);
+    expect(mockRedisCompareDel).toHaveBeenCalledWith(
+      "keza:onboarding:alt_onboard_test:j3", expect.stringMatching(/^pending:/),
+    );
+  });
+
+  it("keeps an uncertain J7 claim for reconciliation", async () => {
+    const createdAt = new Date(Date.now() - 168 * 3600 * 1000).toISOString();
+    mockGetAlertsByRoute.mockResolvedValue([{ ...BASE_ALERT, createdAt }]);
+    mockSendOnboardingJ7Email.mockRejectedValue(new Error("timeout"));
+
+    const body = await (await GET(makeRequest("test-cron-secret"))).json();
+    expect(body.ok).toBe(false);
+    expect(mockRedisCompareDel).not.toHaveBeenCalled();
   });
 });

@@ -29,11 +29,22 @@ jest.mock("@/lib/redis", () => ({
     claims.set(key, value);
     return "OK";
   }),
+  strictRedisDeleteIfValue: jest.fn(async (key: string, expected: string) => {
+    if (claims.get(key) !== expected) return false;
+    claims.delete(key);
+    return true;
+  }),
+  strictRedisSetIfValue: jest.fn(async (key: string, expected: string, value: string) => {
+    if (claims.get(key) !== expected) return false;
+    claims.set(key, value);
+    return true;
+  }),
 }));
 jest.mock("@sentry/nextjs", () => ({ withMonitor: (_name: string, callback: () => unknown) => callback() }));
 
 import { NextRequest } from "next/server";
 import { GET } from "@/app/api/cron/digest/route";
+import { DefinitiveEmailRejectionError } from "@/lib/emailDeliveryError";
 
 const originalToken = process.env.TRAVELPAYOUTS_TOKEN;
 const originalResendKey = process.env.RESEND_API_KEY;
@@ -95,6 +106,32 @@ describe("digest cron delivery", () => {
       [],
       expect.stringMatching(/^cron:email:digest:2026-11-05:[a-f0-9]{64}$/),
     );
+  });
+
+  it("retries after a definitive provider rejection only", async () => {
+    mockSendDigestEmail.mockRejectedValueOnce(new DefinitiveEmailRejectionError("validation_error", 422))
+      .mockResolvedValueOnce(true);
+    const request = new NextRequest("http://localhost/api/cron/digest");
+
+    const first = await (await GET(request)).json();
+    expect(first.ok).toBe(false);
+    expect(claims.size).toBe(0);
+
+    const replay = await (await GET(request)).json();
+    expect(replay.ok).toBe(true);
+    expect(replay.sent).toBe(1);
+    expect(mockSendDigestEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry after an uncertain transport error", async () => {
+    mockSendDigestEmail.mockRejectedValueOnce(new Error("timeout"));
+    const request = new NextRequest("http://localhost/api/cron/digest");
+
+    expect((await (await GET(request)).json()).ok).toBe(false);
+    expect(claims.size).toBe(1);
+    const replay = await (await GET(request)).json();
+    expect(replay.errors).toContain("user@example.com: digest delivery requires reconciliation");
+    expect(mockSendDigestEmail).toHaveBeenCalledTimes(1);
   });
 
   it("does not send an incomplete digest when a calendar request fails", async () => {

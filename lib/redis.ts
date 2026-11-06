@@ -114,6 +114,35 @@ async function safeDel(...keys: string[]): Promise<number> {
   }
 }
 
+export async function strictRedisDeleteIfValue(key: string, expectedValue: string): Promise<boolean> {
+  const script = `
+    if redis.call('GET', KEYS[1]) == ARGV[1] then
+      return redis.call('DEL', KEYS[1])
+    end
+    return 0
+  `;
+  const deleted = await getRedis().eval<[string], number>(script, [prefixRedisKey(key)], [expectedValue]);
+  return deleted === 1;
+}
+
+export async function strictRedisSetIfValue(
+  key: string,
+  expectedValue: string,
+  newValue: string,
+  ttlSeconds: number,
+): Promise<boolean> {
+  const script = `
+    if redis.call('GET', KEYS[1]) == ARGV[1] then
+      return redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+    end
+    return nil
+  `;
+  const result = await getRedis().eval<[string, string, number], string | null>(
+    script, [prefixRedisKey(key)], [expectedValue, newValue, ttlSeconds],
+  );
+  return result === "OK";
+}
+
 async function safeSadd(key: string, ...members: unknown[]): Promise<number> {
   const redisKey = prefixRedisKey(key);
   try {
