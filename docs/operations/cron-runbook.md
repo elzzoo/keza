@@ -35,5 +35,27 @@ is no automatic recipient-level retry. A deployment that changes the schedules
 should happen after the last daily job window, then be checked against the next
 day's run.
 
+### Reconcile a pending email claim
+
+Use the job date, recipient and alert ID from the protected logs to identify
+the exact claim. Digest and backup claims contain
+`SHA-256(email.trim().toLowerCase())`, not the raw address; onboarding claims
+use the alert ID.
+Check the Redis value, the matching Resend delivery record, and the job log
+before changing anything. Keep the claim key and the evidence in the incident
+record, but do not paste recipient addresses or backup contents into tickets.
+
+| Evidence | Action |
+| --- | --- |
+| Provider accepted the email, but Redis confirmation failed | Mark the existing `pending` claim as sent (`1`) after verifying the provider record; do not resend. |
+| Provider explicitly rejected the email and confirms no message was accepted | A designated operator may clear only that exact `pending` claim, then rerun the affected job within its intended daily window. Confirm the retry result before closing the incident. |
+| Transport timeout, missing provider record, or conflicting evidence | Leave `pending` unchanged. Escalate to the email provider; do not infer non-delivery from an absent application log. |
+
+The provider idempotency key is the Redis claim key, but its protection is
+time-limited. It cannot justify a blind replay after an outage, and a replay
+may construct a different digest or backup body. A Redis claim expiring after
+31 days is not proof that the email was never sent. Never replay an old daily
+job to resolve a historical pending claim.
+
 See [Vercel Cron limits](https://vercel.com/docs/cron-jobs/usage-and-pricing)
 and [Vercel Cron failure behavior](https://vercel.com/docs/cron-jobs/manage-cron-jobs).

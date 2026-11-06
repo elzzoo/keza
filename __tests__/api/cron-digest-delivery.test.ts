@@ -36,6 +36,7 @@ import { NextRequest } from "next/server";
 import { GET } from "@/app/api/cron/digest/route";
 
 const originalToken = process.env.TRAVELPAYOUTS_TOKEN;
+const originalResendKey = process.env.RESEND_API_KEY;
 
 describe("digest cron delivery", () => {
   beforeEach(() => {
@@ -43,6 +44,7 @@ describe("digest cron delivery", () => {
     claims.clear();
     jest.useFakeTimers().setSystemTime(new Date("2026-11-05T10:00:00Z"));
     process.env.TRAVELPAYOUTS_TOKEN = "test-token";
+    process.env.RESEND_API_KEY = "re_test";
     mockGetAllActiveRoutes.mockResolvedValue(["DSS:CDG"]);
     mockGetAlertsByRoute.mockResolvedValue([{
       id: "digest-alert",
@@ -58,6 +60,8 @@ describe("digest cron delivery", () => {
   afterAll(() => {
     if (originalToken === undefined) delete process.env.TRAVELPAYOUTS_TOKEN;
     else process.env.TRAVELPAYOUTS_TOKEN = originalToken;
+    if (originalResendKey === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = originalResendKey;
   });
 
   it("reports a rejected email instead of completing silently", async () => {
@@ -131,5 +135,13 @@ describe("digest cron delivery", () => {
     const response = await GET(new NextRequest("http://localhost/api/cron/digest"));
     expect(response.status).toBe(503);
     expect(mockGetAllActiveRoutes).not.toHaveBeenCalled();
+  });
+
+  it("does not claim a digest email without an email provider key", async () => {
+    delete process.env.RESEND_API_KEY;
+    const response = await GET(new NextRequest("http://localhost/api/cron/digest"));
+    expect(response.status).toBe(503);
+    expect(mockGetAllActiveRoutes).not.toHaveBeenCalled();
+    expect(claims.size).toBe(0);
   });
 });

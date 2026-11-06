@@ -63,7 +63,7 @@ const BASE_ALERT = {
 describe("GET /api/cron/onboarding", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    process.env = { ...OLD_ENV, CRON_SECRET: "test-cron-secret" };
+    process.env = { ...OLD_ENV, CRON_SECRET: "test-cron-secret", RESEND_API_KEY: "re_test" };
     // Default: not yet sent
     mockRedisSet.mockResolvedValue("OK");
     mockRedisGet.mockResolvedValue(null);
@@ -80,6 +80,18 @@ describe("GET /api/cron/onboarding", () => {
   it("returns 401 when no secret is provided", async () => {
     const res = await GET(makeRequest());
     expect(res.status).toBe(401);
+  });
+
+  it("does not claim an onboarding email without an email provider key", async () => {
+    delete process.env.RESEND_API_KEY;
+    const res = await GET(makeRequest("test-cron-secret"));
+    expect(res.status).toBe(503);
+    expect(mockGetAllActiveRoutes).not.toHaveBeenCalled();
+    expect(mockRedisSet).not.toHaveBeenCalledWith(
+      expect.stringContaining("onboarding:"),
+      "pending",
+      expect.anything(),
+    );
   });
 
   it("sends J3 email and sets Redis flag for alert in 72h window", async () => {

@@ -37,6 +37,9 @@ async function runDailyCron(req: NextRequest): Promise<NextResponse> {
   if (!hasCronSecret(req)) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
+  if (!process.env.RESEND_API_KEY || process.env.RESEND_API_KEY === "xxx") {
+    return NextResponse.json({ ok: false, error: "Email provider unavailable" }, { status: 503 });
+  }
 
   return Sentry.withMonitor("cron-redis-backup", async () => {
     try {

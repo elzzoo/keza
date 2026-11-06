@@ -36,6 +36,9 @@ async function runDailyCron(req: NextRequest) {
   if (!process.env.TRAVELPAYOUTS_TOKEN || process.env.TRAVELPAYOUTS_TOKEN === "xxx") {
     return NextResponse.json({ ok: false, error: "Calendar provider unavailable" }, { status: 503 });
   }
+  if (!process.env.RESEND_API_KEY || process.env.RESEND_API_KEY === "xxx") {
+    return NextResponse.json({ ok: false, error: "Email provider unavailable" }, { status: 503 });
+  }
 
   return Sentry.withMonitor("cron-digest", async () => {
   const today = new Date();

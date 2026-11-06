@@ -109,6 +109,18 @@ describe("GET /api/cron/redis-backup", () => {
     expect(mockBuildCriticalRedisBackup).not.toHaveBeenCalled();
   });
 
+  it("does not build or claim a backup without an email provider key", async () => {
+    delete process.env.RESEND_API_KEY;
+    const res = await GET(new NextRequest("http://localhost/api/cron/redis-backup"));
+    expect(res.status).toBe(503);
+    expect(mockBuildCriticalRedisBackup).not.toHaveBeenCalled();
+    expect(mockRedisSet).not.toHaveBeenCalledWith(
+      expect.stringContaining("cron:email:redis-backup:"),
+      "pending",
+      expect.anything(),
+    );
+  });
+
   it("returns rate limit responses before auth and backup work", async () => {
     mockRateLimitResponse.mockResolvedValue(
       NextResponse.json({ error: "Too many requests" }, { status: 429 }),
