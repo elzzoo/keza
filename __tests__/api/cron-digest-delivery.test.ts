@@ -35,11 +35,14 @@ jest.mock("@sentry/nextjs", () => ({ withMonitor: (_name: string, callback: () =
 import { NextRequest } from "next/server";
 import { GET } from "@/app/api/cron/digest/route";
 
+const originalToken = process.env.TRAVELPAYOUTS_TOKEN;
+
 describe("digest cron delivery", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     claims.clear();
     jest.useFakeTimers().setSystemTime(new Date("2026-11-05T10:00:00Z"));
+    process.env.TRAVELPAYOUTS_TOKEN = "test-token";
     mockGetAllActiveRoutes.mockResolvedValue(["DSS:CDG"]);
     mockGetAlertsByRoute.mockResolvedValue([{
       id: "digest-alert",
@@ -52,6 +55,10 @@ describe("digest cron delivery", () => {
   });
 
   afterEach(() => jest.useRealTimers());
+  afterAll(() => {
+    if (originalToken === undefined) delete process.env.TRAVELPAYOUTS_TOKEN;
+    else process.env.TRAVELPAYOUTS_TOKEN = originalToken;
+  });
 
   it("reports a rejected email instead of completing silently", async () => {
     mockSendDigestEmail.mockResolvedValue(false);
@@ -84,5 +91,45 @@ describe("digest cron delivery", () => {
       [],
       expect.stringMatching(/^cron:email:digest:2026-11-05:[a-f0-9]{64}$/),
     );
+  });
+
+  it("does not send an incomplete digest when a calendar request fails", async () => {
+    mockFetchCalendarPrices.mockRejectedValueOnce(new Error("supplier down"));
+    const response = await GET(new NextRequest("http://localhost/api/cron/digest"));
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(body.errors).toContain("DSS:CDG: calendar unavailable");
+    expect(mockSendDigestEmail).not.toHaveBeenCalled();
+    expect(claims.size).toBe(0);
+  });
+
+  it("does not send an incomplete digest when alerts cannot be read", async () => {
+    mockGetAlertsByRoute.mockRejectedValueOnce(new Error("alerts down"));
+    const response = await GET(new NextRequest("http://localhost/api/cron/digest"));
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(body.errors).toContain("DSS:CDG: alerts unavailable");
+    expect(mockSendDigestEmail).not.toHaveBeenCalled();
+    expect(claims.size).toBe(0);
+  });
+
+  it("accepts a genuinely empty calendar without claiming an email", async () => {
+    mockFetchCalendarPrices.mockResolvedValue([]);
+    const response = await GET(new NextRequest("http://localhost/api/cron/digest"));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(body.totalEmails).toBe(0);
+    expect(claims.size).toBe(0);
+  });
+
+  it("fails when the calendar provider is not configured", async () => {
+    delete process.env.TRAVELPAYOUTS_TOKEN;
+    const response = await GET(new NextRequest("http://localhost/api/cron/digest"));
+    expect(response.status).toBe(503);
+    expect(mockGetAllActiveRoutes).not.toHaveBeenCalled();
   });
 });

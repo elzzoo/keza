@@ -33,6 +33,9 @@ async function runDailyCron(req: NextRequest) {
   if (!hasCronSecret(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!process.env.TRAVELPAYOUTS_TOKEN || process.env.TRAVELPAYOUTS_TOKEN === "xxx") {
+    return NextResponse.json({ ok: false, error: "Calendar provider unavailable" }, { status: 503 });
+  }
 
   return Sentry.withMonitor("cron-digest", async () => {
   const today = new Date();
@@ -62,6 +65,7 @@ async function runDailyCron(req: NextRequest) {
     }
 
     const routes = await getAllActiveRoutes();
+    const sourceErrors: string[] = [];
 
     // 1. Fetch prices for all routes
     const routePrices = new Map<string, number>();
@@ -74,20 +78,24 @@ async function runDailyCron(req: NextRequest) {
         const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
         const month2 = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, "0")}`;
 
-        const [prices1, prices2] = await Promise.all([
-          fetchCalendarPrices(from, to, month1).catch(() => []),
-          fetchCalendarPrices(from, to, month2).catch(() => []),
+        const [firstMonth, secondMonth] = await Promise.allSettled([
+          fetchCalendarPrices(from, to, month1, { requireProviderSuccess: true }),
+          fetchCalendarPrices(from, to, month2, { requireProviderSuccess: true }),
         ]);
+        if (firstMonth.status === "rejected" || secondMonth.status === "rejected") {
+          sourceErrors.push(`${routeKey}: calendar unavailable`);
+          continue;
+        }
 
         const allPrices = [
-          ...prices1.map((day) => day.price),
-          ...prices2.map((day) => day.price),
+          ...firstMonth.value.map((day) => day.price),
+          ...secondMonth.value.map((day) => day.price),
         ].filter((p) => typeof p === "number" && p > 0);
 
         if (allPrices.length === 0) continue;
         routePrices.set(routeKey as string, Math.min(...allPrices));
       } catch {
-        // skip routes that fail
+        sourceErrors.push(`${routeKey}: calendar unavailable`);
       }
     }
 
@@ -100,10 +108,15 @@ async function runDailyCron(req: NextRequest) {
           const alerts = await getAlertsByRoute(from, to);
           return [routeKey, alerts];
         } catch {
+          sourceErrors.push(`${routeKey}: alerts unavailable`);
           return [routeKey, [] as PriceAlert[]];
         }
       })
     );
+
+    if (sourceErrors.length > 0) {
+      return NextResponse.json({ ok: false, routes: routes.length, errors: sourceErrors }, { status: 503 });
+    }
 
     // 3. Group "daily" and (on Mondays) "weekly" alerts by email
     const byEmail = new Map<string, Array<{ alert: PriceAlert; currentPrice: number }>>();
