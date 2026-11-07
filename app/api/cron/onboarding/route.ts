@@ -11,6 +11,7 @@ import {
 import { fetchCalendarPrices, CABIN_MULTIPLIER } from "@/lib/engine";
 import { hasCronSecret } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/ratelimit";
+import { strictRedisGet } from "@/lib/redis";
 import { logError } from "@/lib/logger";
 import * as Sentry from "@sentry/nextjs";
 
@@ -37,13 +38,13 @@ async function runDailyCron(req: NextRequest) {
   const errors: string[] = [];
 
   try {
-    const routes = await getAllActiveRoutes();
+    const routes = await getAllActiveRoutes({ strictRedisFallback: true });
 
     for (const routeKey of routes) {
       const [from, to] = (routeKey as string).split(":");
       if (!from || !to) continue;
 
-      const alerts = await getAlertsByRoute(from, to);
+      const alerts = await getAlertsByRoute(from, to, { strictRedisFallback: true });
 
       for (const alert of alerts) {
         if (!alert.active) continue;
@@ -59,9 +60,9 @@ async function runDailyCron(req: NextRequest) {
         try {
           if (isJ3Window) {
             const j3Key = `keza:onboarding:${alert.id}:j3`;
-            const claim = await claimCronEmail(j3Key);
-            if (claim.status === "sent") continue;
-            if (claim.status === "unresolved") {
+            const existingClaim = await strictRedisGet<string>(j3Key);
+            if (existingClaim === "1") continue;
+            if (existingClaim !== null) {
               errors.push(`${alert.id}: J3 delivery requires reconciliation`);
               continue;
             }
@@ -91,6 +92,13 @@ async function runDailyCron(req: NextRequest) {
               }
             } catch {
               // proceed with null price
+            }
+
+            const claim = await claimCronEmail(j3Key);
+            if (claim.status === "sent") continue;
+            if (claim.status === "unresolved") {
+              errors.push(`${alert.id}: J3 delivery requires reconciliation`);
+              continue;
             }
 
             let ok: boolean;

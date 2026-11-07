@@ -115,6 +115,8 @@ describe("GET /api/cron/onboarding", () => {
     expect(res.status).toBe(200);
     expect(body.j3Sent).toBe(1);
     expect(body.j7Sent).toBe(0);
+    expect(mockGetAllActiveRoutes).toHaveBeenCalledWith({ strictRedisFallback: true });
+    expect(mockGetAlertsByRoute).toHaveBeenCalledWith("DSS", "CDG", { strictRedisFallback: true });
     expect(mockSendOnboardingJ3Email).toHaveBeenCalledWith(
       expect.objectContaining({ id: "alt_onboard_test" }),
       400, // economy multiplier = 1.0, min(400,500) = 400
@@ -179,6 +181,7 @@ describe("GET /api/cron/onboarding", () => {
     expect(res.status).toBe(200);
     expect(body.j3Sent).toBe(0);
     expect(mockSendOnboardingJ3Email).not.toHaveBeenCalled();
+    expect(mockFetchCalendarPrices).not.toHaveBeenCalled();
   });
 
   it("does not replay a pending J3 delivery after an uncertain result", async () => {
@@ -267,5 +270,45 @@ describe("GET /api/cron/onboarding", () => {
     const body = await (await GET(makeRequest("test-cron-secret"))).json();
     expect(body.ok).toBe(false);
     expect(mockRedisCompareDel).not.toHaveBeenCalled();
+  });
+
+  it("does not reserve J3 delivery before price preparation finishes", async () => {
+    const createdAt = new Date(Date.now() - 72 * 3600 * 1000).toISOString();
+    mockGetAlertsByRoute.mockResolvedValue([{ ...BASE_ALERT, createdAt }]);
+    mockFetchCalendarPrices.mockImplementation(async () => {
+      expect(mockRedisSet).not.toHaveBeenCalledWith(
+        "keza:onboarding:alt_onboard_test:j3",
+        expect.stringMatching(/^pending:/),
+        expect.anything(),
+      );
+      return [];
+    });
+    mockSendOnboardingJ3Email.mockResolvedValue(true);
+
+    const response = await GET(makeRequest("test-cron-secret"));
+
+    expect(response.status).toBe(200);
+    expect(mockFetchCalendarPrices).toHaveBeenCalledTimes(2);
+    expect(mockSendOnboardingJ3Email).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails without sending if route discovery is unavailable", async () => {
+    mockGetAllActiveRoutes.mockRejectedValue(new Error("source down"));
+
+    const response = await GET(makeRequest("test-cron-secret"));
+
+    expect(response.status).toBe(500);
+    expect(mockSendOnboardingJ3Email).not.toHaveBeenCalled();
+    expect(mockSendOnboardingJ7Email).not.toHaveBeenCalled();
+  });
+
+  it("fails without sending if alert lookup is unavailable", async () => {
+    mockGetAlertsByRoute.mockRejectedValue(new Error("source down"));
+
+    const response = await GET(makeRequest("test-cron-secret"));
+
+    expect(response.status).toBe(500);
+    expect(mockSendOnboardingJ3Email).not.toHaveBeenCalled();
+    expect(mockSendOnboardingJ7Email).not.toHaveBeenCalled();
   });
 });
