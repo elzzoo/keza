@@ -37,6 +37,14 @@ day's run.
 
 ### Reconcile a pending email claim
 
+**Release policy:** a `pending` claim is quarantined, not failed. The first
+release uses operator reconciliation, not automatic replay of ambiguous sends.
+This is intentional: Resend retains idempotency keys for only 24 hours and
+requires the same request body for a safe retry. A digest, J3 price or backup
+can change between attempts. Do not use the 31-day Redis claim TTL as a retry
+window. See [Resend idempotency](https://resend.com/changelog/idempotency-keys)
+and [payload matching](https://resend.com/blog/engineering-idempotency-keys).
+
 Use the job date, recipient and alert ID from the protected logs to identify
 the exact claim. Digest and backup claims contain
 `SHA-256(email.trim().toLowerCase())`, not the raw address; onboarding claims
@@ -44,6 +52,13 @@ use the alert ID.
 Check the Redis value, the matching Resend delivery record, and the job log
 before changing anything. Keep the claim key and the evidence in the incident
 record, but do not paste recipient addresses or backup contents into tickets.
+For a timeout with no email ID, inspect Resend's [API request logs](https://resend.com/changelog/logs-api)
+around the attempt time and its [sent-email list](https://resend.com/changelog/list-sent-emails-endpoint)
+for the recipient, subject and time. The list is paginated; an absent item or
+missing application log is **not** proof of non-delivery. A provider response
+with an email ID is stronger evidence than a local timeout. If the evidence
+cannot distinguish accepted from unsent, leave the claim pending and escalate
+to Resend support.
 
 | Evidence | Action |
 | --- | --- |
@@ -51,6 +66,14 @@ record, but do not paste recipient addresses or backup contents into tickets.
 | Provider returns a definite validation/authentication rejection (HTTP 400, 401, 403, or 422) | The job atomically clears only its own `pending` claim. After correcting the cause, retry within the intended daily window and confirm the result. |
 | Provider confirms a different definite non-delivery | A designated operator may clear only that exact `pending` claim after checking the job is idle, then retry within the intended daily window. Record the provider evidence. |
 | Transport timeout, missing provider record, or conflicting evidence | Leave `pending` unchanged. Escalate to the email provider; do not infer non-delivery from an absent application log. |
+
+Before changing a claim, confirm the job is idle and capture its exact
+`pending:<attempt-id>` value. Any manual transition must compare against that
+value atomically; never overwrite or delete a newer attempt. Record who made
+the decision, the provider evidence, the key and attempt ID, and the outcome.
+Only a proven non-delivery may be retried, and only while the original job's
+intended delivery window remains valid. If that window has passed, mark the
+incident as a missed scheduled delivery rather than sending stale content.
 
 The provider idempotency key is the Redis claim key, but its protection is
 time-limited. It cannot justify a blind replay after an outage, and a replay
