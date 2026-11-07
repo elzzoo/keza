@@ -68,7 +68,7 @@ async function runDailyCron(req: NextRequest) {
       }
     }
 
-    const routes = await getAllActiveRoutes();
+    const routes = await getAllActiveRoutes({ strictRedisFallback: true });
     const sourceErrors: string[] = [];
 
     // 1. Fetch prices for all routes
@@ -109,7 +109,7 @@ async function runDailyCron(req: NextRequest) {
         const [from, to] = (routeKey as string).split(":");
         if (!from || !to) return [routeKey, [] as PriceAlert[]];
         try {
-          const alerts = await getAlertsByRoute(from, to);
+          const alerts = await getAlertsByRoute(from, to, { strictRedisFallback: true });
           return [routeKey, alerts];
         } catch {
           sourceErrors.push(`${routeKey}: alerts unavailable`);

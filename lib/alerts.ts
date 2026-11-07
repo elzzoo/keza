@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "crypto";
-import { redis } from "./redis";
+import { redis, strictRedisGet, strictRedisSmembers } from "./redis";
 import { Resend } from "resend";
 import { logError } from "@/lib/logger";
 import { DefinitiveEmailRejectionError, emailProviderError } from "@/lib/emailDeliveryError";
@@ -203,38 +203,48 @@ export async function getAlertById(id: string): Promise<PriceAlert | null> {
   );
 }
 
-export async function getAlertsByRoute(from: string, to: string): Promise<PriceAlert[]> {
+export async function getAlertsByRoute(
+  from: string,
+  to: string,
+  options?: { strictRedisFallback?: boolean }
+): Promise<PriceAlert[]> {
   return readFromPostgresOrRedis(
     async () => {
       const { getActivePriceAlertsByRouteFromPostgres } = await import("@/lib/alertsPostgres");
       return getActivePriceAlertsByRouteFromPostgres(from, to);
     },
-    () => getAlertsByRouteFromRedis(from, to),
+    () => getAlertsByRouteFromRedis(from, to, options?.strictRedisFallback),
     "getAlertsByRoute"
   );
 }
 
-async function getAlertsByRouteFromRedis(from: string, to: string): Promise<PriceAlert[]> {
-  const ids = await getIdsFromIndex(ALERTS_BY_ROUTE(from, to));
+async function getAlertsByRouteFromRedis(from: string, to: string, strict = false): Promise<PriceAlert[]> {
+  const ids = strict
+    ? await strictRedisSmembers<string>(ALERTS_BY_ROUTE(from, to))
+    : await getIdsFromIndex(ALERTS_BY_ROUTE(from, to));
   if (ids.length === 0) return [];
 
   // Fetch alerts for this route (N+1 is mitigated by digest cron parallelization)
   const alerts: PriceAlert[] = [];
   for (const id of ids) {
-    const alert = await redis.get<PriceAlert>(ALERT_KEY(id));
+    const alert = strict
+      ? await strictRedisGet<PriceAlert>(ALERT_KEY(id))
+      : await redis.get<PriceAlert>(ALERT_KEY(id));
     if (alert && alert.active) alerts.push(alert);
   }
   return alerts;
 }
 
-export async function getAllActiveRoutes(): Promise<string[]> {
+export async function getAllActiveRoutes(options?: { strictRedisFallback?: boolean }): Promise<string[]> {
   return readFromPostgresOrRedis(
     async () => {
       const { getAllActivePriceAlertRoutesFromPostgres } = await import("@/lib/alertsPostgres");
       return getAllActivePriceAlertRoutesFromPostgres();
     },
     async () => {
-      const routes = await redis.smembers(ALL_ROUTES_KEY);
+      const routes = options?.strictRedisFallback
+        ? await strictRedisSmembers<string>(ALL_ROUTES_KEY)
+        : await redis.smembers(ALL_ROUTES_KEY);
       return routes;
     },
     "getAllActiveRoutes"
