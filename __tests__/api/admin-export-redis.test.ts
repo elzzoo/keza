@@ -133,6 +133,7 @@ describe("GET /api/admin/export/redis", () => {
     ]);
     expect(data.counts).toEqual({
       priceAlerts: 1,
+      missingPriceAlerts: 0,
       b2bLeads: 1,
       pushGlobalSubscriptions: 1,
       pushEmailBuckets: 1,

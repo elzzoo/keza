@@ -38,6 +38,7 @@ export interface CriticalRedisBackup {
   };
   counts: {
     priceAlerts: number;
+    missingPriceAlerts: number;
     b2bLeads: number;
     pushGlobalSubscriptions: number;
     pushEmailBuckets: number;
@@ -93,6 +94,7 @@ async function exportPriceAlerts() {
     routes,
     routeIndexes,
     alerts: alerts.filter((entry) => entry.value !== null),
+    missingAlertIds: alerts.filter((entry) => entry.value === null).map((entry) => entry.id),
   };
 }
 
@@ -155,6 +157,7 @@ export async function buildCriticalRedisBackup(now = new Date()): Promise<Critic
     },
     counts: {
       priceAlerts: priceAlerts.alerts.length,
+      missingPriceAlerts: priceAlerts.missingAlertIds.length,
       b2bLeads: b2bLeadsRaw.length,
       pushGlobalSubscriptions: pushSubscriptions.global.length,
       pushEmailBuckets: pushSubscriptions.perEmail.length,

@@ -67,7 +67,7 @@ const backup = {
     vercelEnv: "production",
   },
   sources: {
-    priceAlerts: { routes: [], routeIndexes: [], alerts: [] },
+    priceAlerts: { routes: [], routeIndexes: [], alerts: [], missingAlertIds: [] },
     b2bLeads: [],
     pushSubscriptions: { global: [], perEmail: [] },
     proWaitlist: [],
@@ -76,6 +76,7 @@ const backup = {
   },
   counts: {
     priceAlerts: 2,
+    missingPriceAlerts: 0,
     b2bLeads: 1,
     pushGlobalSubscriptions: 0,
     pushEmailBuckets: 0,
@@ -214,6 +215,37 @@ describe("GET /api/cron/redis-backup", () => {
     expect(mockCaptureMessage).toHaveBeenCalledWith(
       "[cron] Redis backup emailed",
       expect.objectContaining({ level: "info" }),
+    );
+  });
+
+  it("labels an emailed snapshot as partial when an indexed alert is missing", async () => {
+    process.env.ADMIN_BACKUP_EMAIL = "ops@example.com";
+    mockBuildCriticalRedisBackup.mockResolvedValue({
+      ...backup,
+      sources: {
+        ...backup.sources,
+        priceAlerts: { ...backup.sources.priceAlerts, missingAlertIds: ["expired"] },
+      },
+      counts: { ...backup.counts, missingPriceAlerts: 1 },
+    });
+
+    const res = await GET(new NextRequest("http://localhost/api/cron/redis-backup"));
+    const data = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(data).toEqual(expect.objectContaining({ ok: true, partial: true, warning: expect.stringContaining("1 alerte(s) indexée(s)") }));
+    expect(mockResendSend).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining("WARNING: 1 indexed price alert") }),
+      expect.anything(),
+    );
+    expect(mockRedisSet).toHaveBeenCalledWith(
+      "keza:backup:redis:last_meta",
+      expect.objectContaining({ emailed: true, warning: expect.stringContaining("Sauvegarde partielle") }),
+      expect.anything(),
+    );
+    expect(mockCaptureMessage).toHaveBeenCalledWith(
+      "[cron] Partial Redis backup emailed",
+      expect.objectContaining({ level: "warning" }),
     );
   });
 

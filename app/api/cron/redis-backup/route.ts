@@ -45,6 +45,10 @@ async function runDailyCron(req: NextRequest): Promise<NextResponse> {
   return Sentry.withMonitor("cron-redis-backup", async () => {
     try {
       const backup = await buildCriticalRedisBackup();
+      const missingAlertCount = backup.counts.missingPriceAlerts ?? 0;
+      const backupWarning = missingAlertCount > 0
+        ? `Sauvegarde partielle : ${missingAlertCount} alerte(s) indexée(s) absente(s) de Redis`
+        : undefined;
       const to = process.env.ADMIN_BACKUP_EMAIL;
       if (!to) {
         await writeBackupState(
@@ -90,6 +94,7 @@ async function runDailyCron(req: NextRequest): Promise<NextResponse> {
           `Redis key prefix: ${backup.redis.keyPrefix ?? "(none)"}`,
           `Environment: ${backup.redis.vercelEnv ?? backup.redis.nodeEnv ?? "unknown"}`,
           `Price alerts: ${backup.counts.priceAlerts}`,
+          ...(backupWarning ? [`WARNING: ${missingAlertCount} indexed price alert record(s) missing from Redis; snapshot is partial.`] : []),
           `B2B leads: ${backup.counts.b2bLeads}`,
           `Miles alerts: ${backup.counts.milesAlerts}`,
           `Newsletter subscribers: ${backup.counts.newsletterSubscribers}`,
@@ -123,15 +128,15 @@ async function runDailyCron(req: NextRequest): Promise<NextResponse> {
       ]);
       await writeBackupState(
         REDIS_BACKUP_META_KEY,
-        { exportedAt: backup.exportedAt, emailed: true, emailTo: to },
+        { exportedAt: backup.exportedAt, emailed: true, emailTo: to, ...(backupWarning ? { warning: backupWarning } : {}) },
       );
 
-      Sentry.captureMessage("[cron] Redis backup emailed", {
-        level: "info",
+      Sentry.captureMessage(backupWarning ? "[cron] Partial Redis backup emailed" : "[cron] Redis backup emailed", {
+        level: backupWarning ? "warning" : "info",
         extra: { counts: backup.counts },
       });
 
-      return NextResponse.json({ ok: true, emailed: true, counts: backup.counts });
+      return NextResponse.json({ ok: true, emailed: true, partial: Boolean(backupWarning), warning: backupWarning, counts: backup.counts });
     } catch (err) {
       logError("[api/cron/redis-backup]", err);
       return NextResponse.json({ ok: false, error: "Internal error" }, { status: 500 });
