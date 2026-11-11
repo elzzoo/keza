@@ -85,4 +85,27 @@ describe("price snapshot cron completion", () => {
       expect.anything(),
     );
   });
+
+  it("rejects a partial day when one corridor's calendar provider fails", async () => {
+    mockFetchCalendarPrices.mockReset().mockResolvedValue([]);
+    mockFetchCalendarPrices.mockResolvedValueOnce([{ date: "2026-11-20", price: 500 }]);
+    mockFetchCalendarPrices.mockResolvedValueOnce([]);
+    mockFetchCalendarPrices.mockRejectedValueOnce(new Error("provider timeout"));
+    mockRecordDailyPrice.mockResolvedValue(true);
+
+    const response = await GET(request);
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(body).toMatchObject({ ok: false, recorded: 1 });
+    expect(body.errors).toContain("ABJ-CDG: calendar unavailable");
+    expect(mockFetchCalendarPrices).toHaveBeenCalledWith(
+      "ABJ", "CDG", expect.any(String), { requireProviderSuccess: true },
+    );
+    expect(mockRedisSet).toHaveBeenCalledWith(
+      expect.stringContaining(":job:api:cron:price-snapshot"),
+      expect.objectContaining({ status: "rejected" }),
+      expect.anything(),
+    );
+  });
 });
