@@ -180,11 +180,15 @@ async function runDailyCron(req: NextRequest) {
           await confirmCronEmail(claimKey, claim.token);
           sent++;
           // 6. Batch-update lastCheckedAt for all alerts in parallel
-          await Promise.all(
+          const updates = await Promise.allSettled(
             items.map(({ alert, currentPrice }) =>
-              updateAlertAfterCheck(alert.id, currentPrice, true).catch(() => {})
+              updateAlertAfterCheck(alert.id, currentPrice, true, { requireConfirmedWrite: true })
             )
           );
+          const failedUpdates = updates.filter((update) => update.status === "rejected").length;
+          if (failedUpdates > 0) {
+            errors.push(`${email}: ${failedUpdates} alert update(s) failed after delivery`);
+          }
           trackServerEvent("Digest Sent", { email_count: 1 }).catch(() => {});
         } else {
           skipped++;

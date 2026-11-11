@@ -35,6 +35,13 @@ is no automatic recipient-level retry. A deployment that changes the schedules
 should happen after the last daily job window, then be checked against the next
 day's run.
 
+A digest can be accepted by Resend and still finish as degraded if alert
+bookkeeping fails afterward. Its recipient claim is already `sent`, so replay
+must not send another email and will not repair the skipped update. Compare the
+provider delivery record with the alert's Redis and Postgres state, then repair
+only the missing bookkeeping through an operator-controlled procedure. Do not
+clear a `sent` claim to make the cron green or increment `notifCount` twice.
+
 ### Reconcile a pending email claim
 
 **Release policy:** a `pending` claim is quarantined, not failed. The first

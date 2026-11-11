@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "crypto";
-import { redis, strictRedisGet, strictRedisSmembers } from "./redis";
+import { redis, strictRedisGet, strictRedisSet, strictRedisSmembers } from "./redis";
 import { Resend } from "resend";
 import { logError } from "@/lib/logger";
 import { DefinitiveEmailRejectionError, emailProviderError } from "@/lib/emailDeliveryError";
@@ -111,13 +111,14 @@ async function removeFromIndex(key: string, id: string): Promise<void> {
   await redis.srem(key, id);
 }
 
-async function syncAlertRecord(alert: PriceAlert): Promise<void> {
+async function syncAlertRecord(alert: PriceAlert, strict = false): Promise<void> {
   if (process.env.PRICE_ALERTS_POSTGRES_SYNC !== "1") return;
   try {
     const { syncPriceAlertToPostgres } = await import("@/lib/alertsPostgres");
     await syncPriceAlertToPostgres(alert);
   } catch (err: unknown) {
     logError("[alerts] postgres sync failed", err);
+    if (strict) throw err;
   }
 }
 
@@ -338,14 +339,31 @@ export async function deactivateAlert(id: string): Promise<boolean> {
 
 // ─── Update alert after check ───────────────────────────────────────────────
 
-export async function updateAlertAfterCheck(id: string, lastPrice: number, notified: boolean): Promise<void> {
-  const alert = await redis.get<PriceAlert>(ALERT_KEY(id));
-  if (!alert) return;
+export async function updateAlertAfterCheck(
+  id: string,
+  lastPrice: number,
+  notified: boolean,
+  options?: { requireConfirmedWrite?: boolean },
+): Promise<void> {
+  const strict = options?.requireConfirmedWrite === true;
+  const alert = strict
+    ? await strictRedisGet<PriceAlert>(ALERT_KEY(id))
+    : await redis.get<PriceAlert>(ALERT_KEY(id));
+  if (!alert) {
+    if (strict) throw new Error(`Alert unavailable after delivery: ${id}`);
+    return;
+  }
   alert.lastCheckedAt = new Date().toISOString();
   alert.lastPrice = lastPrice;
   if (notified) alert.notifCount++;
-  await redis.set(ALERT_KEY(id), alert, { ex: 90 * 86400 });
-  await syncAlertRecord(alert);
+  if (strict) {
+    if (await strictRedisSet(ALERT_KEY(id), alert, { ex: 90 * 86400 }) !== "OK") {
+      throw new Error(`Alert update not confirmed: ${id}`);
+    }
+  } else {
+    await redis.set(ALERT_KEY(id), alert, { ex: 90 * 86400 });
+  }
+  await syncAlertRecord(alert, strict);
 }
 
 // ─── Send notification email ────────────────────────────────────────────────

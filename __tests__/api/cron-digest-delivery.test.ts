@@ -2,6 +2,7 @@ const mockGetAllActiveRoutes = jest.fn();
 const mockGetAlertsByRoute = jest.fn();
 const mockSendDigestEmail = jest.fn();
 const mockFetchCalendarPrices = jest.fn();
+const mockUpdateAlertAfterCheck = jest.fn();
 const claims = new Map<string, string>();
 
 jest.mock("@/lib/observedCron", () => ({ observeDailyCron: (_path: string, handler: unknown) => handler }));
@@ -11,7 +12,7 @@ jest.mock("@/lib/alerts", () => ({
   getAllActiveRoutes: (...args: unknown[]) => mockGetAllActiveRoutes(...args),
   getAlertsByRoute: (...args: unknown[]) => mockGetAlertsByRoute(...args),
   sendDigestEmail: (...args: unknown[]) => mockSendDigestEmail(...args),
-  updateAlertAfterCheck: jest.fn(async () => undefined),
+  updateAlertAfterCheck: (...args: unknown[]) => mockUpdateAlertAfterCheck(...args),
 }));
 jest.mock("@/lib/engine", () => ({
   fetchCalendarPrices: (...args: unknown[]) => mockFetchCalendarPrices(...args),
@@ -65,6 +66,7 @@ describe("digest cron delivery", () => {
       notifFrequency: "daily",
     }]);
     mockFetchCalendarPrices.mockResolvedValue([{ date: "2026-11-20", price: 400 }]);
+    mockUpdateAlertAfterCheck.mockResolvedValue(undefined);
   });
 
   afterEach(() => jest.useRealTimers());
@@ -106,6 +108,25 @@ describe("digest cron delivery", () => {
       [],
       expect.stringMatching(/^cron:email:digest:2026-11-05:[a-f0-9]{64}$/),
     );
+  });
+
+  it("reports failed post-delivery bookkeeping without resending on replay", async () => {
+    mockSendDigestEmail.mockResolvedValue(true);
+    mockUpdateAlertAfterCheck.mockRejectedValueOnce(new Error("Redis write failed"));
+    const request = new NextRequest("http://localhost/api/cron/digest");
+
+    const first = await (await GET(request)).json();
+    expect(first.ok).toBe(false);
+    expect(first.sent).toBe(1);
+    expect(first.errors).toContain("user@example.com: 1 alert update(s) failed after delivery");
+    expect(mockUpdateAlertAfterCheck).toHaveBeenCalledWith(
+      "digest-alert", 400, true, { requireConfirmedWrite: true },
+    );
+
+    const replay = await (await GET(request)).json();
+    expect(replay.alreadySent).toBe(1);
+    expect(mockSendDigestEmail).toHaveBeenCalledTimes(1);
+    expect(mockUpdateAlertAfterCheck).toHaveBeenCalledTimes(1);
   });
 
   it("retries after a definitive provider rejection only", async () => {

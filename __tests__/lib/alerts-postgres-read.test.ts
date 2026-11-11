@@ -2,6 +2,7 @@ const mockRedisGet = jest.fn();
 const mockRedisSmembers = jest.fn();
 const mockStrictRedisGet = jest.fn();
 const mockStrictRedisSmembers = jest.fn();
+const mockStrictRedisSet = jest.fn();
 const mockLogError = jest.fn();
 
 const mockGetActiveByEmail = jest.fn();
@@ -9,10 +10,12 @@ const mockGetById = jest.fn();
 const mockGetActiveByRoute = jest.fn();
 const mockGetAllRoutes = jest.fn();
 const mockGetGroupedByEmail = jest.fn();
+const mockSyncPriceAlertToPostgres = jest.fn();
 
 jest.mock("@/lib/redis", () => ({
   strictRedisGet: (...args: unknown[]) => mockStrictRedisGet(...args),
   strictRedisSmembers: (...args: unknown[]) => mockStrictRedisSmembers(...args),
+  strictRedisSet: (...args: unknown[]) => mockStrictRedisSet(...args),
   redis: {
     get: (...args: unknown[]) => mockRedisGet(...args),
     set: jest.fn(),
@@ -33,6 +36,7 @@ jest.mock("@/lib/alertsPostgres", () => ({
   getActivePriceAlertsByRouteFromPostgres: (...args: unknown[]) => mockGetActiveByRoute(...args),
   getAllActivePriceAlertRoutesFromPostgres: (...args: unknown[]) => mockGetAllRoutes(...args),
   getAllActivePriceAlertsByEmailFromPostgres: (...args: unknown[]) => mockGetGroupedByEmail(...args),
+  syncPriceAlertToPostgres: (...args: unknown[]) => mockSyncPriceAlertToPostgres(...args),
 }));
 
 jest.mock("resend", () => ({
@@ -50,6 +54,7 @@ import {
   getAlertsByRoute,
   getAllActiveAlertsByEmail,
   getAllActiveRoutes,
+  updateAlertAfterCheck,
   type PriceAlert,
 } from "@/lib/alerts";
 
@@ -197,5 +202,39 @@ describe("alerts Postgres-first reads", () => {
     mockStrictRedisGet.mockResolvedValue({ unexpected: true });
 
     await expect(getAllActiveRoutes({ strictRedisFallback: true })).rejects.toThrow("Invalid legacy alert index");
+  });
+
+  it("requires a confirmed post-delivery alert write", async () => {
+    delete process.env.PRICE_ALERTS_POSTGRES_SYNC;
+    mockStrictRedisGet.mockResolvedValue({ ...alert });
+    mockStrictRedisSet.mockResolvedValue(null);
+
+    await expect(updateAlertAfterCheck("alt_123", 400, true, { requireConfirmedWrite: true }))
+      .rejects.toThrow("Alert update not confirmed");
+    expect(mockStrictRedisSet).toHaveBeenCalledWith(
+      "keza:alert:alt_123",
+      expect.objectContaining({ lastPrice: 400, notifCount: 1 }),
+      { ex: 90 * 86400 },
+    );
+  });
+
+  it("rejects a missing alert rather than silently skipping post-delivery bookkeeping", async () => {
+    delete process.env.PRICE_ALERTS_POSTGRES_SYNC;
+    mockStrictRedisGet.mockResolvedValue(null);
+
+    await expect(updateAlertAfterCheck("alt_123", 400, true, { requireConfirmedWrite: true }))
+      .rejects.toThrow("Alert unavailable after delivery");
+    expect(mockStrictRedisSet).not.toHaveBeenCalled();
+  });
+
+  it("reports Postgres sync failure after a confirmed Redis write", async () => {
+    mockStrictRedisGet.mockResolvedValue({ ...alert });
+    mockStrictRedisSet.mockResolvedValue("OK");
+    mockSyncPriceAlertToPostgres.mockRejectedValue(new Error("db down"));
+
+    await expect(updateAlertAfterCheck("alt_123", 400, true, { requireConfirmedWrite: true }))
+      .rejects.toThrow("db down");
+    expect(mockStrictRedisSet).toHaveBeenCalledTimes(1);
+    expect(mockSyncPriceAlertToPostgres).toHaveBeenCalledWith(expect.objectContaining({ lastPrice: 400 }));
   });
 });
