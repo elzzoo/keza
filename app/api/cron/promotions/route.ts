@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { observeDailyCron } from "@/lib/observedCron";
 import fs from "fs";
 import path from "path";
-import { redis } from "@/lib/redis";
+import { strictRedisSet } from "@/lib/redis";
 import { PROMOS_KEY, PROMOS_TTL_SECONDS } from "@/lib/promotions/engine";
 import { hasCronSecret } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/ratelimit";
@@ -46,7 +46,10 @@ async function runDailyCron(request: Request) {
       return true;
     });
 
-    await redis.set(PROMOS_KEY, validPromos, { ex: PROMOS_TTL_SECONDS });
+    const stored = await strictRedisSet(PROMOS_KEY, validPromos, { ex: PROMOS_TTL_SECONDS });
+    if (stored !== "OK") {
+      throw new Error("Promotions cache write not confirmed");
+    }
 
     return NextResponse.json({ ok: true, count: validPromos.length, loaded: promos.length, filtered: promos.length - validPromos.length });
   } catch (err) {

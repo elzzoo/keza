@@ -1,7 +1,7 @@
 // app/api/cron/deals/route.ts
 import { NextResponse } from "next/server";
 import { observeDailyCron } from "@/lib/observedCron";
-import { redis } from "@/lib/redis";
+import { redis, strictRedisSet } from "@/lib/redis";
 import { sortDeals, type RawDeal } from "@/lib/dealsEngine";
 import { DEALS_KEY } from "@/lib/redisKeys";
 import { hasCronSecret } from "@/lib/auth";
@@ -91,10 +91,11 @@ async function runDailyCron(request: Request) {
       }
 
       const deals = sortDeals(enriched).slice(0, 8);
-      await Promise.all([
-        redis.set(DEALS_KEY, deals, { ex: DEALS_TTL }),
-        redis.set(LAST_CRON_KEY, new Date().toISOString(), { ex: 30 * 24 * 3600 }),
-      ]);
+      const stored = await strictRedisSet(DEALS_KEY, deals, { ex: DEALS_TTL });
+      if (stored !== "OK") {
+        throw new Error("Deals cache write not confirmed");
+      }
+      await redis.set(LAST_CRON_KEY, new Date().toISOString(), { ex: 30 * 24 * 3600 });
 
       return NextResponse.json({ ok: true, count: deals.length });
     } catch (err) {

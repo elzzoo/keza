@@ -13,6 +13,7 @@ jest.mock("@/lib/redis", () => ({
 jest.mock("@/lib/ratelimit", () => ({ rateLimitResponse: jest.fn(async () => null) }));
 jest.mock("@/lib/auth", () => ({ hasCronSecret: jest.fn(() => true) }));
 jest.mock("@sentry/nextjs", () => ({ withMonitor: (_name: string, fn: () => unknown) => fn() }));
+jest.mock("@/lib/logger", () => ({ logError: jest.fn(), logWarn: jest.fn() }));
 
 import { DEALS_KEY } from "@/lib/redisKeys";
 import { GET as getDeals } from "@/app/api/deals/route";
@@ -54,6 +55,21 @@ describe("deal provenance", () => {
       }),
     ]));
     expect(mockFetch).toHaveBeenCalledTimes(10);
+  });
+
+  it("rejects the cron when the required deals cache write is not confirmed", async () => {
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ data: [{ price: 680 }] }) });
+    mockRedisSet.mockImplementation(async (key: string) => key === DEALS_KEY ? null : "OK");
+
+    const response = await runDealsCron(new Request("http://localhost/api/cron/deals"));
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({ ok: false });
+    expect(mockRedisSet).toHaveBeenCalledWith(
+      expect.stringContaining(":job:api:cron:deals"),
+      expect.objectContaining({ status: "rejected" }),
+      expect.anything(),
+    );
+    expect(mockRedisSet).not.toHaveBeenCalledWith("keza:admin:last_cron_at", expect.anything(), expect.anything());
   });
 
   it("marks API fallbacks as examples and old cache entries as cache, not live", async () => {
