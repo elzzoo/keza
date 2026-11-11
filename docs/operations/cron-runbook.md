@@ -42,6 +42,12 @@ provider delivery record with the alert's Redis and Postgres state, then repair
 only the missing bookkeeping through an operator-controlled procedure. Do not
 clear a `sent` claim to make the cron green or increment `notifCount` twice.
 
+For a backup, an accepted email followed by a failed backup-status write leaves
+its claim `pending` and replay returns 503 without resending. Verify the
+provider delivery and the emailed attachment, repair the missing backup status
+keys using that attachment's timestamp and counts, then mark only the matching
+claim as sent. Do not mark a backup claim sent while its status keys are missing.
+
 ### Reconcile a pending email claim
 
 **Release policy:** a `pending` claim is quarantined, not failed. The first
