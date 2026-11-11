@@ -89,6 +89,19 @@ async function getIdsFromIndex(key: string): Promise<string[]> {
   return members as string[];
 }
 
+async function getStrictIdsFromIndex(key: string): Promise<string[]> {
+  try {
+    return await strictRedisSmembers<string>(key);
+  } catch (error) {
+    if (!/WRONGTYPE/i.test(String(error))) throw error;
+    const legacyIds = await strictRedisGet<unknown>(key);
+    if (!Array.isArray(legacyIds) || !legacyIds.every((id) => typeof id === "string")) {
+      throw new Error(`Invalid legacy alert index: ${key}`);
+    }
+    return legacyIds;
+  }
+}
+
 async function addToIndex(key: string, id: string): Promise<void> {
   await redis.sadd(key, id);
   await redis.expire(key, INDEX_TTL); // refresh TTL on every write
@@ -220,7 +233,7 @@ export async function getAlertsByRoute(
 
 async function getAlertsByRouteFromRedis(from: string, to: string, strict = false): Promise<PriceAlert[]> {
   const ids = strict
-    ? await strictRedisSmembers<string>(ALERTS_BY_ROUTE(from, to))
+    ? await getStrictIdsFromIndex(ALERTS_BY_ROUTE(from, to))
     : await getIdsFromIndex(ALERTS_BY_ROUTE(from, to));
   if (ids.length === 0) return [];
 
@@ -243,7 +256,7 @@ export async function getAllActiveRoutes(options?: { strictRedisFallback?: boole
     },
     async () => {
       const routes = options?.strictRedisFallback
-        ? await strictRedisSmembers<string>(ALL_ROUTES_KEY)
+        ? await getStrictIdsFromIndex(ALL_ROUTES_KEY)
         : await redis.smembers(ALL_ROUTES_KEY);
       return routes;
     },

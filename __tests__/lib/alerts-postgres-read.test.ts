@@ -163,4 +163,39 @@ describe("alerts Postgres-first reads", () => {
 
     await expect(getAllActiveRoutes({ strictRedisFallback: true })).resolves.toEqual([]);
   });
+
+  it("reads a legacy JSON route index without mutating Redis during cron fallback", async () => {
+    mockGetAllRoutes.mockRejectedValue(new Error("db down"));
+    mockStrictRedisSmembers.mockRejectedValue(new Error("WRONGTYPE Operation against a key holding the wrong kind of value"));
+    mockStrictRedisGet.mockResolvedValue(["DSS:CDG"]);
+
+    await expect(getAllActiveRoutes({ strictRedisFallback: true })).resolves.toEqual(["DSS:CDG"]);
+    expect(mockStrictRedisGet).toHaveBeenCalledWith("keza:alerts:routes");
+  });
+
+  it("reads a legacy JSON alert index through strict Redis fallback", async () => {
+    mockGetActiveByRoute.mockRejectedValue(new Error("db down"));
+    mockStrictRedisSmembers.mockRejectedValue(new Error("WRONGTYPE Operation against a key holding the wrong kind of value"));
+    mockStrictRedisGet.mockImplementation(async (key: string) => key === "keza:alerts:route:DSS:CDG" ? ["alt_123"] : alert);
+
+    await expect(getAlertsByRoute("DSS", "CDG", { strictRedisFallback: true })).resolves.toEqual([alert]);
+    expect(mockStrictRedisGet).toHaveBeenCalledWith("keza:alerts:route:DSS:CDG");
+    expect(mockStrictRedisGet).toHaveBeenCalledWith("keza:alert:alt_123");
+  });
+
+  it("does not mistake a strict Redis outage for a legacy index", async () => {
+    mockGetAllRoutes.mockRejectedValue(new Error("db down"));
+    mockStrictRedisSmembers.mockRejectedValue(new Error("redis down"));
+
+    await expect(getAllActiveRoutes({ strictRedisFallback: true })).rejects.toThrow("redis down");
+    expect(mockStrictRedisGet).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid legacy index instead of treating it as empty", async () => {
+    mockGetAllRoutes.mockRejectedValue(new Error("db down"));
+    mockStrictRedisSmembers.mockRejectedValue(new Error("WRONGTYPE"));
+    mockStrictRedisGet.mockResolvedValue({ unexpected: true });
+
+    await expect(getAllActiveRoutes({ strictRedisFallback: true })).rejects.toThrow("Invalid legacy alert index");
+  });
 });
