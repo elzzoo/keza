@@ -307,7 +307,11 @@ describe("GET /api/cron/redis-backup", () => {
     expect(mockRedisCompareDel).not.toHaveBeenCalled();
   });
 
-  it("does not resend an accepted backup if metadata persistence fails", async () => {
+  it.each([
+    "keza:backup:redis:last",
+    "keza:backup:redis:last_counts",
+    "keza:backup:redis:last_meta",
+  ])("leaves an accepted backup unresolved if %s persistence fails", async (failedKey) => {
     process.env.ADMIN_BACKUP_EMAIL = "ops@example.com";
     let claim: string | null = null;
     mockRedisSet.mockImplementation(async (key: string, value: string, options?: { nx?: boolean; xx?: boolean }) => {
@@ -317,7 +321,7 @@ describe("GET /api/cron/redis-backup", () => {
         claim = value;
         return "OK";
       }
-      if (key === "keza:backup:redis:last_meta") throw new Error("metadata unavailable");
+      if (key === failedKey) throw new Error("backup state unavailable");
       return "OK";
     });
     mockRedisGet.mockImplementation(async (key: string) =>
@@ -330,10 +334,11 @@ describe("GET /api/cron/redis-backup", () => {
     const request = new NextRequest("http://localhost/api/cron/redis-backup");
 
     expect((await GET(request)).status).toBe(500);
-    expect(claim).toBe("1");
+    expect(claim).toMatch(/^pending:/);
     const replay = await GET(request);
-    expect(replay.status).toBe(200);
-    expect(await replay.json()).toEqual(expect.objectContaining({ duplicate: true, emailed: true }));
+    expect(replay.status).toBe(503);
+    expect(await replay.json()).toEqual(expect.objectContaining({ ok: false, emailed: false }));
     expect(mockResendSend).toHaveBeenCalledTimes(1);
+    expect(mockRedisCompareSet).not.toHaveBeenCalled();
   });
 });

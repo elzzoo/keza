@@ -120,8 +120,6 @@ async function runDailyCron(req: NextRequest): Promise<NextResponse> {
         throw new Error("Email provider returned no delivery ID");
       }
 
-      await confirmCronEmail(claimKey, claim.token);
-
       await Promise.all([
         writeBackupState(REDIS_BACKUP_LAST_KEY, backup.exportedAt),
         writeBackupState(REDIS_BACKUP_COUNTS_KEY, backup.counts),
@@ -130,6 +128,7 @@ async function runDailyCron(req: NextRequest): Promise<NextResponse> {
         REDIS_BACKUP_META_KEY,
         { exportedAt: backup.exportedAt, emailed: true, emailTo: to, ...(backupWarning ? { warning: backupWarning } : {}) },
       );
+      await confirmCronEmail(claimKey, claim.token);
 
       Sentry.captureMessage(backupWarning ? "[cron] Partial Redis backup emailed" : "[cron] Redis backup emailed", {
         level: backupWarning ? "warning" : "info",
