@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
+import { observeDailyCron } from "@/lib/observedCron";
 import { searchEngine, type SearchParams } from "@/lib/engine";
 import { hasCronSecret } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/ratelimit";
 import { logWarn, logError } from "@/lib/logger";
 import { TOP_ROUTES, getPreWarmDates } from "@/lib/prewarm";
 
-// ─── Hourly route pre-warming cron ────────────────────────────────────────────
-// Runs hourly (configured in vercel.json).
+// ─── Daily route pre-warming cron ─────────────────────────────────────────────
+// Runs daily (configured in vercel.json).
 // Pre-warms top 20 corridors with dates 15-90 days out to keep popular routes
 // cached and ready. Batches 5 requests at a time with 1s between batches
 // to respect rate limits and avoid overwhelming the search engine.
@@ -14,7 +15,7 @@ import { TOP_ROUTES, getPreWarmDates } from "@/lib/prewarm";
 // Rate limiting: 5 parallel requests, 1s delay between batches.
 // This keeps concurrency manageable while maintaining throughput.
 
-export const maxDuration = 300; // 5 minutes (Vercel Pro plan allows up to 900s)
+export const maxDuration = 300;
 
 function validateCronSecret(req: Request): boolean {
   return hasCronSecret(req);
@@ -103,7 +104,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 }
 
-// Legacy GET endpoint for backwards compatibility
-export async function GET(request: Request): Promise<NextResponse> {
+// Vercel Cron invokes GET; POST remains available for authenticated manual runs.
+async function runDailyCron(request: Request): Promise<NextResponse> {
   return POST(request);
 }
+export const GET = observeDailyCron("/api/cron/prewarm", runDailyCron);

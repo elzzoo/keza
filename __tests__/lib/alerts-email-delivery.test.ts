@@ -1,4 +1,5 @@
 import { logError } from "@/lib/logger";
+import { DefinitiveEmailRejectionError } from "@/lib/emailDeliveryError";
 import {
   sendAlertConfirmationEmail,
   sendDigestEmail,
@@ -55,7 +56,7 @@ it("does not report Resend API rejections as delivered or log their raw message"
   expect(await sendAlertConfirmationEmail(alert)).toBe(false);
   expect(logError).toHaveBeenCalledWith(
     "[alerts] confirmation email failed:",
-    expect.objectContaining({ message: "Resend rejected alert email: rate_limit_exceeded (429)" })
+    expect.objectContaining({ message: "Email provider outcome uncertain: rate_limit_exceeded (429)" })
   );
   expect(JSON.stringify((logError as jest.Mock).mock.calls)).not.toContain("private provider detail");
 });
@@ -67,13 +68,47 @@ it("handles a thrown transport error", async () => {
   expect(logError).toHaveBeenCalledTimes(1);
 });
 
-it("applies the same provider-result check to digest emails", async () => {
+it("surfaces a definitive digest rejection for safe claim release", async () => {
   mockSend.mockResolvedValue({
     data: null,
     error: { name: "validation_error", statusCode: 422, message: "rejected" },
     headers: null,
   });
 
-  expect(await sendDigestEmail(alert.email, [{ alert, currentPrice: 700 }])).toBe(false);
+  await expect(sendDigestEmail(alert.email, [{ alert, currentPrice: 700 }]))
+    .rejects.toBeInstanceOf(DefinitiveEmailRejectionError);
   expect(logError).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a rate-limit outcome unresolved for digest delivery", async () => {
+  mockSend.mockResolvedValue({
+    data: null,
+    error: { name: "rate_limit_exceeded", statusCode: 429 },
+    headers: null,
+  });
+
+  expect(await sendDigestEmail(alert.email, [{ alert, currentPrice: 700 }])).toBe(false);
+});
+
+it("does not count a provider response without a delivery ID as sent", async () => {
+  mockSend.mockResolvedValue({ data: null, error: null });
+  expect(await sendDigestEmail(alert.email, [{ alert, currentPrice: 700 }])).toBe(false);
+});
+
+it("keeps contradictory provider responses unresolved", async () => {
+  mockSend.mockResolvedValue({
+    data: { id: "email_accepted" },
+    error: { name: "validation_error", statusCode: 422 },
+  });
+  expect(await sendDigestEmail(alert.email, [{ alert, currentPrice: 700 }])).toBe(false);
+});
+
+it("passes the digest idempotency key to Resend", async () => {
+  mockSend.mockResolvedValue({ data: { id: "email_123" }, error: null, headers: null });
+
+  expect(await sendDigestEmail(alert.email, [{ alert, currentPrice: 700 }], [], "digest/2026-11-05/user")).toBe(true);
+  expect(mockSend).toHaveBeenCalledWith(
+    expect.objectContaining({ to: alert.email }),
+    { idempotencyKey: "digest/2026-11-05/user" },
+  );
 });

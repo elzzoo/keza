@@ -7,7 +7,7 @@
  * Use lib/priceHistory.ts for pure/seasonal functions usable everywhere.
  */
 
-import { redis } from "@/lib/redis";
+import { redis, strictRedisExpire, strictRedisHset } from "@/lib/redis";
 import type { PricePoint, PriceTrend } from "@/lib/priceHistory";
 
 const HISTORY_KEY = (from: string, to: string) =>
@@ -24,14 +24,15 @@ export async function recordDailyPrice(
   from: string,
   to: string,
   price: number
-): Promise<void> {
+): Promise<boolean> {
   try {
     const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
     const key = HISTORY_KEY(from, to);
-    await redis.hset(key, { [today]: Math.round(price) });
-    await redis.expire(key, HISTORY_TTL);
+    await strictRedisHset(key, { [today]: Math.round(price) });
+    return await strictRedisExpire(key, HISTORY_TTL) === 1;
   } catch {
     // Never crash because of history recording
+    return false;
   }
 }
 

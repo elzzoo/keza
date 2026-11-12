@@ -15,7 +15,7 @@ export function SystemDetailsSection({
     {
       label: "Dernier backup Redis",
       value: backupStatus?.lastAt
-        ? `${formatDate(backupStatus.lastAt)} (${backupStatus.meta?.emailed ? "email envoyé" : backupStatus.meta?.warning ?? "snapshot créé"})`
+        ? `${formatDate(backupStatus.lastAt)} (${backupStatus.meta?.emailed ? "email envoyé" : "snapshot créé"}${backupStatus.meta?.warning ? ` ; ${backupStatus.meta.warning}` : ""})`
         : "Jamais exécuté",
     },
     { label: "Cache deals", value: stats.dealsCached ? `Actif (TTL ${stats.dealsTtlSeconds}s)` : "Vide" },

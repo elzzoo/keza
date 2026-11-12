@@ -35,7 +35,7 @@ describe("CronStatusSection", () => {
     expect(screen.getByText("Crons Daily")).toBeInTheDocument();
     expect(screen.getByText("OK")).toBeInTheDocument();
     expect(screen.getByText("run run-1234")).toBeInTheDocument();
-    expect(screen.getByText("1 accepté(s)")).toBeInTheDocument();
+    expect(screen.getByText("1 réussi(s)")).toBeInTheDocument();
     expect(screen.getByText("/api/cron/miles-prices")).toBeInTheDocument();
     expect(screen.getByText("accepted")).toBeInTheDocument();
     expect(screen.getByText("202")).toBeInTheDocument();

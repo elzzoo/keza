@@ -1,5 +1,8 @@
 const mockRedisGet = jest.fn();
 const mockRedisSmembers = jest.fn();
+const mockStrictRedisGet = jest.fn();
+const mockStrictRedisSmembers = jest.fn();
+const mockStrictRedisSet = jest.fn();
 const mockLogError = jest.fn();
 
 const mockGetActiveByEmail = jest.fn();
@@ -7,8 +10,12 @@ const mockGetById = jest.fn();
 const mockGetActiveByRoute = jest.fn();
 const mockGetAllRoutes = jest.fn();
 const mockGetGroupedByEmail = jest.fn();
+const mockSyncPriceAlertToPostgres = jest.fn();
 
 jest.mock("@/lib/redis", () => ({
+  strictRedisGet: (...args: unknown[]) => mockStrictRedisGet(...args),
+  strictRedisSmembers: (...args: unknown[]) => mockStrictRedisSmembers(...args),
+  strictRedisSet: (...args: unknown[]) => mockStrictRedisSet(...args),
   redis: {
     get: (...args: unknown[]) => mockRedisGet(...args),
     set: jest.fn(),
@@ -29,6 +36,7 @@ jest.mock("@/lib/alertsPostgres", () => ({
   getActivePriceAlertsByRouteFromPostgres: (...args: unknown[]) => mockGetActiveByRoute(...args),
   getAllActivePriceAlertRoutesFromPostgres: (...args: unknown[]) => mockGetAllRoutes(...args),
   getAllActivePriceAlertsByEmailFromPostgres: (...args: unknown[]) => mockGetGroupedByEmail(...args),
+  syncPriceAlertToPostgres: (...args: unknown[]) => mockSyncPriceAlertToPostgres(...args),
 }));
 
 jest.mock("resend", () => ({
@@ -46,6 +54,7 @@ import {
   getAlertsByRoute,
   getAllActiveAlertsByEmail,
   getAllActiveRoutes,
+  updateAlertAfterCheck,
   type PriceAlert,
 } from "@/lib/alerts";
 
@@ -123,5 +132,109 @@ describe("alerts Postgres-first reads", () => {
     expect(mockGetById).toHaveBeenCalledWith("alt_123");
     expect(mockGetAllRoutes).toHaveBeenCalledTimes(1);
     expect(mockGetGroupedByEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails closed when both Postgres and strict Redis route reads are unavailable", async () => {
+    mockGetAllRoutes.mockRejectedValue(new Error("db down"));
+    mockStrictRedisSmembers.mockRejectedValue(new Error("redis down"));
+
+    await expect(getAllActiveRoutes({ strictRedisFallback: true })).rejects.toThrow("redis down");
+    expect(mockStrictRedisSmembers).toHaveBeenCalledWith("keza:alerts:routes");
+  });
+
+  it("fails closed when strict Redis alert reads fail after a Postgres outage", async () => {
+    mockGetActiveByRoute.mockRejectedValue(new Error("db down"));
+    mockStrictRedisSmembers.mockResolvedValue(["alt_123"]);
+    mockStrictRedisGet.mockRejectedValue(new Error("redis down"));
+
+    await expect(getAlertsByRoute("DSS", "CDG", { strictRedisFallback: true })).rejects.toThrow("redis down");
+    expect(mockStrictRedisSmembers).toHaveBeenCalledWith("keza:alerts:route:DSS:CDG");
+    expect(mockStrictRedisGet).toHaveBeenCalledWith("keza:alert:alt_123");
+  });
+
+  it("reads active alerts through strict Redis after a Postgres outage", async () => {
+    mockGetActiveByRoute.mockRejectedValue(new Error("db down"));
+    mockStrictRedisSmembers.mockResolvedValue(["alt_123"]);
+    mockStrictRedisGet.mockResolvedValue(alert);
+
+    await expect(getAlertsByRoute("DSS", "CDG", { strictRedisFallback: true })).resolves.toEqual([alert]);
+    expect(mockRedisSmembers).not.toHaveBeenCalled();
+    expect(mockRedisGet).not.toHaveBeenCalled();
+  });
+
+  it("allows a genuinely empty strict Redis route list", async () => {
+    mockGetAllRoutes.mockRejectedValue(new Error("db down"));
+    mockStrictRedisSmembers.mockResolvedValue([]);
+
+    await expect(getAllActiveRoutes({ strictRedisFallback: true })).resolves.toEqual([]);
+  });
+
+  it("reads a legacy JSON route index without mutating Redis during cron fallback", async () => {
+    mockGetAllRoutes.mockRejectedValue(new Error("db down"));
+    mockStrictRedisSmembers.mockRejectedValue(new Error("WRONGTYPE Operation against a key holding the wrong kind of value"));
+    mockStrictRedisGet.mockResolvedValue(["DSS:CDG"]);
+
+    await expect(getAllActiveRoutes({ strictRedisFallback: true })).resolves.toEqual(["DSS:CDG"]);
+    expect(mockStrictRedisGet).toHaveBeenCalledWith("keza:alerts:routes");
+  });
+
+  it("reads a legacy JSON alert index through strict Redis fallback", async () => {
+    mockGetActiveByRoute.mockRejectedValue(new Error("db down"));
+    mockStrictRedisSmembers.mockRejectedValue(new Error("WRONGTYPE Operation against a key holding the wrong kind of value"));
+    mockStrictRedisGet.mockImplementation(async (key: string) => key === "keza:alerts:route:DSS:CDG" ? ["alt_123"] : alert);
+
+    await expect(getAlertsByRoute("DSS", "CDG", { strictRedisFallback: true })).resolves.toEqual([alert]);
+    expect(mockStrictRedisGet).toHaveBeenCalledWith("keza:alerts:route:DSS:CDG");
+    expect(mockStrictRedisGet).toHaveBeenCalledWith("keza:alert:alt_123");
+  });
+
+  it("does not mistake a strict Redis outage for a legacy index", async () => {
+    mockGetAllRoutes.mockRejectedValue(new Error("db down"));
+    mockStrictRedisSmembers.mockRejectedValue(new Error("redis down"));
+
+    await expect(getAllActiveRoutes({ strictRedisFallback: true })).rejects.toThrow("redis down");
+    expect(mockStrictRedisGet).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid legacy index instead of treating it as empty", async () => {
+    mockGetAllRoutes.mockRejectedValue(new Error("db down"));
+    mockStrictRedisSmembers.mockRejectedValue(new Error("WRONGTYPE"));
+    mockStrictRedisGet.mockResolvedValue({ unexpected: true });
+
+    await expect(getAllActiveRoutes({ strictRedisFallback: true })).rejects.toThrow("Invalid legacy alert index");
+  });
+
+  it("requires a confirmed post-delivery alert write", async () => {
+    delete process.env.PRICE_ALERTS_POSTGRES_SYNC;
+    mockStrictRedisGet.mockResolvedValue({ ...alert });
+    mockStrictRedisSet.mockResolvedValue(null);
+
+    await expect(updateAlertAfterCheck("alt_123", 400, true, { requireConfirmedWrite: true }))
+      .rejects.toThrow("Alert update not confirmed");
+    expect(mockStrictRedisSet).toHaveBeenCalledWith(
+      "keza:alert:alt_123",
+      expect.objectContaining({ lastPrice: 400, notifCount: 1 }),
+      { ex: 90 * 86400 },
+    );
+  });
+
+  it("rejects a missing alert rather than silently skipping post-delivery bookkeeping", async () => {
+    delete process.env.PRICE_ALERTS_POSTGRES_SYNC;
+    mockStrictRedisGet.mockResolvedValue(null);
+
+    await expect(updateAlertAfterCheck("alt_123", 400, true, { requireConfirmedWrite: true }))
+      .rejects.toThrow("Alert unavailable after delivery");
+    expect(mockStrictRedisSet).not.toHaveBeenCalled();
+  });
+
+  it("reports Postgres sync failure after a confirmed Redis write", async () => {
+    mockStrictRedisGet.mockResolvedValue({ ...alert });
+    mockStrictRedisSet.mockResolvedValue("OK");
+    mockSyncPriceAlertToPostgres.mockRejectedValue(new Error("db down"));
+
+    await expect(updateAlertAfterCheck("alt_123", 400, true, { requireConfirmedWrite: true }))
+      .rejects.toThrow("db down");
+    expect(mockStrictRedisSet).toHaveBeenCalledTimes(1);
+    expect(mockSyncPriceAlertToPostgres).toHaveBeenCalledWith(expect.objectContaining({ lastPrice: 400 }));
   });
 });
