@@ -1,118 +1,13 @@
 import { NextResponse } from "next/server";
-import { randomUUID } from "crypto";
 import { hasCronSecret } from "@/lib/auth";
-import { rateLimitResponse } from "@/lib/ratelimit";
-import { logError, logWarn } from "@/lib/logger";
-import { cronJobKey, cronLastRunKey, cronRunKey, recordCronState } from "@/lib/cronState";
-import { DAILY_CRON_JOBS } from "@/lib/cronJobs";
-import { SITE_URL } from "@/lib/siteConfig";
-
-// ─── Daily cron orchestrator ──────────────────────────────────────────────────
-// Vercel Hobby allows max 2 crons. This handler consolidates all non-alerts jobs
-// into a single daily trigger at 5am UTC.
-//
-// Each sub-job is fired as an independent serverless invocation (fire-and-forget
-// fetch) — they each get their own 10s Hobby window. This handler returns
-// immediately after dispatching, well within maxDuration=10.
-
-export const maxDuration = 10;
-
-const CRON_NAME = "daily";
-const LAST_RUN_KEY = cronLastRunKey(CRON_NAME);
-
-async function dispatchJob(
-  base: string,
-  path: (typeof DAILY_CRON_JOBS)[number],
-  headers: HeadersInit,
-  runId: string,
-): Promise<void> {
-  const startedAt = new Date().toISOString();
-  const key = cronJobKey(CRON_NAME, runId, path);
-
-  await recordCronState(key, {
-    runId,
-    path,
-    status: "dispatching",
-    startedAt,
-  });
-
-  try {
-    const res = await fetch(`${base}${path}`, {
-      method: "GET",
-      headers,
-      cache: "no-store",
-    });
-    await recordCronState(key, {
-      runId,
-      path,
-      status: res.ok ? "accepted" : "rejected",
-      statusCode: res.status,
-      startedAt,
-      finishedAt: new Date().toISOString(),
-    });
-  } catch (err) {
-    await recordCronState(key, {
-      runId,
-      path,
-      status: "dispatch_error",
-      error: err instanceof Error ? err.message : String(err),
-      startedAt,
-      finishedAt: new Date().toISOString(),
-    });
-    logWarn("[api/cron/daily] dispatch failed", err instanceof Error ? err.message : String(err), { path, runId });
-  }
-}
 
 export async function GET(request: Request): Promise<NextResponse> {
-  try {
-    const limited = await rateLimitResponse(request, {
-      namespace: "api:cron:daily",
-      limit: 5,
-      windowSeconds: 300,
-    });
-    if (limited) return limited;
-
-    if (!hasCronSecret(request)) {
-      return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
-    }
-
-    const base = SITE_URL;
-    const secret = process.env.CRON_SECRET ?? "";
-    const headers = { Authorization: `Bearer ${secret}` };
-    const runId = randomUUID();
-    const startedAt = new Date().toISOString();
-
-    await recordCronState(cronRunKey(CRON_NAME, runId), {
-      runId,
-      status: "dispatched",
-      startedAt,
-      jobs: DAILY_CRON_JOBS,
-    });
-    await recordCronState(LAST_RUN_KEY, {
-      runId,
-      status: "dispatched",
-      startedAt,
-      jobs: DAILY_CRON_JOBS,
-    });
-
-    // Fire all jobs in parallel as independent serverless invocations. The
-    // dispatcher records acceptance/errors when observable, while every sub-job
-    // still owns its full function window and detailed logs.
-    const triggered: string[] = [];
-    for (const path of DAILY_CRON_JOBS) {
-      void dispatchJob(base, path, headers, runId);
-      triggered.push(path);
-    }
-
-    return NextResponse.json({
-      ok: true,
-      runId,
-      triggered,
-      count: triggered.length,
-      note: "Jobs dispatched as independent invocations; check cron:daily:lastRun and cron:daily:runs:{runId}:job:* for dispatch state",
-    });
-  } catch (err) {
-    logError("[api/cron/daily]", err);
-    return NextResponse.json({ ok: false, error: "Internal error" }, { status: 500 });
+  if (!hasCronSecret(request)) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
+
+  return NextResponse.json(
+    { ok: false, error: "Daily fan-out retired; use the individually scheduled cron jobs." },
+    { status: 410 },
+  );
 }

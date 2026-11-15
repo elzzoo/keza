@@ -1,11 +1,18 @@
 import { NextResponse } from "next/server";
-import { redis } from "@/lib/redis";
+import { strictRedisGet, strictRedisSet } from "@/lib/redis";
 import { MILES_PRICE_MAP } from "@/data/milesPrices";
 import { recalibrate, getForexRate } from "@/lib/autoCalibrate";
 import { hasCronSecret } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/ratelimit";
 import * as Sentry from "@sentry/nextjs";
 import { logError } from "@/lib/logger";
+import { observeDailyCron } from "@/lib/observedCron";
+
+async function writeCronValue(key: string, value: unknown, ttlSeconds: number): Promise<void> {
+  if (await strictRedisSet(key, value, { ex: ttlSeconds }) !== "OK") {
+    throw new Error(`Redis write not confirmed: ${key}`);
+  }
+}
 
 // ─── Daily cron job: fully automatic data refresh ────────────────────────────
 // Runs every day at 03:00 UTC (configured in vercel.json)
@@ -17,7 +24,7 @@ import { logError } from "@/lib/logger";
 // 3. SYNC static baselines to Redis (fallback if no observations yet)
 // 4. REPORT what changed
 
-export async function GET(request: Request): Promise<NextResponse> {
+async function runDailyCron(request: Request): Promise<NextResponse> {
   const limited = await rateLimitResponse(request, {
     namespace: "api:cron:miles-prices",
     limit: 5,
@@ -59,21 +66,19 @@ export async function GET(request: Request): Promise<NextResponse> {
     const now = new Date().toISOString();
     const programs = Array.from(MILES_PRICE_MAP.entries());
     for (const [program, staticValue] of programs) {
-      const existing = await redis.get<number>(`miles:price:${program}`).catch(() => null);
+      const existing = await strictRedisGet<number>(`miles:price:${program}`);
       if (typeof existing !== "number") {
-        await redis.set(`miles:price:${program}`, staticValue, { ex: 7 * 24 * 60 * 60 });
+        await writeCronValue(`miles:price:${program}`, staticValue, 7 * 24 * 60 * 60);
         synced.push(program);
       }
       // Always stamp lastUpdated — either we just synced OR recalibration
       // already wrote a fresh value above.  Either way the cron ran today.
-      await redis
-        .set(`miles:lastUpdated:${program}`, now, { ex: 8 * 24 * 60 * 60 })
-        .catch(() => null);
+      await writeCronValue(`miles:lastUpdated:${program}`, now, 8 * 24 * 60 * 60);
     }
     report.synced = synced;
 
     // ── 4. Store last-run timestamp ─────────────────────────────────────────
-    await redis.set("cron:miles-prices:lastRun", now, { ex: 48 * 60 * 60 });
+    await writeCronValue("cron:miles-prices:lastRun", now, 48 * 60 * 60);
 
     report.ok = true;
     return NextResponse.json(report);
@@ -86,3 +91,5 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
   }, { schedule: { type: "crontab", value: "0 3 * * *" } });
 }
+
+export const GET = observeDailyCron("/api/cron/miles-prices", runDailyCron);

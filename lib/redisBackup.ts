@@ -1,6 +1,13 @@
 import "server-only";
 
-import { redis, redisKeyPrefix } from "@/lib/redis";
+import {
+  redisKeyPrefix,
+  strictRedisGet,
+  strictRedisKeys,
+  strictRedisLrange,
+  strictRedisSmembers,
+  strictRedisZrange,
+} from "@/lib/redis";
 
 export const REDIS_BACKUP_LAST_KEY = "keza:backup:redis:last";
 export const REDIS_BACKUP_COUNTS_KEY = "keza:backup:redis:last_counts";
@@ -31,6 +38,7 @@ export interface CriticalRedisBackup {
   };
   counts: {
     priceAlerts: number;
+    missingPriceAlerts: number;
     b2bLeads: number;
     pushGlobalSubscriptions: number;
     pushEmailBuckets: number;
@@ -66,11 +74,11 @@ export function parseJsonMember<T>(value: unknown): T | unknown {
 }
 
 async function exportPriceAlerts() {
-  const routes = (await redis.smembers(ALERTS_ROUTES_KEY)) as string[];
+  const routes = await strictRedisSmembers<string>(ALERTS_ROUTES_KEY);
   const routeIndexes = await Promise.all(
     routes.map(async (route) => ({
       route,
-      alertIds: (await redis.smembers(routeAlertIndexKey(route))) as string[],
+      alertIds: await strictRedisSmembers<string>(routeAlertIndexKey(route)),
     })),
   );
 
@@ -78,7 +86,7 @@ async function exportPriceAlerts() {
   const alerts = await Promise.all(
     alertIds.map(async (id) => ({
       id,
-      value: await redis.get(alertKey(id)),
+      value: await strictRedisGet(alertKey(id)),
     })),
   );
 
@@ -86,19 +94,20 @@ async function exportPriceAlerts() {
     routes,
     routeIndexes,
     alerts: alerts.filter((entry) => entry.value !== null),
+    missingAlertIds: alerts.filter((entry) => entry.value === null).map((entry) => entry.id),
   };
 }
 
 async function exportPushSubscriptions() {
   const [globalRaw, perEmailKeys] = await Promise.all([
-    redis.smembers(PUSH_SUBS_KEY),
-    redis.keys("keza:push:subs:*"),
+    strictRedisSmembers(PUSH_SUBS_KEY),
+    strictRedisKeys("keza:push:subs:*"),
   ]);
 
   const perEmail = await Promise.all(
     perEmailKeys.map(async (key) => ({
       key,
-      subscriptions: (await redis.smembers(key)).map((item) => parseJsonMember(item)),
+      subscriptions: (await strictRedisSmembers(key)).map((item) => parseJsonMember(item)),
     })),
   );
 
@@ -109,11 +118,11 @@ async function exportPushSubscriptions() {
 }
 
 async function exportMilesAlerts() {
-  const keys = await redis.keys("keza:miles-alert:*");
+  const keys = await strictRedisKeys("keza:miles-alert:*");
   const alerts = await Promise.all(
     keys.map(async (key) => ({
       key,
-      value: await redis.get(key),
+      value: await strictRedisGet(key),
     })),
   );
   return alerts.filter((entry) => entry.value !== null);
@@ -123,10 +132,10 @@ export async function buildCriticalRedisBackup(now = new Date()): Promise<Critic
   const [priceAlerts, b2bLeadsRaw, pushSubscriptions, proWaitlist, newsletterSubscribers, milesAlerts] =
     await Promise.all([
       exportPriceAlerts(),
-      redis.lrange(B2B_LEADS_KEY, 0, 499),
+      strictRedisLrange(B2B_LEADS_KEY, 0, 499),
       exportPushSubscriptions(),
-      redis.zrange(PRO_WAITLIST_KEY, 0, -1),
-      redis.zrange(NEWSLETTER_KEY, 0, -1),
+      strictRedisZrange(PRO_WAITLIST_KEY, 0, -1),
+      strictRedisZrange(NEWSLETTER_KEY, 0, -1),
       exportMilesAlerts(),
     ]);
 
@@ -148,6 +157,7 @@ export async function buildCriticalRedisBackup(now = new Date()): Promise<Critic
     },
     counts: {
       priceAlerts: priceAlerts.alerts.length,
+      missingPriceAlerts: priceAlerts.missingAlertIds.length,
       b2bLeads: b2bLeadsRaw.length,
       pushGlobalSubscriptions: pushSubscriptions.global.length,
       pushEmailBuckets: pushSubscriptions.perEmail.length,

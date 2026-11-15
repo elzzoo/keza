@@ -4,7 +4,7 @@ import { sendMilesAlertEmail, PriceAlert } from "@/lib/alerts";
 jest.mock("resend", () => ({
   Resend: jest.fn(() => ({
     emails: {
-      send: jest.fn(async () => ({ id: "test-email-id" })),
+      send: jest.fn(async () => ({ data: { id: "test-email-id" }, error: null })),
     },
   })),
 }));

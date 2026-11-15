@@ -57,7 +57,7 @@ function makeMockAlert(overrides: Partial<PriceAlert> = {}): PriceAlert {
 beforeEach(() => {
   jest.clearAllMocks();
   process.env.RESEND_API_KEY = "re_test_key";
-  mockEmailsSend.mockResolvedValue({ id: "email_mock" });
+  mockEmailsSend.mockResolvedValue({ data: { id: "email_mock" }, error: null });
 });
 
 // ─── updateAlertFrequency ────────────────────────────────────────────────────

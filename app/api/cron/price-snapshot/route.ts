@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { observeDailyCron } from "@/lib/observedCron";
 import { fetchCalendarPrices } from "@/lib/engine";
 import { hasCronSecret } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/ratelimit";
@@ -67,7 +68,7 @@ const POPULAR_ROUTES = [
 ];
 
 // GET /api/cron/price-snapshot — record daily prices for popular routes
-export async function GET(req: NextRequest) {
+async function runDailyCron(req: NextRequest) {
   const limited = await rateLimitResponse(req, {
     namespace: "api:cron:price-snapshot",
     limit: 5,
@@ -94,22 +95,27 @@ export async function GET(req: NextRequest) {
           const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
           const month2 = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, "0")}`;
 
-          const [prices1, prices2] = await Promise.all([
-            fetchCalendarPrices(from, to, month1).catch(() => []),
-            fetchCalendarPrices(from, to, month2).catch(() => []),
+          const [firstMonth, secondMonth] = await Promise.allSettled([
+            fetchCalendarPrices(from, to, month1, { requireProviderSuccess: true }),
+            fetchCalendarPrices(from, to, month2, { requireProviderSuccess: true }),
           ]);
+          if (firstMonth.status === "rejected" || secondMonth.status === "rejected") {
+            errors.push(`${route}: calendar unavailable`);
+            continue;
+          }
 
           const allPrices = [
-            ...prices1.map((day) => day.price),
-            ...prices2.map((day) => day.price),
+            ...firstMonth.value.map((day) => day.price),
+            ...secondMonth.value.map((day) => day.price),
           ].filter((p) => typeof p === "number" && p > 0 && !isNaN(p));
 
           if (allPrices.length === 0) continue;
 
           const cheapest = Math.min(...allPrices);
 
-          // Fire-and-forget — never let a Redis failure crash the loop
-          recordDailyPrice(from, to, cheapest).catch(() => {});
+          if (!await recordDailyPrice(from, to, cheapest)) {
+            throw new Error("Price history write failed");
+          }
 
           recorded++;
         } catch (err) {
@@ -117,7 +123,12 @@ export async function GET(req: NextRequest) {
         }
       }
 
+      if (recorded === 0 || errors.length > 0) {
+        return NextResponse.json({ ok: false, recorded, total: POPULAR_ROUTES.length, errors }, { status: 503 });
+      }
+
       return NextResponse.json({
+        ok: true,
         recorded,
         total: POPULAR_ROUTES.length,
         errors,
@@ -128,3 +139,4 @@ export async function GET(req: NextRequest) {
     }
   }, { schedule: { type: "crontab", value: "0 9 * * *" } });
 }
+export const GET = observeDailyCron("/api/cron/price-snapshot", runDailyCron);

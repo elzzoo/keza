@@ -301,7 +301,8 @@ export async function fetchMonthMatrixFull(
   to: string,
   date: string,
   direct: boolean,
-  token: string
+  token: string,
+  strictHttp = false,
 ): Promise<CalendarDay[]> {
   const [year, month] = date.split("-");
   const monthParam = `${year}-${month}`;
@@ -323,7 +324,10 @@ export async function fetchMonthMatrixFull(
     signal: AbortSignal.timeout(4000),
   });
 
-  if (!res.ok) return [];
+  if (!res.ok) {
+    if (strictHttp) throw new Error(`Travelpayouts month-matrix returned HTTP ${res.status}`);
+    return [];
+  }
 
   const json = (await res.json()) as {
     data?: Array<{
@@ -361,7 +365,8 @@ export async function fetchV3Calendar(
   to: string,
   date: string,
   direct: boolean,
-  token: string
+  token: string,
+  strictHttp = false,
 ): Promise<CalendarDay[]> {
   const [year, month] = date.split("-");
   const monthParam = `${year}-${month}`;
@@ -385,7 +390,10 @@ export async function fetchV3Calendar(
     signal: AbortSignal.timeout(4000),
   });
 
-  if (!res.ok) return [];
+  if (!res.ok) {
+    if (strictHttp) throw new Error(`Travelpayouts v3 calendar returned HTTP ${res.status}`);
+    return [];
+  }
 
   const json = (await res.json()) as {
     data?: Array<{
@@ -424,25 +432,45 @@ export async function fetchV3Calendar(
 export async function fetchCalendarPrices(
   from: string,
   to: string,
-  date: string
+  date: string,
+  options: { requireProviderSuccess?: boolean } = {},
 ): Promise<CalendarDay[]> {
   const token = process.env.TRAVELPAYOUTS_TOKEN;
-  if (!token || token === "xxx") return [];
+  if (!token || token === "xxx") {
+    if (options.requireProviderSuccess) throw new Error("Travelpayouts token unavailable");
+    return [];
+  }
 
   const attempts = buildFallbackAttempts(from, to);
+  let providerFailed = false;
 
   // Try v3 first (better data — includes price trends, airline codes)
   for (const [o, d] of attempts) {
-    const v3 = await fetchV3Calendar(o, d, date, false, token);
+    let v3: CalendarDay[];
+    try {
+      v3 = await fetchV3Calendar(o, d, date, false, token, options.requireProviderSuccess);
+    } catch (error) {
+      if (!options.requireProviderSuccess) throw error;
+      providerFailed = true;
+      continue;
+    }
     if (v3.length > 0) return v3;
   }
 
   // Fallback to month-matrix (broader coverage, price history)
   for (const [o, d] of attempts) {
-    const mm = await fetchMonthMatrixFull(o, d, date, false, token);
+    let mm: CalendarDay[];
+    try {
+      mm = await fetchMonthMatrixFull(o, d, date, false, token, options.requireProviderSuccess);
+    } catch (error) {
+      if (!options.requireProviderSuccess) throw error;
+      providerFailed = true;
+      continue;
+    }
     if (mm.length > 0) return mm;
   }
 
+  if (providerFailed) throw new Error("Travelpayouts calendar unavailable");
   return [];
 }
 
