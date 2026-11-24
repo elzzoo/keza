@@ -21,7 +21,7 @@ interface KPIMetrics {
   totalConversions: number;
   totalAlerts: number;
   uniqueUsers: number;
-  totalRevenue: number;
+  totalRevenue: null;
   avgSearchDuration: number;
   cacheHitRate: number;
   conversionRate: number;
@@ -32,7 +32,7 @@ interface RouteMetric {
   route: string;
   searchCount: number;
   conversionCount: number;
-  totalRevenue: number;
+  totalRevenue: null;
   topProgram: string | null;
 }
 
@@ -234,9 +234,9 @@ export default function DashboardPage() {
               format="number"
             />
 
-            {/* 2. Conversions */}
+            {/* 2. Historical client-reported claims */}
             <KPICard
-              title="Conversions"
+              title="Unverified conversion claims"
               value={kpis.totalConversions}
               icon={<DashboardIcon name="conversions" />}
               format="number"
@@ -250,10 +250,10 @@ export default function DashboardPage() {
               format="number"
             />
 
-            {/* 4. Revenue */}
+            {/* 4. No verified booking feed exists yet */}
             <KPICard
-              title="Revenue"
-              value={kpis.totalRevenue}
+              title="Confirmed revenue"
+              value={kpis.totalRevenue ?? "Unavailable"}
               icon={<DashboardIcon name="revenue" />}
               format="currency"
               unit="USD"
@@ -269,7 +269,7 @@ export default function DashboardPage() {
 
             {/* 6. Conversion Rate */}
             <KPICard
-              title="Conversion Rate"
+              title="Claim / search rate"
               value={kpis.conversionRate}
               icon={<DashboardIcon name="conversionRate" />}
               format="percentage"

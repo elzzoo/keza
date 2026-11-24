@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 interface KPICardProps {
   /** Title of the KPI metric */
   title: string;
-  /** The numeric value to display */
-  value: number;
+  /** A metric or an explicit unavailable state. */
+  value: number | string;
   /** Optional icon to display */
   icon?: ReactNode;
   /** Optional trend value (positive or negative percentage) */
@@ -66,7 +66,7 @@ export function KPICard({
   format = "number",
   unit,
 }: KPICardProps) {
-  const formattedValue = formatValue(value, format, unit);
+  const formattedValue = typeof value === "number" ? formatValue(value, format, unit) : value;
   const isTrendPositive = trend !== undefined && trend >= 0;
   const trendArrow = isTrendPositive ? "↑" : "↓";
   const trendValue = Math.abs(trend || 0);

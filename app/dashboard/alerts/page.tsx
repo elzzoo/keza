@@ -119,16 +119,16 @@ export default function AlertsPage() {
                   </div>
                 </div>
 
-                {/* Conversion Rate */}
+                {/* Historical values are not backed by booking evidence. */}
                 <div className="bg-surface-1 border border-border rounded-lg p-6 dark:bg-slate-800 dark:border-slate-700">
                   <div className="flex flex-col h-full">
                     <h3 className="text-sm font-medium text-muted mb-2">
-                      Conversion Rate (%)
+                      Unverified claim rate (%)
                     </h3>
                     <div className="text-3xl font-bold text-purple-500 mb-2">
                       {conversionRate.toFixed(1)}%
                     </div>
-                    <p className="text-xs text-muted">Alert to booking conversion</p>
+                    <p className="text-xs text-muted">No booking confirmation linked</p>
                   </div>
                 </div>
               </div>
@@ -194,10 +194,10 @@ export default function AlertsPage() {
                     </p>
                   </div>
 
-                  {/* Conversion Effectiveness */}
+                  {/* Unverified claims */}
                   <div>
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm font-medium text-fg">Conversion Effectiveness</span>
+                      <span className="text-sm font-medium text-fg">Unverified claim rate</span>
                       <span className="text-sm font-semibold text-primary">
                         {conversionRate.toFixed(1)}%
                       </span>
@@ -209,11 +209,7 @@ export default function AlertsPage() {
                       ></div>
                     </div>
                     <p className="text-xs text-muted mt-2">
-                      {conversionRate > 50
-                        ? "Excellent conversion rate"
-                        : conversionRate > 20
-                          ? "Good conversion rate"
-                          : "Room for improvement"}
+                      Historical alert values are not verified bookings.
                     </p>
                   </div>
                 </div>

@@ -19,7 +19,7 @@ describe("dashboard overview", () => {
       { date: "2026-10-16", searches: 4 },
     ];
     const routes = [
-      { route: "DSS-CDG", searchCount: 6, conversionCount: 1, totalRevenue: 0, topProgram: null },
+      { route: "DSS-CDG", searchCount: 6, conversionCount: 1, totalRevenue: null, topProgram: null },
     ];
     const fetchMock = jest.spyOn(global, "fetch").mockImplementation(async (url) => ({
       ok: true,
@@ -29,7 +29,7 @@ describe("dashboard overview", () => {
             totalConversions: 1,
             totalAlerts: 0,
             uniqueUsers: 2,
-            totalRevenue: 0,
+            totalRevenue: null,
             avgSearchDuration: 100,
             cacheHitRate: 50,
             conversionRate: 16.7,
@@ -48,5 +48,8 @@ describe("dashboard overview", () => {
     );
     expect(fetchMock).toHaveBeenCalledWith("/api/dashboard/overview?days=30");
     expect(fetchMock).toHaveBeenCalledWith("/api/dashboard/routes?days=30&limit=5");
+    expect(screen.getByText("Unverified conversion claims")).toBeInTheDocument();
+    expect(screen.getByText("Confirmed revenue")).toBeInTheDocument();
+    expect(screen.getByText("Unavailable")).toBeInTheDocument();
   });
 });

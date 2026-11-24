@@ -3,42 +3,38 @@ import { StatCard } from "./StatCard";
 export function AffiliateRevenueSection({
   clicksToday,
   clicksTotal,
-  estimatedBookings,
-  estimatedRevenue,
 }: {
   clicksToday: number;
   clicksTotal: number;
-  estimatedBookings: number;
-  estimatedRevenue: number;
 }) {
   return (
     <div className="mt-8">
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-700">
-        Clicks Affiliés &amp; Revenu
+        Clics affiliés et ventes confirmées
       </h2>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <StatCard
-          label="Clicks aujourd'hui"
+          label="Clics aujourd'hui"
           value={clicksToday}
           sub="bouton Réserver"
           color="blue"
         />
         <StatCard
-          label="Clicks total"
+          label="Clics total"
           value={clicksTotal}
           sub="depuis le lancement"
           color="purple"
         />
         <StatCard
-          label="Réservations estimées"
-          value={estimatedBookings}
-          sub="3% conversion × clicks"
+          label="Ventes confirmées"
+          value="N/D"
+          sub="aucune preuve de réservation"
           color="amber"
         />
         <StatCard
-          label="Revenu estimé"
-          value={`$${estimatedRevenue}`}
-          sub="à $18 de commission moy."
+          label="Revenu confirmé"
+          value="N/D"
+          sub="aucune preuve de paiement"
           color="green"
         />
       </div>

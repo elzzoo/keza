@@ -13,7 +13,7 @@ interface Route {
   route: string;
   searchCount: number;
   conversionCount: number;
-  totalRevenue: number;
+  totalRevenue: null;
   topProgram: string | null;
 }
 
@@ -55,16 +55,6 @@ export default function RoutesPage() {
   // Format number with commas
   const formatNumber = (num: number): string => {
     return new Intl.NumberFormat("en-US").format(num);
-  };
-
-  // Format currency
-  const formatCurrency = (num: number): string => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(num);
   };
 
   return (
@@ -121,10 +111,10 @@ export default function RoutesPage() {
                           Searches
                         </th>
                         <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900 dark:text-gray-100">
-                          Conversions
+                          Unverified claims
                         </th>
                         <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900 dark:text-gray-100">
-                          Revenue
+                          Confirmed revenue
                         </th>
                         <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900 dark:text-gray-100">
                           Top Program
@@ -147,7 +137,7 @@ export default function RoutesPage() {
                             {route.conversionCount}
                           </td>
                           <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">
-                            {formatCurrency(route.totalRevenue)}
+                            {route.totalRevenue === null ? "Unavailable" : route.totalRevenue}
                           </td>
                           <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">
                             {route.topProgram ?? "—"}

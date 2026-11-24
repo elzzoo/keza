@@ -57,7 +57,6 @@ export async function GET(request: NextRequest) {
     // Calculate summary statistics from the data
     const totalSearches = userMetricsData.reduce((sum, m) => sum + m.totalSearches, 0);
     const totalConversions = userMetricsData.reduce((sum, m) => sum + m.totalConversions, 0);
-    const totalRevenue = userMetricsData.reduce((sum, m) => sum + m.totalRevenue, 0);
     const newUsers = userMetricsData.reduce((sum, m) => sum + m.newUsers, 0);
 
     // Format data for line charts
@@ -78,7 +77,7 @@ export async function GET(request: NextRequest) {
           newUsers,
           totalSearches,
           totalConversions,
-          totalRevenue,
+          totalRevenue: null,
           activeUsers: userMetricsData[userMetricsData.length - 1]?.activeUsers ?? 0,
           period: {
             startDate: startDate.toISOString().split("T")[0],

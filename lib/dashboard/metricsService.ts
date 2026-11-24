@@ -15,7 +15,7 @@ export interface KPIMetrics {
   totalConversions: number;
   totalAlerts: number;
   uniqueUsers: number;
-  totalRevenue: number;
+  totalRevenue: null;
   avgSearchDuration: number;
   cacheHitRate: number;
   conversionRate: number;
@@ -25,7 +25,7 @@ export interface RouteMetric {
   route: string;
   searchCount: number;
   conversionCount: number;
-  totalRevenue: number;
+  totalRevenue: null;
   topProgram: string | null;
 }
 
@@ -43,7 +43,7 @@ export interface DailyUserMetric {
   activeUsers: number;
   totalSearches: number;
   totalConversions: number;
-  totalRevenue: number;
+  totalRevenue: null;
 }
 
 export type UserMetrics = DailyUserMetric[];
@@ -86,10 +86,9 @@ export async function getKPIMetrics(days: number): Promise<KPIMetrics> {
         timestamp: { gte: startDate },
       },
     }),
-    // Total conversions and revenue
+    // Historical conversion rows were client-reported, not verified bookings.
     getPrismaClient().analyticsConversion.aggregate({
       _count: true,
-      _sum: { conversionValue: true },
       where: {
         timestamp: { gte: startDate },
       },
@@ -97,7 +96,6 @@ export async function getKPIMetrics(days: number): Promise<KPIMetrics> {
     // Total alerts fired
     getPrismaClient().analyticsAlert.aggregate({
       _count: true,
-      _sum: { conversionValue: true },
       where: {
         firedAt: { gte: startDate },
       },
@@ -124,8 +122,6 @@ export async function getKPIMetrics(days: number): Promise<KPIMetrics> {
   const totalConversions = conversionStats._count;
   const totalAlerts = alertStats._count;
   const uniqueUsers = userStats.length;
-  const totalRevenue = (conversionStats._sum.conversionValue ?? 0) +
-    (alertStats._sum.conversionValue ?? 0);
   const avgSearchDuration = searchStats._avg.duration ?? 0;
 
   // Calculate cache hit rate
@@ -143,7 +139,7 @@ export async function getKPIMetrics(days: number): Promise<KPIMetrics> {
     totalConversions,
     totalAlerts,
     uniqueUsers,
-    totalRevenue: Math.round(totalRevenue * 100) / 100,
+    totalRevenue: null,
     avgSearchDuration: Math.round(avgSearchDuration),
     cacheHitRate: Math.round(cacheHitRate * 100) / 100,
     conversionRate: Math.round(conversionRate * 100) / 100,
@@ -214,7 +210,6 @@ export async function getRouteMetrics(
         // Get conversion metrics for this route
         getPrismaClient().analyticsConversion.aggregate({
           _count: true,
-          _sum: { conversionValue: true },
           where: {
             route: rs.route,
             timestamp: { gte: startDate },
@@ -240,7 +235,7 @@ export async function getRouteMetrics(
         route: rs.route,
         searchCount: rs._count,
         conversionCount: conversions._count,
-        totalRevenue: Math.round((conversions._sum.conversionValue ?? 0) * 100) / 100,
+        totalRevenue: null,
         topProgram: topProgramData[0]?.program ?? null,
       };
     }),
@@ -306,7 +301,7 @@ export async function getUserMetrics(days: number = 30): Promise<UserMetrics> {
           activeUsers: cached.uniqueUsers as number,
           totalSearches: cached.searchCount as number,
           totalConversions: cached.conversions as number,
-          totalRevenue: Math.round((cached.totalRevenue as number) * 100) / 100,
+          totalRevenue: null,
         };
       }
 
@@ -320,7 +315,6 @@ export async function getUserMetrics(days: number = 30): Promise<UserMetrics> {
         }),
         getPrismaClient().analyticsConversion.aggregate({
           _count: true,
-          _sum: { conversionValue: true },
           where: {
             timestamp: { gte: dayStart, lt: dayEnd },
           },
@@ -348,7 +342,7 @@ export async function getUserMetrics(days: number = 30): Promise<UserMetrics> {
         activeUsers: activeUsers.length,
         totalSearches: searches._count,
         totalConversions: conversions._count,
-        totalRevenue: Math.round((conversions._sum.conversionValue ?? 0) * 100) / 100,
+        totalRevenue: null,
       };
     }),
   );

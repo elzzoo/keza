@@ -56,8 +56,6 @@ export function AdminDashboard({
             <AffiliateRevenueSection
               clicksToday={stats.clicksToday}
               clicksTotal={stats.clicksTotal}
-              estimatedBookings={stats.estimatedBookings}
-              estimatedRevenue={stats.estimatedRevenue}
             />
 
             <EngineObservabilitySection engineStats={stats.engineStats} />

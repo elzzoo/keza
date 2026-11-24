@@ -96,10 +96,6 @@ export async function fetchStats() {
     redis.get<number>(`keza:stats:clicks:total`).catch(() => null),
   ]);
 
-  const totalClicks = Number(clicksTotal ?? 0);
-  const estimatedBookings = Math.round(totalClicks * 0.03);
-  const estimatedRevenue = estimatedBookings * 18;
-
   const engineStats: Array<{
     date: string;
     searches: number;
@@ -145,8 +141,6 @@ export async function fetchStats() {
     totalConfirmationOpens: emailOpensByDay.reduce((s, d) => s + d.confirmation, 0),
     totalPriceDropOpens: emailOpensByDay.reduce((s, d) => s + d.priceDrop, 0),
     totalDigestOpens: emailOpensByDay.reduce((s, d) => s + d.digest, 0),
-    estimatedRevenue,
-    estimatedBookings,
     clicksToday: Number(clicksToday ?? 0),
     clicksTotal: Number(clicksTotal ?? 0),
     engineStats,

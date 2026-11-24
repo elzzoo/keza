@@ -24,7 +24,7 @@ interface DailyBreakdown {
   newUsers: number;
   searches: number;
   conversions: number;
-  revenue: number;
+  revenue: null;
 }
 
 interface ApiResponse {
@@ -33,7 +33,7 @@ interface ApiResponse {
     newUsers: number;
     totalSearches: number;
     totalConversions: number;
-    totalRevenue: number;
+    totalRevenue: null;
     activeUsers: number;
     period: {
       startDate: string;
@@ -121,15 +121,6 @@ export default function UsersPage() {
 
   const { summary, chartData, dailyBreakdown } = state.metrics;
 
-  const formatCurrency = (value: number): string => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(value);
-  };
-
   const formatNumber = (value: number): string => {
     return new Intl.NumberFormat("en-US").format(value);
   };
@@ -175,7 +166,7 @@ export default function UsersPage() {
             color="purple"
           />
           <StatCard
-            label="Conversions"
+            label="Unverified claims"
             value={formatNumber(summary.totalConversions)}
             color="amber"
           />
@@ -196,7 +187,7 @@ export default function UsersPage() {
 
           <div className="rounded-xl border border-gray-200 bg-white p-6 dark:bg-slate-900 dark:border-slate-700">
             <LineChartComponent
-              title="Conversions Trend"
+              title="Unverified Claims Trend"
               data={chartData.conversions}
               dataKey="totalConversions"
               xKey="date"
@@ -231,10 +222,10 @@ export default function UsersPage() {
                     Searches
                   </th>
                   <th className="px-6 py-3 text-right text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                    Conversions
+                    Unverified claims
                   </th>
                   <th className="px-6 py-3 text-right text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                    Revenue
+                    Confirmed revenue
                   </th>
                 </tr>
               </thead>
@@ -270,7 +261,7 @@ export default function UsersPage() {
                         {formatNumber(row.conversions)}
                       </td>
                       <td className="px-6 py-3 text-right text-blue-600 dark:text-blue-400 font-semibold">
-                        {formatCurrency(row.revenue)}
+                        {row.revenue === null ? "Unavailable" : row.revenue}
                       </td>
                     </tr>
                   ))

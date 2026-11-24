@@ -20,8 +20,6 @@ const stats: AdminStats = {
   totalConfirmationOpens: 1,
   totalPriceDropOpens: 2,
   totalDigestOpens: 3,
-  estimatedRevenue: 72,
-  estimatedBookings: 4,
   clicksToday: 5,
   clicksTotal: 120,
   engineStats: [
