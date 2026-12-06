@@ -41,13 +41,32 @@ jobs:
           workdir="$(mktemp -d "$RUNNER_TEMP/keza-probe.XXXXXX")"
           cd "$workdir"
           unset GITHUB_TOKEN GH_TOKEN ANTHROPIC_API_KEY
-          if ! timeout 75s "$RUNNER_TEMP/keza-claude/node_modules/.bin/claude" \
+          status=0
+          timeout 75s "$RUNNER_TEMP/keza-claude/node_modules/.bin/claude" \
             -p --permission-mode plan --tools '' --strict-mcp-config \
             --setting-sources '' --no-session-persistence --max-turns 1 \
             --output-format json 'Reply with only this exact marker: KEZA_CLAUDE_OK' \
-            > response.json 2> response.stderr; then
-            echo "::error::Claude did not complete; check authorization or connectivity."
-            exit 1
-          fi
-          node -e 'const r=JSON.parse(require("node:fs").readFileSync("response.json","utf8")); if(r.is_error || String(r.result).trim()!=="KEZA_CLAUDE_OK"){console.error("Unexpected response marker");process.exit(1)}'
+            > response.json 2> response.stderr || status=$?
+          node - "$status" <<'NODE'
+          const fs = require("node:fs");
+          const status = Number(process.argv[2]);
+          const response = fs.readFileSync("response.json", "utf8");
+          const stderr = fs.readFileSync("response.stderr", "utf8");
+          let parsed;
+          try { parsed = JSON.parse(response); } catch {}
+          if (status === 0 && parsed && !parsed.is_error &&
+              String(parsed.result).trim() === "KEZA_CLAUDE_OK") process.exit(0);
+          const detail = stderr + "\n" + response;
+          const label =
+            status === 124 || status === 137 ? "timeout" :
+            /unknown option|unrecognized option|invalid (?:argument|option|choice|permission mode)|option .{0,70} requires (?:an? )?(?:argument|value)|usage: claude/i.test(detail)
+              ? "cli_option_or_config" :
+            /\b429\b|rate.limit|usage limit|quota|credit balance|out of extra usage/i.test(detail) ? "quota_or_rate_limit" :
+            /\b(?:401|403)\b|unauthenticated|unauthorized|forbidden|authentication failed|invalid (?:api key|oauth|token)|not logged in|\/login/i.test(detail)
+              ? "auth_rejected" :
+            /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENETUNREACH|network error|unable to connect|failed to connect|fetch failed|certificate/i.test(detail)
+              ? "network" : "unknown";
+          console.error("::error::Claude Code probe failed: " + label);
+          process.exit(1);
+          NODE
           echo 'KEZA_CLAUDE_OK'
