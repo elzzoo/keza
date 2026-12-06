@@ -1,0 +1,53 @@
+name: KEZA Claude Link Smoke
+on:
+  push:
+    branches:
+      - ops/claude-link-smoke
+    paths:
+      - .github/workflows/claude-keza-smoke.yml
+
+permissions: {}
+concurrency:
+  group: keza-claude-link-smoke
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: github.repository == 'elzzoo/keza' && github.ref == 'refs/heads/ops/claude-link-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: keza-claude-smoke
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install pinned Claude Code
+        working-directory: ${{ runner.temp }}
+        env:
+          NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+        run: |
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/keza-claude" @anthropic-ai/claude-code@2.1.119
+      - name: Verify Claude response
+        working-directory: ${{ runner.temp }}
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          DISABLE_TELEMETRY: '1'
+          DISABLE_AUTOUPDATER: '1'
+        run: |
+          if [[ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]; then
+            echo "::error::CLAUDE_CODE_OAUTH_TOKEN is missing from environment keza-claude-smoke"
+            exit 1
+          fi
+          workdir="$(mktemp -d "$RUNNER_TEMP/keza-probe.XXXXXX")"
+          cd "$workdir"
+          unset GITHUB_TOKEN GH_TOKEN ANTHROPIC_API_KEY
+          if ! timeout 75s "$RUNNER_TEMP/keza-claude/node_modules/.bin/claude" \
+            -p --permission-mode plan --tools '' --strict-mcp-config \
+            --setting-sources '' --no-session-persistence --max-turns 1 \
+            --output-format json 'Reply with only this exact marker: KEZA_CLAUDE_OK' \
+            > response.json 2> response.stderr; then
+            echo "::error::Claude did not complete; check authorization or connectivity."
+            exit 1
+          fi
+          node -e 'const r=JSON.parse(require("node:fs").readFileSync("response.json","utf8")); if(r.is_error || String(r.result).trim()!=="KEZA_CLAUDE_OK"){console.error("Unexpected response marker");process.exit(1)}'
+          echo 'KEZA_CLAUDE_OK'
