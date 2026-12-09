@@ -191,12 +191,12 @@ test.describe("CI smoke", () => {
       await page.getByRole("button", { name: /optimiser mon vol/i }).click();
       await firstRequest;
       await page.getByRole("button", { name: "Business", exact: true }).click();
-      await expect(page.getByText("New Airline")).toBeVisible();
+      await expect(page.getByText("New Airline", { exact: true }).last()).toBeVisible();
       releaseFirst();
       await firstFinished;
       await page.waitForTimeout(300);
       await expect(page.getByText("Old Airline")).toHaveCount(0);
-      await expect(page.getByText("New Airline")).toBeVisible();
+      await expect(page.getByText("New Airline", { exact: true }).last()).toBeVisible();
       expect(cabins).toEqual(["economy", "business"]);
     });
 
@@ -454,7 +454,7 @@ test.describe("CI smoke", () => {
 
       await page.goto(`/?from=CDG&to=JFK&date=${date}&tripType=oneway`);
       await page.getByRole("button", { name: /optimiser mon vol/i }).click();
-      await expect(page.getByText("CRLF Airline")).toBeVisible();
+      await expect(page.getByText("CRLF Airline", { exact: true }).last()).toBeVisible();
     });
 
     test("synthetic multi-leg result is unconfirmed and cannot set a price alert", async ({ page }) => {
