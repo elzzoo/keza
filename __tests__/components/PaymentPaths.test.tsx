@@ -1,0 +1,137 @@
+/**
+ * @jest-environment jsdom
+ */
+import React from "react";
+import { render, screen, within } from "@testing-library/react";
+import "@testing-library/jest-dom";
+import { PaymentPaths } from "@/components/PaymentPaths";
+import type { FlightResult } from "@/lib/engine/types";
+
+type MilesOption = FlightResult["milesOptions"][number];
+
+const makeFlight = (overrides: Partial<FlightResult> = {}): FlightResult => ({
+  from: "CDG",
+  to: "JFK",
+  price: 800,
+  airlines: ["Air France"],
+  stops: 0,
+  tripType: "oneway",
+  cabin: "economy",
+  passengers: 1,
+  cashCost: 800,
+  milesCost: 0,
+  savings: 0,
+  recommendation: "USE_CASH",
+  bestOption: null,
+  milesOptions: [],
+  explanation: "",
+  displayMessage: "",
+  disclaimer: "",
+  cabinPriceEstimated: false,
+  searchId: "search-001",
+  optimization: { type: "CASH" },
+  totalPrice: 800,
+  source: "DUFFEL",
+  priceConfidence: "HIGH",
+  ...overrides,
+});
+
+const makeMilesOption = (
+  type: MilesOption["type"],
+  program: string,
+  totalMilesCost: number,
+): MilesOption => {
+  const milesRequired = 20_000;
+  const taxes = 50;
+  const milesCost = totalMilesCost - taxes;
+
+  return {
+    type,
+    program,
+    operatingAirline: "Air France",
+    milesRequired,
+    taxes,
+    valuePerMile: (milesCost / milesRequired) * 100,
+    milesCost,
+    totalMilesCost,
+    savings: 800 - totalMilesCost,
+    confidence: "LOW",
+    explanation: "",
+    isBestDeal: false,
+    chartSource: "ESTIMATE",
+  };
+};
+
+const fmt = (usd: number) => `$${usd}`;
+
+describe("PaymentPaths", () => {
+  it("renders nothing without sourced results", () => {
+    const { container, rerender } = render(<PaymentPaths results={[]} lang="fr" fmt={fmt} />);
+    expect(container).toBeEmptyDOMElement();
+
+    rerender(<PaymentPaths
+      results={[makeFlight({ source: "SYNTHETIC", priceConfidence: "ESTIMATED" })]}
+      lang="fr"
+      fmt={fmt}
+    />);
+    expect(container).toBeEmptyDOMElement();
+
+    rerender(<PaymentPaths
+      results={[makeFlight({ source: undefined, priceConfidence: undefined })]}
+      lang="fr"
+      fmt={fmt}
+    />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("asks users to verify an award seat before transferring or buying cheaper miles", () => {
+    const results = [makeFlight({ milesOptions: [makeMilesOption("DIRECT", "Flying Blue", 600)] })];
+    render(<PaymentPaths results={results} lang="fr" fmt={fmt} />);
+
+    expect(screen.getByText("Vérifiez d'abord une place prime")).toBeInTheDocument();
+    expect(screen.getByText(/ne transférez et n'achetez aucun miles/)).toBeInTheDocument();
+  });
+
+  it("recommends paying cash when cash costs less than the miles option", () => {
+    const results = [makeFlight({ milesOptions: [makeMilesOption("DIRECT", "Flying Blue", 950)] })];
+    render(<PaymentPaths results={results} lang="fr" fmt={fmt} />);
+
+    expect(screen.getByText("Payez en argent")).toBeInTheDocument();
+  });
+
+  it("shows payment paths in ascending total cost order", () => {
+    const results = [makeFlight({
+      milesOptions: [
+        makeMilesOption("DIRECT", "Flying Blue", 950),
+        makeMilesOption("TRANSFER", "Avios", 500),
+        makeMilesOption("ALLIANCE", "SkyMiles", 650),
+      ],
+    })];
+    render(<PaymentPaths results={results} lang="fr" fmt={fmt} />);
+
+    const [paths] = screen.getAllByRole("list");
+    const rows = within(paths).getAllByRole("listitem");
+    expect(rows).toHaveLength(4);
+    expect(within(rows[0]).getByText("$500")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("$650")).toBeInTheDocument();
+    expect(within(rows[2]).getByText("$800")).toBeInTheDocument();
+    expect(within(rows[3]).getByText("$950")).toBeInTheDocument();
+  });
+
+  it("switches the verdict, warning and verification details to English", () => {
+    const results = [makeFlight({ milesOptions: [makeMilesOption("DIRECT", "Flying Blue", 600)] })];
+    const { rerender } = render(<PaymentPaths results={results} lang="fr" fmt={fmt} />);
+    expect(screen.getByText("Vérifiez d'abord une place prime")).toBeInTheDocument();
+
+    rerender(<PaymentPaths results={results} lang="en" fmt={fmt} />);
+
+    expect(screen.getByRole("region", { name: "Every way to pay for this trip" })).toBeInTheDocument();
+    expect(screen.getByText("Check for an award seat first")).toBeInTheDocument();
+    expect(screen.getByText(/don't transfer or buy miles/)).toBeInTheDocument();
+    expect(screen.getByText("Still to verify")).toBeInTheDocument();
+
+    const [, checklist] = screen.getAllByRole("list");
+    expect(within(checklist).getByText(/estimated|estimate/i)).toBeInTheDocument();
+    expect(within(checklist).getByText(/award seat/i)).toBeInTheDocument();
+  });
+});

@@ -23,7 +23,7 @@ export interface PaymentPathsView {
 }
 
 function isIndicative(r: FlightResult): boolean {
-  return r.isSupplemental === true || r.source === "SYNTHETIC";
+  return r.isSupplemental === true || r.source === "SYNTHETIC" || r.source === undefined;
 }
 
 function cashEvidence(r: FlightResult): Evidence {

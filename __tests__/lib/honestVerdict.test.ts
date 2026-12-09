@@ -15,7 +15,7 @@ describe("computeHonestVerdict", () => {
   it("never says book/buy without a confirmed seat", () => {
     const v = computeHonestVerdict(base);
     expect(v.kind).toBe("VERIFY_FIRST");
-    expect(v.toVerify.join(" ")).toMatch(/Place prime/);
+    expect(v.toVerify.some((x) => x.code === "AWARD_SEAT")).toBe(true);
   });
 
   it("a promo deadline does not unlock buying", () => {

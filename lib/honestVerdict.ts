@@ -31,8 +31,13 @@ export interface HonestVerdict {
   savingsUsd: number; // positive = miles cheaper (estimate unless evidence says otherwise)
   deadline?: string;
   risks: string[];
-  toVerify: string[];
+  toVerify: ToVerify[];
 }
+
+export type ToVerify =
+  | { code: "CASH_NOT_LIVE" }
+  | { code: "MILES_ESTIMATED" }
+  | { code: "AWARD_SEAT"; program?: string };
 
 const AVAILABILITY_TTL_DAYS = 2;
 
@@ -52,14 +57,14 @@ function activeDeadline(iso: string | undefined, now: Date): string | undefined 
 export function computeHonestVerdict(input: VerdictInput): HonestVerdict {
   const now = input.now ?? new Date();
   const risks: string[] = [];
-  const toVerify: string[] = [];
+  const toVerify: ToVerify[] = [];
   const deadline = activeDeadline(input.promoValidUntil, now);
 
   const hasMiles = input.milesTotalCost !== undefined && input.milesTotalCost > 0;
   const savingsUsd = hasMiles ? input.cashTotal - (input.milesTotalCost as number) : 0;
 
-  if (input.cashEvidence !== "VERIFIED") toVerify.push("Prix en argent non confirmé en direct");
-  if (hasMiles && input.milesEvidence !== "VERIFIED") toVerify.push("Coût en miles estimé (barème / prix d'achat indicatif)");
+  if (input.cashEvidence !== "VERIFIED") toVerify.push({ code: "CASH_NOT_LIVE" });
+  if (hasMiles && input.milesEvidence !== "VERIFIED") toVerify.push({ code: "MILES_ESTIMATED" });
 
   if (!hasMiles || savingsUsd <= 0) {
     return { kind: "PAY_CASH", savingsUsd: Math.min(savingsUsd, 0), risks, toVerify };
@@ -72,9 +77,7 @@ export function computeHonestVerdict(input: VerdictInput): HonestVerdict {
     input.seatsAvailable === undefined || input.travellers === undefined || input.seatsAvailable >= input.travellers;
   const seatConfirmed = input.availability === "VERIFIED" && isFresh(input.availabilityCheckedAt, now) && seatsCoverGroup;
   if (!seatConfirmed) {
-    toVerify.push(
-      `Place prime disponible aux dates exactes${input.milesProgram ? ` sur ${input.milesProgram}` : ""}`,
-    );
+    toVerify.push({ code: "AWARD_SEAT", program: input.milesProgram });
     risks.push("Places prime souvent rares ou absentes sur des mois entiers");
     // A deadline is an expiry, never a reason to buy without a seat.
     return {

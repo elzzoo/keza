@@ -26,6 +26,7 @@ const T = {
     until: "jusqu'au",
     seat: "Place prime : à vérifier",
     toVerify: "Reste à vérifier",
+    verifyItem: { CASH_NOT_LIVE: "Prix en argent non confirmé en direct", MILES_ESTIMATED: "Coût en miles estimé (barème ou prix d'achat indicatif)", AWARD_SEAT: (p?: string) => `Place prime disponible aux dates exactes${p ? ` sur ${p}` : ""}` },
     deadline: (d: string) => `Promotion en cours jusqu'au ${d}. Ce n'est pas une raison d'acheter sans place disponible.`,
   },
   en: {
@@ -46,6 +47,7 @@ const T = {
     until: "until",
     seat: "Award seat: to verify",
     toVerify: "Still to verify",
+    verifyItem: { CASH_NOT_LIVE: "Cash price not confirmed live", MILES_ESTIMATED: "Miles cost is an estimate (chart or indicative purchase price)", AWARD_SEAT: (p?: string) => `Award seat available on the exact dates${p ? ` with ${p}` : ""}` },
     deadline: (d: string) => `Promotion running until ${d}. Not a reason to buy without an available seat.`,
   },
 };
@@ -106,9 +108,10 @@ export function PaymentPaths({ results, lang, fmt }: Props) {
         <div>
           <p className="text-[11px] font-semibold text-muted">{t.toVerify}</p>
           <ul className="mt-0.5 list-disc pl-4 text-[11px] text-muted">
-            {v.toVerify.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
+            {v.toVerify.map((x) => {
+              const text = x.code === "AWARD_SEAT" ? t.verifyItem.AWARD_SEAT(x.program) : t.verifyItem[x.code];
+              return <li key={text}>{text}</li>;
+            })}
           </ul>
         </div>
       )}
