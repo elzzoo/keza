@@ -44,3 +44,16 @@ describe("computeHonestVerdict", () => {
     expect(computeHonestVerdict({ ...base, milesTotalCost: undefined }).kind).toBe("PAY_CASH");
   });
 });
+
+describe("computeHonestVerdict: Codex review hardening", () => {
+  it("rejects a seat check dated in the future", () => {
+    const v = computeHonestVerdict({ ...base, availability: "VERIFIED", availabilityCheckedAt: "2026-12-20T00:00:00Z" });
+    expect(v.kind).toBe("BUY_MILES_IF_AVAILABLE");
+  });
+
+  it("needs seats for the whole group", () => {
+    const seen = { ...base, availability: "VERIFIED" as const, availabilityCheckedAt: "2026-12-09T08:00:00Z", travellers: 4 };
+    expect(computeHonestVerdict({ ...seen, seatsAvailable: 1 }).kind).toBe("BUY_MILES_IF_AVAILABLE");
+    expect(computeHonestVerdict({ ...seen, seatsAvailable: 4 }).kind).toBe("BOOK_WITH_MILES");
+  });
+});

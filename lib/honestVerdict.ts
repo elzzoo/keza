@@ -19,6 +19,7 @@ export interface VerdictInput {
   milesEvidence: Evidence;
   availability: Evidence; // VERIFIED only when the user saw a prime seat
   availabilityCheckedAt?: string; // ISO date
+  seatsAvailable?: number; // seats seen; must cover every traveller
   promoValidUntil?: string; // ISO date of a running purchase/transfer bonus
   stops?: number;
   travellers?: number;
@@ -38,7 +39,8 @@ const AVAILABILITY_TTL_DAYS = 2;
 function isFresh(iso: string | undefined, now: Date): boolean {
   if (!iso) return false;
   const t = Date.parse(iso);
-  return Number.isFinite(t) && now.getTime() - t <= AVAILABILITY_TTL_DAYS * 86_400_000;
+  const age = now.getTime() - t;
+  return Number.isFinite(t) && age >= 0 && age <= AVAILABILITY_TTL_DAYS * 86_400_000;
 }
 
 function activeDeadline(iso: string | undefined, now: Date): string | undefined {
@@ -66,7 +68,9 @@ export function computeHonestVerdict(input: VerdictInput): HonestVerdict {
   risks.push("Miles non remboursables une fois achetés ou transférés");
   if ((input.stops ?? 0) >= 2) risks.push("Itinéraire avec plusieurs escales");
 
-  const seatConfirmed = input.availability === "VERIFIED" && isFresh(input.availabilityCheckedAt, now);
+  const seatsCoverGroup =
+    input.seatsAvailable === undefined || input.travellers === undefined || input.seatsAvailable >= input.travellers;
+  const seatConfirmed = input.availability === "VERIFIED" && isFresh(input.availabilityCheckedAt, now) && seatsCoverGroup;
   if (!seatConfirmed) {
     toVerify.push(
       `Place prime disponible aux dates exactes${input.milesProgram ? ` sur ${input.milesProgram}` : ""}`,

@@ -58,6 +58,8 @@ export function buildPaymentPaths(results: FlightResult[], now: Date = new Date(
   for (const r of sourced) {
     for (const o of r.milesOptions ?? []) {
       if (!(o.totalMilesCost > 0)) continue;
+      // A cached price built on an expired bonus is no longer trustworthy.
+      if (o.promoValidUntil && Date.parse(`${o.promoValidUntil.slice(0, 10)}T23:59:59.999Z`) < now.getTime()) continue;
       const cur = bestByType.get(o.type);
       if (!cur || o.totalMilesCost < cur.o.totalMilesCost) bestByType.set(o.type, { r, o });
     }

@@ -38,3 +38,11 @@ describe("buildPaymentPaths", () => {
     expect(v.verdict?.kind).toBe("PAY_CASH");
   });
 });
+
+describe("buildPaymentPaths: expired promo", () => {
+  it("drops miles options built on an expired bonus", () => {
+    const r = mk({ milesOptions: [opt("TRANSFER", "Avios", 900, { promoValidUntil: "2026-12-01" }), opt("DIRECT", "FB", 1500)] });
+    const v = buildPaymentPaths([r], new Date("2026-12-09T00:00:00Z"));
+    expect(v.paths.map((p) => p.totalUsd)).toEqual([1500, 2000]);
+  });
+});

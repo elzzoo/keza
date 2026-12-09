@@ -459,7 +459,7 @@ export function Results({ results, loading, lang, onBack, partial, liveRefreshin
         </div>
       )}
 
-      {results.length > 0 && !loading && <PaymentPaths results={results} lang={lang} fmt={fmt} />}
+      {results.length > 0 && !loading && <PaymentPaths results={stopsFiltered} lang={lang} fmt={fmt} />}
 
       {/* Price source confidence */}
       {results.length > 0 && (
