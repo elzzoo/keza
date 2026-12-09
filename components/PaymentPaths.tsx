@@ -27,6 +27,7 @@ const T = {
     until: "jusqu'au",
     seat: "Place prime : à vérifier",
     toVerify: "Reste à vérifier",
+    hide: "Ne plus proposer",
     seatTitle: "Vous avez vu une place prime ?",
     seatHelp: "Sur le site du programme, pour ces dates exactes. Gardé sur cet appareil, valable 2 jours.",
     seatSave: "J'ai vu une place",
@@ -54,6 +55,7 @@ const T = {
     until: "until",
     seat: "Award seat: to verify",
     toVerify: "Still to verify",
+    hide: "Never show",
     seatTitle: "Did you see an award seat?",
     seatHelp: "On the program site, for these exact dates. Stored on this device, valid for 2 days.",
     seatSave: "I saw a seat",
@@ -69,9 +71,10 @@ interface Props {
   results: FlightResult[];
   lang: Lang;
   fmt: (usd: number) => string;
+  onExclude?: (airlineCode: string) => void;
 }
 
-export function PaymentPaths({ results, lang, fmt }: Props) {
+export function PaymentPaths({ results, lang, fmt, onExclude }: Props) {
   const t = T[lang];
   const [sightings, setSightings] = useState<Record<string, SeatSighting | null>>({});
   const [seatsInput, setSeatsInput] = useState(1);
@@ -115,6 +118,15 @@ export function PaymentPaths({ results, lang, fmt }: Props) {
                 {p.label}
                 {p.promoBonusPct ? ` · +${p.promoBonusPct}%${p.promoValidUntil ? ` ${t.until} ${p.promoValidUntil}` : ""}` : ""}
               </p>
+              {p.kind === "CASH" && onExclude && p.airlineCodes.length > 0 && (
+                <p className="mt-0.5 flex flex-wrap gap-1">
+                  {p.airlineCodes.map((c) => (
+                    <button key={c} type="button" className="text-[11px] text-muted underline" onClick={() => onExclude(c)}>
+                      {t.hide} {c}
+                    </button>
+                  ))}
+                </p>
+              )}
               {p.kind !== "CASH" && (
                 <p className="text-[11px] text-warning mt-0.5">
                   {t.seat}

@@ -15,6 +15,8 @@ import clsx from "clsx";
 import { isBusinessMode } from "@/lib/businessMode";
 import { formatUsdAmount } from "@/lib/convertCurrency";
 import { PaymentPaths } from "@/components/PaymentPaths";
+import { addExcluded, filterExcluded, readExcluded, removeExcluded } from "@/lib/excludedAirlines";
+import { browserStore } from "@/lib/awardSeenStore";
 import { useProfile } from "@/hooks/useProfile";
 
 interface Props {
@@ -275,9 +277,12 @@ function SkeletonCard() {
  *
  * @param Props - Results props including flight results array, loading state, language, and formatPrice callback
  */
-export function Results({ results, loading, lang, onBack, partial, liveRefreshing, searchMeta, formatPrice }: Props) {
+export function Results({ results: allResults, loading, lang, onBack, partial, liveRefreshing, searchMeta, formatPrice }: Props) {
   const t = L[lang];
   const { currency, exchangeRates } = useProfile();
+  const [excluded, setExcluded] = useState<string[]>([]);
+  useEffect(() => setExcluded(readExcluded(browserStore())), []);
+  const results = useMemo(() => filterExcluded(allResults, excluded), [allResults, excluded]);
 
   // Use provided formatPrice, or convert USD to user's currency and format
   const fmt = formatPrice ?? ((usd: number) => formatUsdAmount(usd, currency, exchangeRates));
@@ -459,7 +464,18 @@ export function Results({ results, loading, lang, onBack, partial, liveRefreshin
         </div>
       )}
 
-      {results.length > 0 && !loading && <PaymentPaths results={stopsFiltered} lang={lang} fmt={fmt} />}
+      {results.length > 0 && !loading && <PaymentPaths results={stopsFiltered} lang={lang} fmt={fmt} onExclude={(c) => setExcluded(addExcluded(browserStore(), c))} />}
+
+      {excluded.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+          <span>{lang === "fr" ? "Compagnies masquées :" : "Hidden airlines:"}</span>
+          {excluded.map((c) => (
+            <button key={c} type="button" className="rounded border border-border px-1.5 py-0.5" onClick={() => setExcluded(removeExcluded(browserStore(), c))} aria-label={lang === "fr" ? `Réafficher ${c}` : `Show ${c} again`}>
+              {c} ×
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Price source confidence */}
       {results.length > 0 && (

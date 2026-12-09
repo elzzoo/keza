@@ -15,6 +15,7 @@ export interface PaymentPath {
   promoBonusPct?: number;
   promoValidUntil?: string;
   stops?: number;
+  airlineCodes: string[];
 }
 
 export interface PaymentPathsView {
@@ -61,6 +62,7 @@ export function buildPaymentPaths(
       totalUsd: cheapest.cashCost,
       evidence: cashEvidence(cheapest),
       stops: cheapest.stops,
+      airlineCodes: cheapest.airlines ?? [],
     },
   ];
 
@@ -86,6 +88,7 @@ export function buildPaymentPaths(
       promoBonusPct: o.promoBonusPct,
       promoValidUntil: o.promoValidUntil,
       stops: r.stops,
+      airlineCodes: r.airlines ?? [],
     });
   }
   paths.sort((a, b) => a.totalUsd - b.totalUsd);
