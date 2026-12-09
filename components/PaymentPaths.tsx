@@ -1,0 +1,117 @@
+"use client";
+
+import { useMemo } from "react";
+import { buildPaymentPaths, type PaymentPath } from "@/lib/paymentPaths";
+import type { HonestVerdictKind, Evidence } from "@/lib/honestVerdict";
+import type { FlightResult } from "@/lib/engine/types";
+
+type Lang = "fr" | "en";
+
+const T = {
+  fr: {
+    title: "Tous les moyens de payer ce trajet",
+    sub: "Du moins cher au plus cher. Les chiffres en miles sont des estimations.",
+    verdict: {
+      PAY_CASH: "Payez en argent",
+      VERIFY_FIRST: "Vérifiez d'abord une place prime",
+      BUY_MILES_IF_AVAILABLE: "Miles intéressants si une place est disponible",
+      BOOK_WITH_MILES: "Réservez avec des miles",
+      WAIT: "Attendez",
+    } as Record<HonestVerdictKind, string>,
+    saving: (s: string) => `Économie possible en miles : environ ${s} (estimée).`,
+    noSeat: "Aucune place prime confirmée : ne transférez et n'achetez aucun miles avant de l'avoir vue.",
+    ev: { VERIFIED: "Vérifié", ESTIMATED: "Chiffre estimé", UNKNOWN: "Inconnu" } as Record<Evidence, string>,
+    kind: { CASH: "Billet en argent", MILES_DIRECT: "Miles du programme", MILES_ALLIANCE: "Miles via l'alliance", MILES_TRANSFER: "Miles via transfert de points" } as Record<PaymentPath["kind"], string>,
+    taxes: "Taxes",
+    until: "jusqu'au",
+    seat: "Place prime : à vérifier",
+    toVerify: "Reste à vérifier",
+    deadline: (d: string) => `Promotion en cours jusqu'au ${d}. Ce n'est pas une raison d'acheter sans place disponible.`,
+  },
+  en: {
+    title: "Every way to pay for this trip",
+    sub: "Cheapest first. Miles figures are estimates.",
+    verdict: {
+      PAY_CASH: "Pay cash",
+      VERIFY_FIRST: "Check for an award seat first",
+      BUY_MILES_IF_AVAILABLE: "Miles worth it if a seat is available",
+      BOOK_WITH_MILES: "Book with miles",
+      WAIT: "Wait",
+    } as Record<HonestVerdictKind, string>,
+    saving: (s: string) => `Possible saving with miles: about ${s} (estimated).`,
+    noSeat: "No award seat confirmed: don't transfer or buy miles until you've seen one.",
+    ev: { VERIFIED: "Verified", ESTIMATED: "Estimated figure", UNKNOWN: "Unknown" } as Record<Evidence, string>,
+    kind: { CASH: "Cash ticket", MILES_DIRECT: "Program miles", MILES_ALLIANCE: "Miles via alliance", MILES_TRANSFER: "Miles via points transfer" } as Record<PaymentPath["kind"], string>,
+    taxes: "Taxes",
+    until: "until",
+    seat: "Award seat: to verify",
+    toVerify: "Still to verify",
+    deadline: (d: string) => `Promotion running until ${d}. Not a reason to buy without an available seat.`,
+  },
+};
+
+interface Props {
+  results: FlightResult[];
+  lang: Lang;
+  fmt: (usd: number) => string;
+}
+
+export function PaymentPaths({ results, lang, fmt }: Props) {
+  const t = T[lang];
+  const view = useMemo(() => buildPaymentPaths(results), [results]);
+  if (view.paths.length < 1 || !view.verdict) return null;
+  const v = view.verdict;
+  const tone =
+    v.kind === "PAY_CASH" ? "text-fg" : v.kind === "BOOK_WITH_MILES" ? "text-success" : "text-warning";
+
+  return (
+    <section aria-label={t.title} className="rounded-xl border border-border bg-surface px-4 py-4 space-y-3">
+      <div>
+        <p className="text-xs font-semibold text-muted">{t.title}</p>
+        <p className={`mt-1 text-base font-bold ${tone}`}>{t.verdict[v.kind]}</p>
+        {v.savingsUsd > 0 && <p className="mt-0.5 text-sm text-fg">{t.saving(fmt(v.savingsUsd))}</p>}
+        {v.kind !== "PAY_CASH" && v.kind !== "BOOK_WITH_MILES" && (
+          <p className="mt-0.5 text-xs text-muted">{t.noSeat}</p>
+        )}
+        {v.deadline && <p className="mt-0.5 text-xs text-muted">{t.deadline(v.deadline)}</p>}
+      </div>
+
+      <ol className="space-y-2">
+        {view.paths.map((p, i) => (
+          <li key={`${p.kind}-${p.label}`} className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-fg">
+                {i + 1}. {t.kind[p.kind]}
+              </p>
+              <p className="text-xs text-muted truncate">
+                {p.label}
+                {p.promoBonusPct ? ` · +${p.promoBonusPct}%${p.promoValidUntil ? ` ${t.until} ${p.promoValidUntil}` : ""}` : ""}
+              </p>
+              {p.kind !== "CASH" && (
+                <p className="text-[11px] text-warning mt-0.5">
+                  {t.seat}
+                  {p.taxesUsd ? ` · ${t.taxes} ${fmt(p.taxesUsd)}` : ""}
+                </p>
+              )}
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-sm font-bold text-fg">{fmt(p.totalUsd)}</p>
+              <p className={`text-[11px] ${p.evidence === "VERIFIED" ? "text-success" : "text-warning"}`}>{t.ev[p.evidence]}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      {v.toVerify.length > 0 && (
+        <div>
+          <p className="text-[11px] font-semibold text-muted">{t.toVerify}</p>
+          <ul className="mt-0.5 list-disc pl-4 text-[11px] text-muted">
+            {v.toVerify.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}

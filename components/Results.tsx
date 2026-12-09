@@ -14,6 +14,7 @@ import { Badge, Button, EmptyState } from "@/components/ui";
 import clsx from "clsx";
 import { isBusinessMode } from "@/lib/businessMode";
 import { formatUsdAmount } from "@/lib/convertCurrency";
+import { PaymentPaths } from "@/components/PaymentPaths";
 import { useProfile } from "@/hooks/useProfile";
 
 interface Props {
@@ -457,6 +458,8 @@ export function Results({ results, loading, lang, onBack, partial, liveRefreshin
           </div>
         </div>
       )}
+
+      {results.length > 0 && !loading && <PaymentPaths results={results} lang={lang} fmt={fmt} />}
 
       {/* Price source confidence */}
       {results.length > 0 && (

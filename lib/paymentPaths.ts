@@ -1,0 +1,94 @@
+// lib/paymentPaths.ts
+// Turns search results into ranked "ways to pay" plus an honest verdict.
+import type { FlightResult } from "@/lib/engine/types";
+import { computeHonestVerdict, type Evidence, type HonestVerdict } from "@/lib/honestVerdict";
+
+export type PathKind = "CASH" | "MILES_DIRECT" | "MILES_ALLIANCE" | "MILES_TRANSFER";
+
+export interface PaymentPath {
+  kind: PathKind;
+  label: string; // program or airline
+  detail: string;
+  totalUsd: number;
+  evidence: Evidence;
+  taxesUsd?: number;
+  promoBonusPct?: number;
+  promoValidUntil?: string;
+  stops?: number;
+}
+
+export interface PaymentPathsView {
+  paths: PaymentPath[]; // cheapest first
+  verdict: HonestVerdict | null;
+}
+
+function isIndicative(r: FlightResult): boolean {
+  return r.isSupplemental === true || r.source === "SYNTHETIC";
+}
+
+function cashEvidence(r: FlightResult): Evidence {
+  if (r.priceIsEstimate || r.cabinPriceEstimated || r.priceConfidence === "ESTIMATED") return "ESTIMATED";
+  return r.priceConfidence === "HIGH" ? "VERIFIED" : "ESTIMATED";
+}
+
+const KIND_BY_TYPE = {
+  DIRECT: "MILES_DIRECT",
+  ALLIANCE: "MILES_ALLIANCE",
+  TRANSFER: "MILES_TRANSFER",
+} as const;
+
+export function buildPaymentPaths(results: FlightResult[], now: Date = new Date()): PaymentPathsView {
+  const sourced = results.filter((r) => !isIndicative(r) && r.cashCost > 0);
+  if (sourced.length === 0) return { paths: [], verdict: null };
+
+  const cheapest = sourced.reduce((a, b) => (b.cashCost < a.cashCost ? b : a));
+  const paths: PaymentPath[] = [
+    {
+      kind: "CASH",
+      label: cheapest.airlines.join(" + ") || "—",
+      detail: (cheapest.stops ?? 0) === 0 ? "direct" : `${cheapest.stops} stop(s)`,
+      totalUsd: cheapest.cashCost,
+      evidence: cashEvidence(cheapest),
+      stops: cheapest.stops,
+    },
+  ];
+
+  // Best miles option per acquisition type, keeping the flight it belongs to.
+  const bestByType = new Map<string, { r: FlightResult; o: FlightResult["milesOptions"][number] }>();
+  for (const r of sourced) {
+    for (const o of r.milesOptions ?? []) {
+      if (!(o.totalMilesCost > 0)) continue;
+      const cur = bestByType.get(o.type);
+      if (!cur || o.totalMilesCost < cur.o.totalMilesCost) bestByType.set(o.type, { r, o });
+    }
+  }
+  for (const [type, { r, o }] of bestByType) {
+    paths.push({
+      kind: KIND_BY_TYPE[type as keyof typeof KIND_BY_TYPE],
+      label: o.via ? `${o.program} (${o.via})` : o.program,
+      detail: r.airlines.join(" + "),
+      totalUsd: o.totalMilesCost,
+      evidence: "ESTIMATED",
+      taxesUsd: o.taxes,
+      promoBonusPct: o.promoBonusPct,
+      promoValidUntil: o.promoValidUntil,
+      stops: r.stops,
+    });
+  }
+  paths.sort((a, b) => a.totalUsd - b.totalUsd);
+
+  const bestMiles = paths.find((p) => p.kind !== "CASH");
+  const verdict = computeHonestVerdict({
+    cashTotal: cheapest.cashCost,
+    milesTotalCost: bestMiles?.totalUsd,
+    milesProgram: bestMiles?.label,
+    cashEvidence: cashEvidence(cheapest),
+    milesEvidence: "ESTIMATED",
+    availability: "UNKNOWN",
+    promoValidUntil: bestMiles?.promoValidUntil,
+    stops: bestMiles?.stops,
+    travellers: cheapest.passengers,
+    now,
+  });
+  return { paths, verdict };
+}

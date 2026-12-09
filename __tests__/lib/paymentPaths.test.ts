@@ -1,0 +1,40 @@
+import { buildPaymentPaths } from "@/lib/paymentPaths";
+import type { FlightResult } from "@/lib/engine/types";
+
+const mk = (over: Partial<FlightResult>): FlightResult =>
+  ({
+    from: "CDG", to: "BKK", price: 500, airlines: ["TG"], stops: 0, tripType: "roundtrip",
+    cabin: "economy", passengers: 2, cashCost: 2000, milesCost: 0, savings: 0,
+    recommendation: "USE_CASH", bestOption: null, milesOptions: [], explanation: "", displayMessage: "",
+    disclaimer: "", cabinPriceEstimated: false, searchId: "s", source: "DUFFEL", priceConfidence: "HIGH",
+    ...over,
+  }) as unknown as FlightResult;
+
+const opt = (type: string, program: string, total: number, extra = {}) =>
+  ({ type, program, totalMilesCost: total, taxes: 100, ...extra }) as never;
+
+describe("buildPaymentPaths", () => {
+  it("returns nothing without sourced results", () => {
+    expect(buildPaymentPaths([mk({ source: "SYNTHETIC" })])).toEqual({ paths: [], verdict: null });
+  });
+
+  it("ranks cash and miles paths cheapest first and never recommends buying without a seat", () => {
+    const r = mk({
+      milesOptions: [opt("TRANSFER", "Avios", 1200, { via: "Amex MR" }), opt("DIRECT", "Flying Blue", 1500)],
+    });
+    const v = buildPaymentPaths([r], new Date("2026-12-09T00:00:00Z"));
+    expect(v.paths.map((p) => p.totalUsd)).toEqual([1200, 1500, 2000]);
+    expect(v.paths[0].label).toBe("Avios (Amex MR)");
+    expect(v.verdict?.kind).toBe("VERIFY_FIRST");
+  });
+
+  it("marks Duffel live cash as verified and cached cash as estimated", () => {
+    expect(buildPaymentPaths([mk({})]).paths[0].evidence).toBe("VERIFIED");
+    expect(buildPaymentPaths([mk({ priceConfidence: "LOW", source: "TP" })]).paths[0].evidence).toBe("ESTIMATED");
+  });
+
+  it("pays cash when miles are not cheaper", () => {
+    const v = buildPaymentPaths([mk({ milesOptions: [opt("DIRECT", "X", 2600)] })]);
+    expect(v.verdict?.kind).toBe("PAY_CASH");
+  });
+});
