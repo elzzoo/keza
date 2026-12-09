@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { browserStore, clearSighting, readSighting, sightingKey, writeSighting, type SeatSighting } from "@/lib/awardSeenStore";
 import { buildPaymentPaths, type PaymentPath } from "@/lib/paymentPaths";
 import type { HonestVerdictKind, Evidence } from "@/lib/honestVerdict";
 import type { FlightResult } from "@/lib/engine/types";
@@ -26,6 +27,12 @@ const T = {
     until: "jusqu'au",
     seat: "Place prime : à vérifier",
     toVerify: "Reste à vérifier",
+    seatTitle: "Vous avez vu une place prime ?",
+    seatHelp: "Sur le site du programme, pour ces dates exactes. Gardé sur cet appareil, valable 2 jours.",
+    seatSave: "J'ai vu une place",
+    seatClear: "Effacer",
+    seatSeen: (n: number) => `Vous avez signalé ${n} place(s) prime.`,
+    seatCount: "Nombre de places",
     verifyItem: { CASH_NOT_LIVE: "Prix en argent non confirmé en direct", MILES_ESTIMATED: "Coût en miles estimé (barème ou prix d'achat indicatif)", AWARD_SEAT: (p?: string) => `Place prime disponible aux dates exactes${p ? ` sur ${p}` : ""}` },
     deadline: (d: string) => `Promotion en cours jusqu'au ${d}. Ce n'est pas une raison d'acheter sans place disponible.`,
   },
@@ -47,6 +54,12 @@ const T = {
     until: "until",
     seat: "Award seat: to verify",
     toVerify: "Still to verify",
+    seatTitle: "Did you see an award seat?",
+    seatHelp: "On the program site, for these exact dates. Stored on this device, valid for 2 days.",
+    seatSave: "I saw a seat",
+    seatClear: "Clear",
+    seatSeen: (n: number) => `You reported ${n} award seat(s).`,
+    seatCount: "Number of seats",
     verifyItem: { CASH_NOT_LIVE: "Cash price not confirmed live", MILES_ESTIMATED: "Miles cost is an estimate (chart or indicative purchase price)", AWARD_SEAT: (p?: string) => `Award seat available on the exact dates${p ? ` with ${p}` : ""}` },
     deadline: (d: string) => `Promotion running until ${d}. Not a reason to buy without an available seat.`,
   },
@@ -60,7 +73,20 @@ interface Props {
 
 export function PaymentPaths({ results, lang, fmt }: Props) {
   const t = T[lang];
-  const view = useMemo(() => buildPaymentPaths(results), [results]);
+  const [sightings, setSightings] = useState<Record<string, SeatSighting | null>>({});
+  const [seatsInput, setSeatsInput] = useState(1);
+  const base = useMemo(() => buildPaymentPaths(results), [results]);
+  const key = base.route && base.bestMilesProgram ? sightingKey(base.route.from, base.route.to, base.bestMilesProgram) : null;
+  useEffect(() => {
+    if (key) setSightings((s) => ({ ...s, [key]: readSighting(browserStore(), key) }));
+  }, [key]);
+  const view = useMemo(
+    () => buildPaymentPaths(results, new Date(), (program) => {
+      const k = base.route ? sightingKey(base.route.from, base.route.to, program) : null;
+      return k ? sightings[k] ?? null : null;
+    }),
+    [results, sightings, base.route],
+  );
   if (view.paths.length < 1 || !view.verdict) return null;
   const v = view.verdict;
   const tone =
@@ -103,6 +129,48 @@ export function PaymentPaths({ results, lang, fmt }: Props) {
           </li>
         ))}
       </ol>
+
+      {key && (
+        <div className="rounded-lg border border-border px-3 py-2">
+          <p className="text-xs font-semibold text-fg">{t.seatTitle}</p>
+          <p className="text-[11px] text-muted">{t.seatHelp}</p>
+          {sightings[key] ? (
+            <div className="mt-1.5 flex items-center gap-2">
+              <p className="text-xs text-success">{t.seatSeen(sightings[key]!.seats)}</p>
+              <button
+                type="button"
+                className="text-xs text-muted underline"
+                onClick={() => {
+                  clearSighting(browserStore(), key);
+                  setSightings((s) => ({ ...s, [key]: null }));
+                }}
+              >
+                {t.seatClear}
+              </button>
+            </div>
+          ) : (
+            <div className="mt-1.5 flex items-center gap-2">
+              <label className="text-xs text-muted" htmlFor="award-seats">{t.seatCount}</label>
+              <input
+                id="award-seats"
+                type="number"
+                min={1}
+                max={9}
+                value={seatsInput}
+                onChange={(e) => setSeatsInput(Math.min(9, Math.max(1, Number(e.target.value) || 1)))}
+                className="w-14 rounded border border-border bg-surface px-2 py-1 text-xs"
+              />
+              <button
+                type="button"
+                className="rounded border border-border px-2 py-1 text-xs font-semibold text-fg"
+                onClick={() => setSightings((s) => ({ ...s, [key]: writeSighting(browserStore(), key, seatsInput) }))}
+              >
+                {t.seatSave}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {v.toVerify.length > 0 && (
         <div>

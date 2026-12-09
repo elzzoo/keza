@@ -18,6 +18,8 @@ export interface PaymentPath {
 }
 
 export interface PaymentPathsView {
+  bestMilesProgram?: string;
+  route?: { from: string; to: string };
   paths: PaymentPath[]; // cheapest first
   verdict: HonestVerdict | null;
 }
@@ -37,7 +39,16 @@ const KIND_BY_TYPE = {
   TRANSFER: "MILES_TRANSFER",
 } as const;
 
-export function buildPaymentPaths(results: FlightResult[], now: Date = new Date()): PaymentPathsView {
+export interface SeatEvidence {
+  seenAt: string;
+  seats: number;
+}
+
+export function buildPaymentPaths(
+  results: FlightResult[],
+  now: Date = new Date(),
+  seatLookup?: (program: string) => SeatEvidence | null,
+): PaymentPathsView {
   const sourced = results.filter((r) => !isIndicative(r) && r.cashCost > 0);
   if (sourced.length === 0) return { paths: [], verdict: null };
 
@@ -80,17 +91,20 @@ export function buildPaymentPaths(results: FlightResult[], now: Date = new Date(
   paths.sort((a, b) => a.totalUsd - b.totalUsd);
 
   const bestMiles = paths.find((p) => p.kind !== "CASH");
+  const seat = bestMiles && seatLookup ? seatLookup(bestMiles.label) : null;
   const verdict = computeHonestVerdict({
     cashTotal: cheapest.cashCost,
     milesTotalCost: bestMiles?.totalUsd,
     milesProgram: bestMiles?.label,
     cashEvidence: cashEvidence(cheapest),
     milesEvidence: "ESTIMATED",
-    availability: "UNKNOWN",
+    availability: seat ? "VERIFIED" : "UNKNOWN",
+    availabilityCheckedAt: seat?.seenAt,
+    seatsAvailable: seat?.seats,
     promoValidUntil: bestMiles?.promoValidUntil,
     stops: bestMiles?.stops,
     travellers: cheapest.passengers,
     now,
   });
-  return { paths, verdict };
+  return { paths, verdict, bestMilesProgram: bestMiles?.label, route: { from: cheapest.from, to: cheapest.to } };
 }

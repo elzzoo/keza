@@ -46,3 +46,16 @@ describe("buildPaymentPaths: expired promo", () => {
     expect(v.paths.map((p) => p.totalUsd)).toEqual([1500, 2000]);
   });
 });
+
+describe("buildPaymentPaths: user-attested seat", () => {
+  const r = mk({ milesOptions: [opt("TRANSFER", "Avios", 1200)] });
+  const now = new Date("2026-12-09T10:00:00Z");
+  it("books with miles only when the seat covers the group and is fresh", () => {
+    const ok = buildPaymentPaths([r], now, () => ({ seenAt: "2026-12-09T08:00:00Z", seats: 2 }));
+    expect(ok.verdict?.kind).toBe("BOOK_WITH_MILES");
+    const few = buildPaymentPaths([r], now, () => ({ seenAt: "2026-12-09T08:00:00Z", seats: 1 }));
+    expect(few.verdict?.kind).toBe("BUY_MILES_IF_AVAILABLE");
+    const stale = buildPaymentPaths([r], now, () => ({ seenAt: "2026-12-01T08:00:00Z", seats: 2 }));
+    expect(stale.verdict?.kind).toBe("BUY_MILES_IF_AVAILABLE");
+  });
+});
