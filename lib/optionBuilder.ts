@@ -398,6 +398,9 @@ export function synthesizeAcquisitionOptions(
   const newOptions: MilesOption[] = [];
 
   for (const opt of sortedForAcquisition) {
+    // TRANSFER options store the SOURCE bank points in milesRequired, not program miles:
+    // pricing an acquisition from them under-counts (or over-counts) the miles to buy.
+    if (opt.type === "TRANSFER") continue;
     const acquisition = calculateAcquisitionCost(opt.program, opt.milesRequired, cardMarket);
     if (!acquisition.cheapest) continue;
 
