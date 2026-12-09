@@ -1,0 +1,336 @@
+diff --git a/__tests__/components/FlightCard.test.tsx b/__tests__/components/FlightCard.test.tsx
+index a14ff26..8de4752 100644
+--- a/__tests__/components/FlightCard.test.tsx
++++ b/__tests__/components/FlightCard.test.tsx
+@@ -187,6 +187,16 @@ describe("FlightCard", () => {
+     expect(screen.queryByText(lang === "fr" ? "1 escale" : "1 stop")).not.toBeInTheDocument();
+   });
+ 
++  it.each([
++    ["en", "Search on Aviasales"],
++    ["fr", "Rechercher sur Aviasales"],
++  ] as const)("labels a real Aviasales search as a search, not a booking (%s)", (lang, cta) => {
++    const bookingLink = "https://www.aviasales.com/search/DSS0801CDG15011?marker=714947";
++    render(<FlightCard flight={{ ...baseFlight, bookingLink }} lang={lang} />);
++    expect(screen.getByRole("link", { name: cta })).toHaveAttribute("href", bookingLink);
++    expect(screen.queryByRole("link", { name: /Réserver|Book now/i })).not.toBeInTheDocument();
++  });
++
+   it("uses a route-search label when an estimated itinerary has no booking link", () => {
+     render(<FlightCard flight={{
+       ...baseFlight,
+diff --git a/__tests__/lib/aviasalesSearchLink.test.ts b/__tests__/lib/aviasalesSearchLink.test.ts
+new file mode 100644
+index 0000000..7bb6143
+--- /dev/null
++++ b/__tests__/lib/aviasalesSearchLink.test.ts
+@@ -0,0 +1,56 @@
++import { buildExactAviasalesSearchUrl, guardFlightBookingLink, type BookingSearch } from "@/lib/aviasalesSearchLink";
++import type { FlightResult } from "@/lib/engine/types";
++
++const search: BookingSearch = {
++  from: "DSS", to: "CDG", date: "2027-01-08", returnDate: "2027-01-15",
++  tripType: "roundtrip", cabin: "economy", passengers: 1,
++};
++const origin = "https://www.aviasales.com";
++const expected = origin + "/search/DSS0801CDG15011?marker=714947";
++function flight(bookingLink: string | undefined): FlightResult {
++  return { from: "DSS", to: "CDG", source: "TP", bookingLink } as FlightResult;
++}
++
++it.each([
++  "https://aviasales.com/search/DSS3101CDG1",
++  origin + "/search/DSS0801CDG1",
++  origin + "/search/CDG0801DSS15011",
++  origin + "/search/DSS0801CDG15012",
++  origin + "/search/DSS0801CDG1501c1",
++  origin + "/search/DSS0801CDG15011?class=first",
++  origin + "/search/DSS0801CDG15011?passengers=2",
++  origin + "/search/DSS0801CDG15011?passengers=1&passengers=2",
++  origin + "/search/DSS0801CDG15011?t=opaque-offer",
++  origin + "/search/DSS0801CDG15011#not-validated",
++  "https://aviasales.com.evil.example/search/DSS0801CDG15011",
++  "https://aviasales.com@evil.example/search/DSS0801CDG15011",
++  "javascript:alert(1)",
++])("rebuilds an unsafe, stale or unverifiable link: %s", (link) => {
++  const result = flight(link);
++  expect(guardFlightBookingLink(result, search).bookingLink).toBe(expected);
++  expect(result.bookingLink).toBe(link);
++});
++
++it.each([
++  [search, "/search/DSS0801CDG15011"],
++  [{ ...search, from: "CDG", to: "DSS", passengers: 3, cabin: "business" }, "/search/CDG0801DSS1501c3"],
++  [{ ...search, tripType: "oneway", cabin: "premium" }, "/search/DSS0801CDGw1"],
++  [{ ...search, from: "CDG", to: "DSS", tripType: "oneway", cabin: "first", passengers: 2 }, "/search/CDG0801DSSf2"],
++] as const)("encodes a complete one-way or return search", (params, path) => {
++  expect(buildExactAviasalesSearchUrl(params)).toBe(origin + path + "?marker=714947");
++});
++
++it("preserves an already matching, trustworthy search URL", () => {
++  const result = flight(expected + "&passengers=1&class=economy");
++  expect(guardFlightBookingLink(result, search)).toBe(result);
++});
++
++it("does not claim an exact link when the user's return date is missing or invalid", () => {
++  expect(guardFlightBookingLink(flight(expected), { ...search, returnDate: undefined }).bookingLink).toBeUndefined();
++  expect(buildExactAviasalesSearchUrl({ ...search, returnDate: "2027-02-31" })).toBeUndefined();
++});
++
++it("does not replace existing no-link behavior such as award searches", () => {
++  const result = flight(undefined);
++  expect(guardFlightBookingLink(result, search)).toBe(result);
++});
+diff --git a/components/FlightCard.tsx b/components/FlightCard.tsx
+index ed2f6fe..f851e65 100644
+--- a/components/FlightCard.tsx
++++ b/components/FlightCard.tsx
+@@ -6,6 +6,7 @@ import type { FlightResult } from "@/lib/engine";
+ import { AIRPORTS as airportsMap } from "@/data/airports";
+ import { trackBookClick } from "@/lib/analytics";
+ import { isSyntheticFlight } from "@/lib/flightResultTrust";
++import { isAviasalesSearchLink } from "@/lib/aviasalesSearchLink";
+ import { getOrAssignVariant, CTA_COPY } from "@/lib/abtest";
+ import { isBusinessMode as checkBusinessMode, buildBusinessChips } from "@/lib/businessMode";
+ import { MilesAlertButton } from "@/components/MilesAlertButton";
+@@ -738,7 +739,9 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice,
+             </svg>
+             {isSynthetic
+               ? (fr ? "Rechercher des vols" : "Search flights")
+-              : (fr ? CTA_COPY[variant].fr : CTA_COPY[variant].en)}
++              : isAviasalesSearchLink(flight.bookingLink)
++                ? (fr ? "Rechercher sur Aviasales" : "Search on Aviasales")
++                : (fr ? CTA_COPY[variant].fr : CTA_COPY[variant].en)}
+           </a>
+         </div>
+       )}
+diff --git a/components/SearchForm.tsx b/components/SearchForm.tsx
+index 7cf076d..60dd9d6 100644
+--- a/components/SearchForm.tsx
++++ b/components/SearchForm.tsx
+@@ -2,6 +2,7 @@
+ 
+ import { useState, useCallback, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
+ import type { FlightResult } from "@/lib/engine";
++import { guardFlightBookingLink, type BookingSearch } from "@/lib/aviasalesSearchLink";
+ import type { SearchDraft } from "@/lib/homeLocaleHandoff";
+ import { AirportPicker } from "./AirportPicker";
+ import { ProgramsPicker } from "./ProgramsPicker";
+@@ -172,10 +173,13 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
+     const CLIENT_TIMEOUT_MS = 14_000;
+     const clientTimer = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
+ 
+-    const requestBody = JSON.stringify({
++    const submittedSearch: BookingSearch = {
+       from, to, date: depDate,
+       returnDate: tripType === "roundtrip" ? retDate : undefined,
+       tripType, cabin: searchCabin, passengers,
++    };
++    const requestBody = JSON.stringify({
++      ...submittedSearch,
+       userPrograms: programs ? programs.split(",").map(p => p.trim()).filter(Boolean) : [],
+       cardMarket: readCardMarket(),
+     });
+@@ -224,14 +228,14 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
+             // Show Duffel results immediately — hide the loading spinner
+             onLoading(false);
+             setBusy(false);
+-            onResults(event.results, false);
++            onResults(event.results.map((flight) => guardFlightBookingLink(flight, submittedSearch)), false);
+             // Signal parent that final results are still incoming
+             onLiveRefreshing?.(true);
+ 
+           } else if (event.type === "final" && event.results) {
+             // Merge in full Duffel+TP results — update silently (no loader)
+             onLiveRefreshing?.(false);
+-            onResults(event.results, false);
++            onResults(event.results.map((flight) => guardFlightBookingLink(flight, submittedSearch)), false);
+ 
+           } else if (event.type === "error") {
+             // Server error after stream started — if we already have partial, keep them
+diff --git a/e2e/booking-link.spec.ts b/e2e/booking-link.spec.ts
+new file mode 100644
+index 0000000..df66395
+--- /dev/null
++++ b/e2e/booking-link.spec.ts
+@@ -0,0 +1,66 @@
++import { test, expect } from "@playwright/test";
++import type { FlightResult } from "../lib/engine/types";
++
++test.use({ serviceWorkers: "block" });
++
++const cases = [
++  { from: "DSS", to: "CDG", roundtrip: true, event: "final", supplied: "https://aviasales.com/search/DSS3101CDG1", expected: "DSS0801CDG15011" },
++  { from: "CDG", to: "DSS", roundtrip: true, event: "partial", supplied: "https://www.aviasales.com/search/DSS0801CDG15011", expected: "CDG0801DSS15011" },
++  { from: "DSS", to: "CDG", roundtrip: false, event: "partial", supplied: "https://www.aviasales.com/search/DSS0801CDG15011", expected: "DSS0801CDG1" },
++  { from: "CDG", to: "DSS", roundtrip: false, event: "final", supplied: "https://www.aviasales.com/search/CDG0801DSS1?marker=714947&class=economy", expected: "CDG0801DSS1" },
++] as const;
++
++for (const row of cases) {
++  test(row.from + "–" + row.to + " " + (row.roundtrip ? "return" : "one way") + " " + row.event, async ({ page, context, baseURL }) => {
++    // Reproduce the original 2026-12 search reliably after January 2027.
++    await page.clock.setFixedTime(new Date("2026-12-09T12:00:00Z"));
++    const localOrigin = new URL(baseURL!).origin;
++    // No real third-party requests. Even the final outbound click is intercepted.
++    await context.route(
++      (url) => url.origin !== localOrigin && url.hostname !== "www.aviasales.com",
++      (route) => route.abort(),
++    );
++    await context.route("https://www.aviasales.com/**", (route) => route.fulfill({
++      contentType: "text/plain",
++      body: "Intercepted outbound search",
++    }));
++    const tripType = row.roundtrip ? "roundtrip" : "oneway";
++    const result: FlightResult = {
++      from: row.from, to: row.to, tripType, cabin: "economy", passengers: 1,
++      airlines: ["Royal Air Maroc"], source: "TP", price: 500, totalPrice: 500, stops: 1,
++      cashCost: 500, milesCost: 700, savings: 200, recommendation: "USE_CASH",
++      bestOption: null, milesOptions: [], explanation: "", displayMessage: "", disclaimer: "",
++      cabinPriceEstimated: false, searchId: "fixture-only", optimization: { type: "CASH" },
++      bookingLink: row.supplied,
++    };
++    await page.route("**/api/search/stream", async (route) => {
++      expect(route.request().postDataJSON()).toMatchObject({
++        from: row.from, to: row.to, date: "2027-01-08",
++        ...(row.roundtrip ? { returnDate: "2027-01-15" } : {}),
++        tripType, cabin: "economy", passengers: 1,
++      });
++      await route.fulfill({
++        contentType: "text/event-stream",
++        body: "data: " + JSON.stringify({ type: row.event, results: [result] }) + "\n\n",
++      });
++    });
++
++    await page.goto("/flights/" + row.from + "-" + row.to);
++    await page.getByRole("button", { name: row.roundtrip ? "Aller-retour" : "Aller simple", exact: true }).click();
++    await page.locator("#keza-dep-date").fill("2027-01-08");
++    if (row.roundtrip) await page.locator("#keza-ret-date").fill("2027-01-15");
++    await page.getByRole("button", { name: /Optimiser mon vol/ }).click();
++
++    await expect(page.getByText("Royal Air Maroc", { exact: true }).first()).toBeVisible();
++    const link = page.locator('a[href*="aviasales.com/search/"]');
++    const expectedHref = "https://www.aviasales.com/search/" + row.expected + "?marker=714947"
++      + (row.supplied.includes("&class=economy") ? "&class=economy" : "");
++    await expect(link).toHaveAttribute("href", expectedHref);
++    await expect(link).toHaveAccessibleName("Rechercher sur Aviasales");
++    const popupPromise = page.waitForEvent("popup");
++    await link.click();
++    const popup = await popupPromise;
++    await expect(popup.getByText("Intercepted outbound search")).toBeVisible();
++    expect(popup.url()).toBe(expectedHref);
++  });
++}
+diff --git a/lib/aviasalesSearchLink.ts b/lib/aviasalesSearchLink.ts
+new file mode 100644
+index 0000000..b4b16b8
+--- /dev/null
++++ b/lib/aviasalesSearchLink.ts
+@@ -0,0 +1,91 @@
++import type { Cabin, FlightResult, TripType } from "@/lib/engine/types";
++
++// https://support.travelpayouts.com/hc/en-us/articles/5711895629714-Aviasales-affiliate-links
++const AVIASALES_ORIGIN = "https://www.aviasales.com";
++export const AVIASALES_MARKER = "714947";
++const CABIN_CODE: Record<Cabin, string> = { economy: "", premium: "w", business: "c", first: "f" };
++
++export interface BookingSearch {
++  from: string;
++  to: string;
++  date: string;
++  returnDate?: string;
++  tripType: TripType;
++  passengers: number;
++  cabin: Cabin;
++}
++
++function datePart(value: string | undefined): string | undefined {
++  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
++  const parsed = new Date(value + "T00:00:00Z");
++  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) return undefined;
++  return value.slice(8, 10) + value.slice(5, 7);
++}
++
++function searchPath(search: BookingSearch): string | undefined {
++  const from = search.from.trim().toUpperCase();
++  const to = search.to.trim().toUpperCase();
++  const departure = datePart(search.date);
++  const returnDate = search.returnDate;
++  const inbound = search.tripType === "roundtrip" ? datePart(returnDate) : "";
++  const cabinCode = CABIN_CODE[search.cabin];
++  if (
++    !/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to) || from === to || !departure ||
++    (search.tripType === "roundtrip" && (!returnDate || !inbound || returnDate <= search.date)) ||
++    (search.tripType !== "roundtrip" && search.tripType !== "oneway") ||
++    typeof cabinCode !== "string" ||
++    !Number.isInteger(search.passengers) || search.passengers < 1 || search.passengers > 9
++  ) return undefined;
++  return "/search/" + from + departure + to + inbound + cabinCode + search.passengers;
++}
++
++export function buildExactAviasalesSearchUrl(search: BookingSearch): string | undefined {
++  const path = searchPath(search);
++  if (!path) return undefined;
++  const url = new URL(path, AVIASALES_ORIGIN);
++  url.searchParams.set("marker", AVIASALES_MARKER);
++  return url.toString();
++}
++
++function absoluteHttpsUrl(value: string | undefined): URL | undefined {
++  if (!value) return undefined;
++  try {
++    const url = new URL(value);
++    if (url.protocol === "https:" && !url.username && !url.password && !url.port) return url;
++  } catch { /* malformed external link */ }
++  return undefined;
++}
++
++function isAviasalesHost(url: URL): boolean {
++  return url.hostname === "aviasales.com" || url.hostname === "www.aviasales.com";
++}
++
++export function isAviasalesSearchLink(value: string | undefined): boolean {
++  const url = absoluteHttpsUrl(value);
++  return !!url && isAviasalesHost(url) && url.pathname.startsWith("/search/");
++}
++
++function matchesPublicSearch(url: URL, path: string, search: BookingSearch): boolean {
++  if (url.pathname !== path || url.hash) return false;
++  // An opaque fare token or unexpected parameter can override the route or restore an old quote.
++  // Keep only actual search links whose optional query fields agree with their encoded path.
++  const seen = new Set<string>();
++  for (const [key, value] of url.searchParams) {
++    if (seen.has(key)) return false;
++    seen.add(key);
++    if (key === "marker" && value === AVIASALES_MARKER) continue;
++    if (key === "passengers" && value === String(search.passengers)) continue;
++    if (key === "class" && value === search.cabin) continue;
++    return false;
++  }
++  return true;
++}
++
++/** Resolve links against what was submitted, not against the card or a provider's cached search. */
++export function guardFlightBookingLink(flight: FlightResult, search: BookingSearch): FlightResult {
++  if (!flight.bookingLink) return flight;
++  const url = absoluteHttpsUrl(flight.bookingLink);
++  const path = searchPath(search);
++  if (url && isAviasalesHost(url) && path && matchesPublicSearch(url, path, search)) return flight;
++  return { ...flight, bookingLink: buildExactAviasalesSearchUrl(search) };
++}
+diff --git a/lib/engine/travelpayouts.ts b/lib/engine/travelpayouts.ts
+index 07816ee..e003f7f 100644
+--- a/lib/engine/travelpayouts.ts
++++ b/lib/engine/travelpayouts.ts
+@@ -4,10 +4,11 @@ import { iataToAirline } from "../iataAirlines";
+ import { metroFor } from "../metroCodes";
+ import { logError, logWarn } from "../logger";
+ import type { CalendarDay } from "./types";
++import { AVIASALES_MARKER } from "../aviasalesSearchLink";
+ 
+ export const TP_BASE = "https://api.travelpayouts.com";
+ export const AVIASALES_BASE_URL = "https://www.aviasales.com";
+-export const TP_MARKER = "714947";
++export const TP_MARKER = AVIASALES_MARKER;
+ 
+ // Minimum realistic price for any international route (USD).
+ // Travelpayouts occasionally surfaces promotional micro-fares ($1–$10) that

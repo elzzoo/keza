@@ -26,5 +26,10 @@
     "autoAssignCustomDomains": false,
     "autoCommentTeamOnPR": true,
     "autoCreateIssueForFailure": false
+  },
+  "git": {
+    "deploymentEnabled": {
+      "ops/claude-link-smoke": false
+    }
   }
 }

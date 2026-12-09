@@ -1,0 +1,83 @@
+name: KEZA Claude handoff
+on:
+  push:
+    branches: [ops/claude-link-smoke]
+    paths: ['.github/keza/handoff.md', '.github/keza/booking.patch', '.github/workflows/keza-claude-handoff.yml']
+permissions:
+  contents: read
+concurrency:
+  group: keza-claude-handoff
+  cancel-in-progress: false
+jobs:
+  review:
+    if: github.repository == 'elzzoo/keza' && github.ref == 'refs/heads/ops/claude-link-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: keza-claude-smoke
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: handoff
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 5eca5e05842104e383f308e9ed7d6edd432fbf6b
+          persist-credentials: false
+          path: source
+      - name: Apply review candidate only inside the runner
+        working-directory: source
+        run: |
+          test "$(git rev-parse HEAD)" = 5eca5e05842104e383f308e9ed7d6edd432fbf6b
+          git apply --check ../handoff/.github/keza/booking.patch
+          git apply ../handoff/.github/keza/booking.patch
+      - name: Install pinned Claude Code
+        working-directory: ${{ runner.temp }}
+        env:
+          NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+        run: npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/keza-claude" @anthropic-ai/claude-code@2.1.119
+      - name: Ask Claude Code to audit the candidate
+        working-directory: source
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.KINGSALOMON }}
+          DISABLE_TELEMETRY: '1'
+          DISABLE_AUTOUPDATER: '1'
+          CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1'
+        run: |
+          test -n "$CLAUDE_CODE_OAUTH_TOKEN"
+          unset GH_TOKEN GITHUB_TOKEN ANTHROPIC_API_KEY
+          umask 077
+          out="$(mktemp -d "$RUNNER_TEMP/keza-audit.XXXXXX")"
+          cat > "$out/settings.json" <<'JSON'
+          {"permissions":{"deny":["Read(//proc/**)","Read(//sys/**)","Read(//dev/**)","Read(~/**)","Read(//run/**)","Read(//tmp/**)","Read(//etc/**)","Read(//home/runner/work/_temp/**)","Read(./.git/**)","Read(./.github/**)","Read(./.env*)","Read(../handoff/**)"]}}
+          JSON
+          rc=0
+          timeout 260s "$RUNNER_TEMP/keza-claude/node_modules/.bin/claude" -p --permission-mode plan \
+            --tools 'Read,Glob,Grep' --allowedTools 'Read,Glob,Grep' --strict-mcp-config \
+            --setting-sources '' --settings "$out/settings.json" --no-session-persistence \
+            --max-turns 18 --output-format json "$(cat ../handoff/.github/keza/handoff.md)" \
+            > "$out/response.json" 2> "$out/stderr" || rc=$?
+          node - "$out" "$rc" <<'JS'
+          const fs = require('node:fs');
+          const [dir, rc] = process.argv.slice(2);
+          let result;
+          try { result = JSON.parse(fs.readFileSync(dir + '/response.json', 'utf8')); } catch {}
+          if (rc !== '0' || !result || result.is_error || result.subtype !== 'success' || typeof result.result !== 'string') {
+            const detail = fs.readFileSync(dir + '/stderr', 'utf8') + fs.readFileSync(dir + '/response.json', 'utf8');
+            const reason = rc==='124' ? 'timeout' : /401|403|unauth|forbidden|not logged in|expired token/i.test(detail) ? 'auth' :
+              /429|quota|rate limit/i.test(detail) ? 'quota' : /max.turns/i.test(detail) ? 'turn limit' : 'incomplete';
+            console.error('Claude audit did not complete: ' + reason);
+            process.exit(1);
+          }
+          if (result.result.includes(process.env.CLAUDE_CODE_OAUTH_TOKEN) ||
+              /sk-ant-(?:oat|api)[A-Za-z0-9_-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY/.test(result.result) ||
+              result.result.length > 16000) process.exit(1);
+          fs.writeFileSync(process.env.RUNNER_TEMP + '/keza-claude-review.md', result.result);
+          console.log('KEZA_CLAUDE_REVIEW_RETURNED');
+          JS
+      - name: Save independent review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: keza-claude-review
+          path: ${{ runner.temp }}/keza-claude-review.md
+          if-no-files-found: error
+          retention-days: 7
