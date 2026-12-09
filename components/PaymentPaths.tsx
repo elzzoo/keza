@@ -30,6 +30,7 @@ const T = {
     hide: "Ne plus proposer",
     seatTitle: "Vous avez vu une place prime ?",
     seatHelp: "Sur le site du programme, pour ces dates exactes. Gardé sur cet appareil, valable 2 jours.",
+    seatReported: "Place prime signalée par vous",
     seatSave: "J'ai vu une place",
     seatClear: "Effacer",
     seatSeen: (n: number) => `Vous avez signalé ${n} place(s) prime.`,
@@ -58,6 +59,7 @@ const T = {
     hide: "Never show",
     seatTitle: "Did you see an award seat?",
     seatHelp: "On the program site, for these exact dates. Stored on this device, valid for 2 days.",
+    seatReported: "Award seat reported by you",
     seatSave: "I saw a seat",
     seatClear: "Clear",
     seatSeen: (n: number) => `You reported ${n} award seat(s).`,
@@ -77,7 +79,7 @@ interface Props {
 export function PaymentPaths({ results, lang, fmt, onExclude }: Props) {
   const t = T[lang];
   const [sightings, setSightings] = useState<Record<string, SeatSighting | null>>({});
-  const [seatsInput, setSeatsInput] = useState(1);
+  const [seatsInput, setSeatsInput] = useState(Math.min(9, Math.max(1, results[0]?.passengers ?? 1)));
   const base = useMemo(() => buildPaymentPaths(results), [results]);
   const key = base.route && base.bestMilesProgram ? sightingKey(base.route.from, base.route.to, base.bestMilesProgram) : null;
   useEffect(() => {
@@ -128,8 +130,8 @@ export function PaymentPaths({ results, lang, fmt, onExclude }: Props) {
                 </p>
               )}
               {p.kind !== "CASH" && (
-                <p className="text-[11px] text-warning mt-0.5">
-                  {t.seat}
+                <p className={`text-[11px] mt-0.5 ${key && sightings[key] && p.label === view.bestMilesProgram ? "text-success" : "text-warning"}`}>
+                  {key && sightings[key] && p.label === view.bestMilesProgram ? t.seatReported : t.seat}
                   {p.taxesUsd ? ` · ${t.taxes} ${fmt(p.taxesUsd)}` : ""}
                 </p>
               )}
