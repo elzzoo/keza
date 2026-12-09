@@ -15,8 +15,16 @@ export interface KeyValueStore {
 
 const PREFIX = "keza_award_seen:";
 
-export function sightingKey(from: string, to: string, program: string): string {
-  return `${PREFIX}${from.toUpperCase()}-${to.toUpperCase()}-${program}`;
+export interface SightingContext {
+  date: string; // departure YYYY-MM-DD the user actually looked at
+  cabin: string;
+  tripType: string;
+  passengers: number;
+}
+
+/** A sighting is only valid for the exact trip it was seen for. */
+export function sightingKey(from: string, to: string, program: string, ctx: SightingContext): string {
+  return `${PREFIX}${from.toUpperCase()}-${to.toUpperCase()}-${program}-${ctx.date}-${ctx.cabin}-${ctx.tripType}-${ctx.passengers}`;
 }
 
 export function readSighting(store: KeyValueStore | null, key: string): SeatSighting | null {

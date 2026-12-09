@@ -73,24 +73,38 @@ interface Props {
   results: FlightResult[];
   lang: Lang;
   fmt: (usd: number) => string;
-  onExclude?: (airlineCode: string) => void;
+  onExclude?: (airline: string) => void;
+  /** Departure date of the search; without it the seat form is hidden and no booking verdict is possible. */
+  searchDate?: string;
 }
 
-export function PaymentPaths({ results, lang, fmt, onExclude }: Props) {
+export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Props) {
   const t = T[lang];
   const [sightings, setSightings] = useState<Record<string, SeatSighting | null>>({});
   const [seatsInput, setSeatsInput] = useState(Math.min(9, Math.max(1, results[0]?.passengers ?? 1)));
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, []);
   const base = useMemo(() => buildPaymentPaths(results), [results]);
-  const key = base.route && base.bestMilesProgram ? sightingKey(base.route.from, base.route.to, base.bestMilesProgram) : null;
+  const first = results[0];
+  const ctx = useMemo(
+    () => (searchDate && first ? { date: searchDate, cabin: first.cabin, tripType: first.tripType, passengers: first.passengers } : null),
+    [searchDate, first],
+  );
+  const keyFor = (program: string) => (ctx && base.route ? sightingKey(base.route.from, base.route.to, program, ctx) : null);
+  const key = base.bestMilesProgram ? keyFor(base.bestMilesProgram) : null;
   useEffect(() => {
     if (key) setSightings((s) => ({ ...s, [key]: readSighting(browserStore(), key) }));
   }, [key]);
   const view = useMemo(
-    () => buildPaymentPaths(results, new Date(), (program) => {
-      const k = base.route ? sightingKey(base.route.from, base.route.to, program) : null;
+    () => buildPaymentPaths(results, now, (program) => {
+      const k = keyFor(program);
       return k ? sightings[k] ?? null : null;
     }),
-    [results, sightings, base.route],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [results, sightings, base.route, now, ctx],
   );
   if (view.paths.length < 1 || !view.verdict) return null;
   const v = view.verdict;
@@ -101,7 +115,7 @@ export function PaymentPaths({ results, lang, fmt, onExclude }: Props) {
     <section aria-label={t.title} className="rounded-xl border border-border bg-surface px-4 py-4 space-y-3">
       <div>
         <p className="text-xs font-semibold text-muted">{t.title}</p>
-        <p className={`mt-1 text-base font-bold ${tone}`}>{t.verdict[v.kind]}</p>
+        <p role="status" className={`mt-1 text-base font-bold ${tone}`}>{t.verdict[v.kind]}</p>
         {v.savingsUsd > 0 && <p className="mt-0.5 text-sm text-fg">{t.saving(fmt(v.savingsUsd))}</p>}
         {v.kind !== "PAY_CASH" && v.kind !== "BOOK_WITH_MILES" && (
           <p className="mt-0.5 text-xs text-muted">{t.noSeat}</p>

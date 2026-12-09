@@ -324,6 +324,7 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
                   liveRefreshing={liveRefreshing}
                   searchMeta={lastSearch ? { from: lastSearch.from, to: lastSearch.to, cabin: lastSearch.cabin } : undefined}
                   formatPrice={formatPrice}
+                  searchDate={lastSearch?.date}
                 />
               </Suspense>
             </ErrorBoundary>

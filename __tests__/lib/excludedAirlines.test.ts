@@ -18,6 +18,13 @@ describe("excludedAirlines", () => {
     expect(readExcluded(s)).toEqual(["TK", "ET"]);
     expect(removeExcluded(s, "tk")).toEqual(["ET"]);
   });
+  it("matches airline names and codes interchangeably", () => {
+    const s = mem();
+    expect(addExcluded(s, "Air France")).toEqual(["Air France"]);
+    expect(filterExcluded([f(["Air France"]), f(["Thai Airways"])], ["Air France"])).toHaveLength(1);
+    expect(filterExcluded([f(["AF"]), f(["TG"])], ["Air France"])).toHaveLength(1);
+    expect(filterExcluded([f(["Air France"]), f(["TG"])], ["AF"])).toHaveLength(1);
+  });
   it("ignores corrupt storage and missing store", () => {
     const s = mem();
     s.setItem("keza_excluded_airlines", "{oops");

@@ -29,6 +29,7 @@ interface Props {
   liveRefreshing?: boolean;
   searchMeta?: { from: string; to: string; cabin: string };
   formatPrice?: (usd: number) => string;
+  searchDate?: string;
 }
 
 const L = {
@@ -277,7 +278,7 @@ function SkeletonCard() {
  *
  * @param Props - Results props including flight results array, loading state, language, and formatPrice callback
  */
-export function Results({ results: allResults, loading, lang, onBack, partial, liveRefreshing, searchMeta, formatPrice }: Props) {
+export function Results({ results: allResults, loading, lang, onBack, partial, liveRefreshing, searchMeta, formatPrice, searchDate }: Props) {
   const t = L[lang];
   const { currency, exchangeRates } = useProfile();
   const [excluded, setExcluded] = useState<string[]>([]);
@@ -464,7 +465,7 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
         </div>
       )}
 
-      {results.length > 0 && !loading && <PaymentPaths results={stopsFiltered} lang={lang} fmt={fmt} onExclude={(c) => setExcluded(addExcluded(browserStore(), c))} />}
+      {results.length > 0 && !loading && <PaymentPaths results={stopsFiltered} lang={lang} fmt={fmt} searchDate={searchDate} onExclude={(c) => setExcluded(addExcluded(browserStore(), c))} />}
 
       {excluded.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">

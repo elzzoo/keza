@@ -257,7 +257,8 @@ export function buildCostOptions(
 
     // ── Acquisition options: "Buy miles and use them" ───────────────────────
     // For the top 5 cheapest programs, check if BUYING miles is still cheaper than cash
-    const sortedForAcquisition = [...milesOptions]
+    const sortedForAcquisition = milesOptions
+      .filter((o) => o.type !== "TRANSFER") // transfers hold bank points, not program miles
       .sort((a, b) => a.totalMilesCost - b.totalMilesCost)
       .slice(0, 5);
 

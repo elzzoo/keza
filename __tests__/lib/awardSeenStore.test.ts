@@ -6,7 +6,14 @@ const mem = (): KeyValueStore => {
 };
 
 describe("awardSeenStore", () => {
-  const key = sightingKey("cdg", "bkk", "Avios");
+  const ctx = { date: "2027-01-08", cabin: "economy", tripType: "roundtrip", passengers: 2 };
+  const key = sightingKey("cdg", "bkk", "Avios", ctx);
+  it("scopes a sighting to the exact trip", () => {
+    expect(sightingKey("CDG", "BKK", "Avios", { ...ctx, date: "2027-02-01" })).not.toBe(key);
+    expect(sightingKey("CDG", "BKK", "Avios", { ...ctx, cabin: "business" })).not.toBe(key);
+    expect(sightingKey("CDG", "BKK", "Avios", { ...ctx, tripType: "oneway" })).not.toBe(key);
+    expect(sightingKey("CDG", "BKK", "Avios", { ...ctx, passengers: 1 })).not.toBe(key);
+  });
   it("round-trips a sighting", () => {
     const s = mem();
     const w = writeSighting(s, key, 2, new Date("2026-12-09T10:00:00Z"));
