@@ -23,7 +23,8 @@ export function listAlliancePrograms(results: FlightResult[], now: Date = new Da
   const sourced = results.filter((r) => r.source !== undefined && r.source !== "SYNTHETIC" && !r.isSupplemental && r.cashCost > 0);
   if (sourced.length === 0) return null;
   const flight = sourced.reduce((a, b) => (b.cashCost < a.cashCost ? b : a));
-  const names = flight.airlines ?? [];
+  // Round trips: the return carriers count too, otherwise an AF out / LH back trip looks single-alliance.
+  const names = [...new Set([...(flight.airlines ?? []), ...(flight.returnAirlines ?? [])])];
     // Several carriers can mix alliances (and only the outbound carriers may be listed): we do not
   // claim a program can book the whole trip unless every carrier is known and in one alliance.
   const alliances = [...new Set(names.map((n) => ALLIANCES[n]).filter((x): x is string => !!x))];

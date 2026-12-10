@@ -21,6 +21,10 @@ describe("listAlliancePrograms", () => {
     expect(listAlliancePrograms([mk({ airlines: ["Mystery Air"], milesOptions: opts })])).toBeNull();
     expect(listAlliancePrograms([mk({ airlines: ["Air France", "Lufthansa"], milesOptions: opts })])).toBeNull();
   });
+  it("counts return carriers: AF out and LH back shows nothing", () => {
+    expect(listAlliancePrograms([mk({ returnAirlines: ["Lufthansa"], milesOptions: [o("X", "DIRECT", 500)] })])).toBeNull();
+    expect(listAlliancePrograms([mk({ returnAirlines: ["KLM"], milesOptions: [o("X", "DIRECT", 500)] })])).not.toBeNull();
+  });
   it("drops expired promos and marks purchases", () => {
     const expired = { ...(o("Flying Blue", "TRANSFER", 100, "Amex") as object), promoValidUntil: "2020-01-01" } as never;
     const v = listAlliancePrograms([mk({ milesOptions: [expired, o("Flying Blue", "TRANSFER", 700, "Achat Flying Blue")] })])!;
