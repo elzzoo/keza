@@ -16,11 +16,14 @@ export interface TransferBonusRecord {
 
 // Bonuses below were listed identically by four specialist trackers on
 // 2026-11-27 (upgradedpoints, awardwallet, travel-on-points, milesforfamily).
+// Qatar (to 2026-12-14), LifeMiles (to 2026-12-16) and Virgin via Chase (to 2026-12-30)
+// were re-read on upgradedpoints on 2026-12-10 (page updated 2026-12-07); the others had
+// already expired.
 // Not confirmed on the issuers' own sites (login required). Expired entries are
 // ignored automatically by getEffectiveRatio().
 const CHECKED = {
   promoSourceUrl: "https://upgradedpoints.com/news/current-credit-card-transfer-bonuses/",
-  promoVerifiedAt: "2026-11-27",
+  promoVerifiedAt: "2026-12-10",
 };
 
 export const TRANSFER_BONUSES: TransferBonusRecord[] = [
