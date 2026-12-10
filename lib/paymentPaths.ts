@@ -85,7 +85,7 @@ export function buildPaymentPaths(
     }
   }
   for (const [bucket, { r, o }] of bestByType) {
-    const fee = bucket === "PURCHASE" ? (o.totalMilesCost * adjust.purchaseFeePct) / 100 : 0;
+    const fee = bucket === "PURCHASE" ? (Math.max(0, o.totalMilesCost - (o.taxes || 0)) * adjust.purchaseFeePct) / 100 : 0;
     paths.push({
       kind: bucket === "PURCHASE" ? "MILES_PURCHASE" : KIND_BY_TYPE[bucket as keyof typeof KIND_BY_TYPE],
       label: o.via ? `${o.program} (${o.via})` : o.program,

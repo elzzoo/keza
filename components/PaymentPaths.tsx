@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { browserStore, clearSighting, readSighting, sightingKey, writeSighting, type SeatSighting } from "@/lib/awardSeenStore";
-import { NO_ADJUST, readAdjust, writeAdjust, type BudgetAdjust } from "@/lib/budgetAdjust";
+import { NO_ADJUST, normaliseAdjust, type BudgetAdjust } from "@/lib/budgetAdjust";
 import { buildPaymentPaths, type PaymentPath } from "@/lib/paymentPaths";
 import type { HonestVerdictKind, Evidence } from "@/lib/honestVerdict";
 import type { FlightResult } from "@/lib/engine/types";
@@ -31,7 +31,7 @@ const T = {
     adjTitle: "Ajuster mon budget (optionnel)",
     adjExtras: "Bagages et frais à ajouter au billet en argent (USD, tous voyageurs)",
     adjFee: "Frais de carte ou de change à l'achat de miles (%)",
-    adjNote: "Ces montants viennent de vous : ils sont ajoutés aux totaux ci-dessus et restent sur cet appareil.",
+    adjNote: "Ces montants viennent de vous : ils sont ajoutés aux totaux ci-dessus pour cette recherche seulement.",
     hide: "Ne plus proposer",
     seatTitle: "Vous avez vu une place prime ?",
     seatHelp: "Sur le site du programme, pour ces dates exactes. Gardé sur cet appareil, valable 2 jours.",
@@ -64,7 +64,7 @@ const T = {
     adjTitle: "Adjust my budget (optional)",
     adjExtras: "Bags and fees to add to the cash ticket (USD, all travellers)",
     adjFee: "Card or FX fee when buying miles (%)",
-    adjNote: "These amounts come from you: they are added to the totals above and stay on this device.",
+    adjNote: "These amounts come from you: they are added to the totals above for this search only.",
     hide: "Never show",
     seatTitle: "Did you see an award seat?",
     seatHelp: "On the program site, for these exact dates. Stored on this device, valid for 2 days.",
@@ -97,7 +97,6 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
     return () => clearInterval(id);
   }, []);
   const [adjust, setAdjust] = useState<BudgetAdjust>(NO_ADJUST);
-  useEffect(() => setAdjust(readAdjust(browserStore())), []);
   const base = useMemo(() => buildPaymentPaths(results), [results]);
   const first = results[0];
   const ctx = useMemo(
@@ -105,10 +104,6 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
     [searchDate, first],
   );
   const keyFor = (program: string) => (ctx && base.route ? sightingKey(base.route.from, base.route.to, program, ctx) : null);
-  const key = base.bestMilesProgram ? keyFor(base.bestMilesProgram) : null;
-  useEffect(() => {
-    if (key) setSightings((s) => ({ ...s, [key]: readSighting(browserStore(), key) }));
-  }, [key]);
   const view = useMemo(
     () => buildPaymentPaths(results, now, (program) => {
       const k = keyFor(program);
@@ -117,6 +112,10 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [results, sightings, base.route, now, ctx, adjust],
   );
+  const key = view.bestMilesProgram ? keyFor(view.bestMilesProgram) : null;
+  useEffect(() => {
+    if (key) setSightings((s) => ({ ...s, [key]: readSighting(browserStore(), key) }));
+  }, [key]);
   if (view.paths.length < 1 || !view.verdict) return null;
   const v = view.verdict;
   const tone =
@@ -227,14 +226,14 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
         <div className="space-y-2 pb-1">
           <label className="block">
             <span className="block mb-1">{t.adjExtras}</span>
-            <input type="number" min={0} max={100000} inputMode="decimal" value={adjust.cashExtrasUsd || ""}
-              onChange={(e) => setAdjust(writeAdjust(browserStore(), { ...adjust, cashExtrasUsd: Number(e.target.value) }))}
+            <input type="number" min={0} max={100000} step="0.01" inputMode="decimal" value={adjust.cashExtrasUsd || ""}
+              onChange={(e) => setAdjust(normaliseAdjust({ ...adjust, cashExtrasUsd: Number(e.target.value) }))}
               className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-fg" />
           </label>
           <label className="block">
             <span className="block mb-1">{t.adjFee}</span>
             <input type="number" min={0} max={20} step="0.1" inputMode="decimal" value={adjust.purchaseFeePct || ""}
-              onChange={(e) => setAdjust(writeAdjust(browserStore(), { ...adjust, purchaseFeePct: Number(e.target.value) }))}
+              onChange={(e) => setAdjust(normaliseAdjust({ ...adjust, purchaseFeePct: Number(e.target.value) }))}
               className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-fg" />
           </label>
           <p>{t.adjNote}</p>

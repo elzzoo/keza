@@ -75,7 +75,8 @@ describe("buildPaymentPaths: user budget adjustments", () => {
     const adj = buildPaymentPaths([r], new Date(), undefined, { cashExtrasUsd: 100, purchaseFeePct: 5 }).paths;
     const get = (ps: typeof plain, k: string) => ps.find((p) => p.kind === k)!.totalUsd;
     expect(get(adj, "CASH")).toBe(get(plain, "CASH") + 100);
-    expect(get(adj, "MILES_PURCHASE")).toBeCloseTo(get(plain, "MILES_PURCHASE") * 1.05);
+    // fee applies to the miles part only: (1000 - 100 taxes) * 5%
+    expect(get(adj, "MILES_PURCHASE")).toBeCloseTo(get(plain, "MILES_PURCHASE") + 45);
     expect(get(adj, "MILES_TRANSFER")).toBe(get(plain, "MILES_TRANSFER"));
   });
 });
