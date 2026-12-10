@@ -52,8 +52,8 @@ describe("homepage trust copy", () => {
     const home = read("app/HomeClient.tsx");
     const destination = read("app/destinations/[iata]/DestinationPageClient.tsx");
 
-    expect(home).toContain('"montant illustratif"');
-    expect(home).toContain('"illustrative amount"');
+    expect(home).toContain("Exemple fictif");
+    expect(home).toContain("Illustrative example");
     expect(home).not.toMatch(/prix live|live fare|Prix cash en temps réel|Live cash prices/);
     expect(destination).toContain('"Entre tes dates pour comparer les prix disponibles :"');
     expect(destination).toContain('"Enter your dates to compare available prices:"');

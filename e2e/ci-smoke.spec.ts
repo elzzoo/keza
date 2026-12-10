@@ -23,7 +23,7 @@ test.describe("CI smoke", () => {
     await page.goto("/");
     await profileLoaded;
 
-    await expect(page.getByRole("heading", { name: /Cash ou miles \? Xalifly décide\./i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Comparez ce que vous paierez vraiment/i })).toBeVisible();
     await expect(page).toHaveTitle(/Cash ou Miles/i);
     expect(await page.locator("html").getAttribute("lang")).toBe("fr");
 
@@ -31,7 +31,7 @@ test.describe("CI smoke", () => {
       localStorage.setItem("keza_profile", JSON.stringify({ lang: "fr", hasOnboarded: true }));
     });
     await page.goto("/en");
-    await expect(page.getByRole("heading", { name: /Cash or miles\? Xalifly decides\./i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Compare what you will really pay/i })).toBeVisible();
     await expect(page).toHaveTitle(/Cash vs Miles/i);
     expect(await page.locator("html").getAttribute("lang")).toBe("en");
   });

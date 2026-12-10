@@ -35,7 +35,6 @@ const PwaInstallBanner       = dynamic(() => import("@/components/PwaInstallBann
 const TrendingRoutesWidget   = dynamic(() => import("@/components/TrendingRoutesWidget").then(m => m.TrendingRoutesWidget), { ssr: false });
 import { NewsletterSignup }  from "@/components/NewsletterSignup";
 import { DataTrustPanel } from "@/components/DataTrustPanel";
-import { Badge, Card } from "@/components/ui";
 
 interface HomeClientProps {
   defaultLang?: "fr" | "en";
@@ -149,76 +148,28 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
   };
 
   return (
-    <div className="min-h-screen bg-bg flex flex-col">
+    <div className="min-h-screen bg-bg flex flex-col
+      max-sm:[&>header>div:first-child]:gap-2 max-sm:[&>header>div:first-child]:px-2
+      max-sm:[&>header>div:first-child>div]:gap-1">
       {/* Onboarding wizard — shown once to new users, lazy-loaded */}
       <OnboardingWizard lang={lang} />
       <Header lang={lang} onLangChange={handleLangChange} />
-      <TrustBar lang={lang} />
 
       <main className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 pb-12">
 
         {/* -- Hero ------------------------------------------------- */}
         {!hasSearched && (
-          <div className="pt-10 pb-8 animate-fade-up grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-center">
-            <div className="text-center lg:text-left space-y-4">
-              <Badge tone="primary" className="mx-auto lg:mx-0 px-4 py-1.5 text-xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                {lang === "fr" ? "Comparateur cash vs miles" : "Cash vs miles comparison"}
-              </Badge>
-
-              <div className="space-y-2">
-                <h1 className="text-4xl sm:text-5xl font-black leading-tight">
-                  <span className="bg-gradient-to-br from-blue-300 via-primary to-blue-500 bg-clip-text text-transparent">
-                    {lang === "fr" ? "Cash ou miles ?" : "Cash or miles?"}
-                  </span>
-                  <br />
-                  <span className="text-fg">
-                    {lang === "fr" ? "Xalifly décide." : "Xalifly decides."}
-                  </span>
-                </h1>
-                <p className="text-base text-muted max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                  {lang === "fr"
-                    ? "Xalifly calcule en secondes si payer en cash ou utiliser tes miles est moins cher — taxes, valeur réelle du mile et 33 programmes inclus."
-                    : "Xalifly instantly calculates whether paying cash or redeeming miles is cheaper — taxes, real mile value, and 33 loyalty programs included."}
-                </p>
-                <p className="text-sm text-muted/70 max-w-md mx-auto lg:mx-0">
-                  {lang === "fr"
-                    ? "Saisis ton vol ci-dessous et obtiens une décision claire, pas un tableau à interpréter."
-                    : "Enter your flight below and get a clear decision, not another table to decode."}
-                </p>
-              </div>
-            </div>
-
-            <Card className="hidden lg:block space-y-4" padding="lg">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-muted">
-                  {lang === "fr" ? "Exemple de décision" : "Decision example"}
-                </span>
-                <Badge tone="neutral">Illustration</Badge>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-border bg-surface-2 p-3">
-                  <div className="text-xs text-muted">{lang === "fr" ? "Cash" : "Cash"}</div>
-                  <div className="mt-1 text-2xl font-black text-fg">$642</div>
-                  <div className="mt-1 text-[11px] text-muted">{lang === "fr" ? "montant illustratif" : "illustrative amount"}</div>
-                </div>
-                <div className="rounded-xl border border-primary/25 bg-primary/10 p-3">
-                  <div className="text-xs text-muted">{lang === "fr" ? "Miles" : "Miles"}</div>
-                  <div className="mt-1 text-2xl font-black text-primary">34k</div>
-                  <div className="mt-1 text-[11px] text-muted">{lang === "fr" ? "+ taxes" : "+ taxes"}</div>
-                </div>
-              </div>
-              <div className="rounded-xl border border-success/20 bg-success/10 p-3">
-                <div className="text-xs font-bold text-success">
-                  {lang === "fr" ? "Décision : utiliser les miles" : "Decision: use miles"}
-                </div>
-                <div className="mt-1 text-sm text-muted">
-                  {lang === "fr"
-                    ? "Xalifly compare la valeur réelle, pas seulement le prix affiché."
-                    : "Xalifly compares real value, not only the displayed price."}
-                </div>
-              </div>
-            </Card>
+          <div className="mx-auto max-w-2xl py-3 sm:pb-6 sm:pt-8">
+            <h1 className="text-[22px] font-black leading-tight tracking-tight text-fg sm:text-4xl">
+              {lang === "fr"
+                ? "Comparez ce que vous paierez vraiment pour votre vol"
+                : "Compare what you will really pay for your flight"}
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-5 text-muted sm:text-base sm:leading-6">
+              {lang === "fr"
+                ? "Argent, points de carte, miles achetés. Chaque chiffre est vérifié, estimé ou inconnu."
+                : "Cash, card points, purchased miles. Each figure is verified, estimated, or unknown."}
+            </p>
           </div>
         )}
 
@@ -238,7 +189,24 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
         )}
 
         {/* -- Search form ------------------------------------------ */}
-        <div className="animate-fade-up max-w-2xl mx-auto">
+        {/* Use the shared form's field labels to lay out dates and passengers on mobile. */}
+        <div className="mx-auto max-w-2xl
+          [&_button]:min-h-11 [&_button]:min-w-11 [&_select]:min-h-11
+          [&_input[aria-label][aria-autocomplete=list]]:min-h-11
+          max-sm:[&_form>div]:space-y-2 max-sm:[&_form>div]:p-3
+          max-sm:[&_button[aria-haspopup=listbox]]:px-2
+          max-sm:[&_div:has(>.grid-cols-7)]:overflow-x-auto
+          max-sm:[&_.grid-cols-7]:grid-cols-[repeat(7,minmax(44px,1fr))]
+          min-[360px]:max-sm:[&_div:has(>div>label[for=keza-ret-date])]:grid-cols-2
+          min-[360px]:max-sm:[&_div:has(>input[type=date])>div]:px-2
+          min-[360px]:max-sm:[&_div:has(>input[type=date])>div>svg]:hidden
+          min-[360px]:max-sm:[&_div:has(>div>#keza-pax-label)]:grid-cols-[3fr_2fr]
+          min-[360px]:max-sm:[&_div:has(>div>#keza-pax-label)]:gap-2
+          min-[360px]:max-sm:[&_[aria-labelledby=keza-cabin-label]>button]:px-1
+          min-[360px]:max-sm:[&_[aria-labelledby=keza-cabin-label]>button]:text-xs
+          min-[360px]:max-sm:[&_div:has(>#keza-pax-label)>div]:min-h-11
+          min-[360px]:max-sm:[&_div:has(>#keza-pax-label)>div]:px-0
+          min-[360px]:max-sm:[&_div:has(>#keza-pax-label)>div>span]:text-xs">
           <SearchForm
             ref={searchFormRef}
             initialDraft={handoff?.draft}
@@ -258,9 +226,52 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
             initialTripType={sharedParams?.tripType}
             initialPax={sharedParams?.pax}
           />
-          {!hasSearched && (
+        </div>
+
+        {!hasSearched && (
+          <div className="mx-auto mt-4 max-w-2xl">
+            <section aria-labelledby="home-example-title" className="rounded-2xl border border-border bg-surface px-3 py-2.5 sm:px-4">
+              <h2 id="home-example-title" className="text-sm font-bold text-fg">
+                {lang === "fr" ? "Dakar vers Paris · 4 voyageurs" : "Dakar to Paris · 4 travelers"}
+              </h2>
+              <p className="mt-0.5 text-xs text-muted">
+                {lang === "fr" ? "Exemple fictif · Totaux pour 4 en FCFA" : "Illustrative example · Totals for 4 in FCFA"}
+              </p>
+              <dl className="mt-2 divide-y divide-border border-t border-border text-xs sm:text-sm">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 py-2">
+                  <dt className="text-fg">
+                    {lang === "fr" ? "Billet en argent" : "Cash fare"}
+                    <span className="ml-1.5 text-emerald-700 dark:text-success">{lang === "fr" ? "Vérifié" : "Verified"}</span>
+                  </dt>
+                  <dd className="whitespace-nowrap font-bold tabular-nums text-fg">
+                    {lang === "fr" ? "920 000 FCFA" : "920,000 FCFA"}
+                  </dd>
+                </div>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 py-2">
+                  <dt className="text-fg">
+                    {lang === "fr" ? "Miles via transfert" : "Miles from transfers"}
+                    <span className="ml-1.5 text-amber-800 dark:text-warning">{lang === "fr" ? "Estimé" : "Estimated"}</span>
+                    <span className="block text-xs text-muted">
+                      {lang === "fr" ? "Valeur des points et taxes" : "Value of points and taxes"}
+                    </span>
+                  </dt>
+                  <dd className="whitespace-nowrap font-bold tabular-nums text-fg">
+                    {lang === "fr" ? "520 000 FCFA" : "520,000 FCFA"}
+                  </dd>
+                </div>
+              </dl>
+              <p className="border-t border-border pt-2 text-xs font-medium text-amber-800 dark:text-warning">
+                {lang === "fr"
+                  ? "Place prime à vérifier avant tout achat de miles"
+                  : "Check award seat availability before buying miles"}
+              </p>
+            </section>
             <DataTrustPanel lang={lang} compact className="mt-3 text-muted" />
-          )}
+          </div>
+        )}
+
+        <div className="mt-4">
+          <TrustBar lang={lang} />
         </div>
 
         {/* -- Deal proof and trending routes ---------------------- */}
