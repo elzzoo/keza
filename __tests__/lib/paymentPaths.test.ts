@@ -80,3 +80,21 @@ describe("buildPaymentPaths: user budget adjustments", () => {
     expect(get(adj, "MILES_TRANSFER")).toBe(get(plain, "MILES_TRANSFER"));
   });
 });
+
+describe("buildPaymentPaths: eligibility and noise", () => {
+  it("drops programs that cannot book the flight's carriers and absurd-priced paths", () => {
+    const r = mk({
+      airlines: ["China Eastern"],
+      cashCost: 700,
+      milesOptions: [
+        opt("ALLIANCE", "Delta SkyMiles", 900),
+        opt("ALLIANCE", "Malaysia Airlines Enrich", 820),
+        opt("DIRECT", "Iberia Avios Plus", 1128),
+        opt("TRANSFER", "Delta SkyMiles", 2442, { via: "Marriott Bonvoy" }),
+      ],
+    });
+    const labels = buildPaymentPaths([r]).paths.map((p) => p.label);
+    expect(labels).toContain("Delta SkyMiles");
+    expect(labels.some((l) => l.includes("Malaysia") || l.includes("Iberia") || l.includes("Marriott"))).toBe(false);
+  });
+});

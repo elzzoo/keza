@@ -32,6 +32,7 @@ const T = {
     allTitle: "Programmes de miles à vérifier pour ce vol",
     allNote: "Estimations issues de notre référentiel, aucune place prime n'est confirmée. Alliance :",
     allUnknown: "Alliance inconnue pour :",
+    flight: "Vol :",
     adjTitle: "Ajuster mon budget (optionnel)",
     adjExtras: "Bagages et frais à ajouter au billet en argent (USD, tous voyageurs)",
     adjFee: "Frais de carte ou de change à l'achat de miles (%)",
@@ -68,6 +69,7 @@ const T = {
     allTitle: "Miles programs to check for this flight",
     allNote: "Estimates from our reference data: flight eligibility and the award seat still have to be confirmed with the program. Alliance:",
     allUnknown: "Alliance unknown for:",
+    flight: "Flight:",
     adjTitle: "Adjust my budget (optional)",
     adjExtras: "Bags and fees to add to the cash ticket (USD, all travellers)",
     adjFee: "Card or FX fee when buying miles (%)",
@@ -165,6 +167,7 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
                 <p className={`text-[11px] mt-0.5 ${key && sightings[key] && p.label === view.bestMilesProgram ? "text-success" : "text-warning"}`}>
                   {key && sightings[key] && p.label === view.bestMilesProgram ? t.seatReported : t.seat}
                   {p.taxesUsd ? ` · ${t.taxes} ${fmt(p.taxesUsd)}` : ""}
+                  {p.detail ? ` · ${t.flight} ${p.detail}` : ""}
                 </p>
               )}
             </div>

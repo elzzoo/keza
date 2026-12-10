@@ -2,6 +2,7 @@
 // Turns search results into ranked "ways to pay" plus an honest verdict.
 import type { FlightResult } from "@/lib/engine/types";
 import { NO_ADJUST, type BudgetAdjust } from "@/lib/budgetAdjust";
+import { programCanBook } from "@/lib/alliancePrograms";
 import { computeHonestVerdict, type Evidence, type HonestVerdict } from "@/lib/honestVerdict";
 
 export type PathKind = "CASH" | "MILES_DIRECT" | "MILES_ALLIANCE" | "MILES_TRANSFER" | "MILES_PURCHASE";
@@ -76,6 +77,10 @@ export function buildPaymentPaths(
   for (const r of sourced) {
     for (const o of r.milesOptions ?? []) {
       if (!(o.totalMilesCost > 0)) continue;
+      // A program that cannot book this flight's carriers is never a payment path.
+      if (!programCanBook(o.program, [...(r.airlines ?? []), ...(r.returnAirlines ?? [])])) continue;
+      // Several times the cash price is noise, not an option (e.g. a 3:1 hotel-points transfer).
+      if (o.totalMilesCost > cheapest.cashCost * 2.5) continue;
       // A cached price built on an expired bonus is no longer trustworthy.
       if (o.promoValidUntil && Date.parse(`${o.promoValidUntil.slice(0, 10)}T23:59:59.999Z`) < now.getTime()) continue;
       // Buying miles outright is a different path from transferring bank points.

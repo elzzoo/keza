@@ -4,6 +4,20 @@
 // estimates from the reference data; nothing here confirms an award seat.
 import type { FlightResult } from "@/lib/engine/types";
 import { ALLIANCES } from "@/lib/alliances";
+import { PROGRAM_TO_AIRLINE } from "@/lib/programEngine";
+
+/**
+ * Can this program book a flight operated by these carriers? Only says no when it is sure:
+ * unknown program or any unknown carrier means "cannot judge" and the option is kept.
+ */
+export function programCanBook(program: string, carriers: string[]): boolean {
+  const own = PROGRAM_TO_AIRLINE[program];
+  if (!own || carriers.length === 0 || carriers.some((c) => !ALLIANCES[c])) return true;
+  if (carriers.includes(own)) return true;
+  const alliance = ALLIANCES[own];
+  if (!alliance || alliance === "Independent") return false;
+  return carriers.some((c) => ALLIANCES[c] === alliance);
+}
 
 export interface AllianceProgramRow {
   program: string;
