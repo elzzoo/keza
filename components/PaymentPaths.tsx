@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { browserStore, clearSighting, readSighting, sightingKey, writeSighting, type SeatSighting } from "@/lib/awardSeenStore";
 import { NO_ADJUST, normaliseAdjust, type BudgetAdjust } from "@/lib/budgetAdjust";
+import { listAlliancePrograms } from "@/lib/alliancePrograms";
 import { buildPaymentPaths, type PaymentPath } from "@/lib/paymentPaths";
 import type { HonestVerdictKind, Evidence } from "@/lib/honestVerdict";
 import type { FlightResult } from "@/lib/engine/types";
@@ -28,6 +29,9 @@ const T = {
     until: "jusqu'au",
     seat: "Place prime : à vérifier",
     toVerify: "Reste à vérifier",
+    allTitle: "Programmes qui peuvent réserver ce vol",
+    allNote: "Estimations issues de notre référentiel, aucune place prime n'est confirmée. Alliance :",
+    allUnknown: "Alliance inconnue pour :",
     adjTitle: "Ajuster mon budget (optionnel)",
     adjExtras: "Bagages et frais à ajouter au billet en argent (USD, tous voyageurs)",
     adjFee: "Frais de carte ou de change à l'achat de miles (%)",
@@ -61,6 +65,9 @@ const T = {
     until: "until",
     seat: "Award seat: to verify",
     toVerify: "Still to verify",
+    allTitle: "Programs that can book this flight",
+    allNote: "Estimates from our reference data, no award seat is confirmed. Alliance:",
+    allUnknown: "Alliance unknown for:",
     adjTitle: "Adjust my budget (optional)",
     adjExtras: "Bags and fees to add to the cash ticket (USD, all travellers)",
     adjFee: "Card or FX fee when buying miles (%)",
@@ -112,6 +119,7 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [results, sightings, base.route, now, ctx, adjust],
   );
+  const alliance = useMemo(() => listAlliancePrograms(results), [results]);
   const key = view.bestMilesProgram ? keyFor(view.bestMilesProgram) : null;
   useEffect(() => {
     if (key) setSightings((s) => ({ ...s, [key]: readSighting(browserStore(), key) }));
@@ -220,6 +228,23 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
             })}
           </ul>
         </div>
+      )}
+      {alliance && (
+        <details className="text-xs text-muted">
+          <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">{t.allTitle}</summary>
+          <p className="pb-1">
+            {t.allNote} {alliance.alliances.length ? alliance.alliances.join(", ") : "—"}
+            {alliance.unknownCarriers.length > 0 && ` · ${t.allUnknown} ${alliance.unknownCarriers.join(", ")}`}
+          </p>
+          <ul className="space-y-1 pb-1">
+            {alliance.rows.map((r) => (
+              <li key={r.program} className="flex justify-between gap-3 text-fg">
+                <span>{r.program}{r.via ? ` (${r.via})` : ""} <span className="text-muted">· {t.kind[r.how === "DIRECT" ? "MILES_DIRECT" : r.how === "ALLIANCE" ? "MILES_ALLIANCE" : "MILES_TRANSFER"]}</span></span>
+                <span className="font-semibold">{fmt(r.totalUsd)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       <details className="text-xs text-muted">
         <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">{t.adjTitle}</summary>
