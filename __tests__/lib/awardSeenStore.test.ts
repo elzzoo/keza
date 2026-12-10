@@ -37,3 +37,12 @@ describe("awardSeenStore", () => {
     expect(writeSighting(null, key, 1)).toBeNull();
   });
 });
+
+describe("tripDateKey", () => {
+  it("includes the return date only for round trips", async () => {
+    const { tripDateKey } = await import("@/lib/awardSeenStore");
+    expect(tripDateKey("2027-01-08", "roundtrip", "2027-01-15")).toBe("2027-01-08/2027-01-15");
+    expect(tripDateKey("2027-01-08", "oneway", "2027-01-15")).toBe("2027-01-08");
+    expect(tripDateKey("2027-01-08", "roundtrip")).toBe("2027-01-08");
+  });
+});

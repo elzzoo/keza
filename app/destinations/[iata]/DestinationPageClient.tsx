@@ -1,5 +1,6 @@
 "use client";
 
+import { tripDateKey } from "@/lib/awardSeenStore";
 import { useEffect, useState, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -393,7 +394,7 @@ export function DestinationPageClient({ dest, cpm, recommendation, history, init
             initialHasSearched={handoff?.hasSearched}
             onResults={(r) => { setResults(r); setHasSearched(true); }}
             onLoading={setLoading}
-            onSearchStart={(p) => setSearchDate(p.date)}
+            onSearchStart={(p) => setSearchDate(tripDateKey(p.date, p.tripType, p.returnDate))}
             lang={lang}
             initialFrom="DSS"
             initialTo={dest.iata}

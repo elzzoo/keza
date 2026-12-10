@@ -15,6 +15,11 @@ export interface KeyValueStore {
 
 const PREFIX = "keza_award_seen:";
 
+/** Departure date, plus the return date for round trips: a sighting covers both legs. */
+export function tripDateKey(date: string, tripType?: string, returnDate?: string): string {
+  return tripType === "roundtrip" && returnDate ? `${date}/${returnDate}` : date;
+}
+
 export interface SightingContext {
   date: string; // departure YYYY-MM-DD the user actually looked at
   cabin: string;

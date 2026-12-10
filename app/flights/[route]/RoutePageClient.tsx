@@ -1,5 +1,6 @@
 "use client";
 
+import { tripDateKey } from "@/lib/awardSeenStore";
 import { useState, useCallback, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -239,8 +240,8 @@ export function RoutePageClient({
   const fr = lang === "fr";
   const proHref = fr ? "/pro" : "/en/pro";
 
-  const handleSearchStart = useCallback((params?: { date: string }) => {
-    setSearchDate(params?.date);
+  const handleSearchStart = useCallback((params?: { date: string; returnDate?: string; tripType?: string }) => {
+    setSearchDate(params ? tripDateKey(params.date, params.tripType, params.returnDate) : undefined);
     setResults([]);
     setHasSearched(false);
     setLoading(true);

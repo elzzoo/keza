@@ -1,5 +1,6 @@
 "use client";
 
+import { tripDateKey } from "@/lib/awardSeenStore";
 import { useState, useCallback, useRef, useEffect, Suspense } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -55,7 +56,7 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
   const [searchCount,     setSearchCount]    = useState(0);
   const [prefillFrom, setPrefillFrom] = useState<string | undefined>();
   const [prefillTo,   setPrefillTo]   = useState<string | undefined>();
-  const [lastSearch, setLastSearch]   = useState<{from:string;to:string;date:string;cabin:string;tripType:"oneway"|"roundtrip"} | null>(handoff?.lastSearch ?? null);
+  const [lastSearch, setLastSearch]   = useState<{from:string;to:string;date:string;returnDate?:string;cabin:string;tripType:"oneway"|"roundtrip"} | null>(handoff?.lastSearch ?? null);
   const [sharedParams, setSharedParams] = useState<{date?:string;cabin?:"economy"|"premium"|"business"|"first";tripType?:"oneway"|"roundtrip";pax?:number} | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const searchFormRef = useRef<SearchFormHandle>(null);
@@ -335,7 +336,7 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
                   liveRefreshing={liveRefreshing}
                   searchMeta={lastSearch ? { from: lastSearch.from, to: lastSearch.to, cabin: lastSearch.cabin } : undefined}
                   formatPrice={formatPrice}
-                  searchDate={lastSearch?.date}
+                  searchDate={lastSearch ? tripDateKey(lastSearch.date, lastSearch.tripType, lastSearch.returnDate) : undefined}
                 />
               </Suspense>
             </ErrorBoundary>

@@ -16,7 +16,7 @@ export interface HomeLocaleSnapshot {
   results: FlightResult[];
   partial: boolean;
   hasSearched: boolean;
-  lastSearch: { from: string; to: string; date: string; cabin: string; tripType: "oneway" | "roundtrip" } | null;
+  lastSearch: { from: string; to: string; date: string; returnDate?: string; cabin: string; tripType: "oneway" | "roundtrip" } | null;
 }
 
 let pending: { target: "fr" | "en"; at: number; snapshot: HomeLocaleSnapshot } | null = null;

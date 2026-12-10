@@ -16,7 +16,7 @@ import { CardMarketSelect, readCardMarket } from "./CardMarketSelect";
 interface Props {
   onResults: (r: FlightResult[], partial?: boolean) => void;
   onLoading: (l: boolean) => void;
-  onSearchStart?: (params: {from:string;to:string;date:string;cabin:string;tripType:"oneway"|"roundtrip"}) => void;
+  onSearchStart?: (params: {from:string;to:string;date:string;returnDate?:string;cabin:string;tripType:"oneway"|"roundtrip"}) => void;
   lang: "fr" | "en";
   initialFrom?: string;
   initialTo?: string;
@@ -165,7 +165,7 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
 
     setError(null); setBusy(true); onLoading(true); onLiveRefreshing?.(false);
     setShowCalendar(null);
-    onSearchStart?.({ from, to, date: depDate, cabin: searchCabin, tripType });
+    onSearchStart?.({ from, to, date: depDate, returnDate: tripType === "roundtrip" ? retDate : undefined, cabin: searchCabin, tripType });
     trackSearch({ from, to, cabin: searchCabin, tripType, pax: passengers });
 
     // Hard abort after 14s — ensures UI never hangs even if stream stalls
