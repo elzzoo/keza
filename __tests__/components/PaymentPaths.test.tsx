@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import React from "react";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { PaymentPaths } from "@/components/PaymentPaths";
 import type { FlightResult } from "@/lib/engine/types";
@@ -133,5 +133,19 @@ describe("PaymentPaths", () => {
     const [, checklist] = screen.getAllByRole("list");
     expect(within(checklist).getByText(/estimated|estimate/i)).toBeInTheDocument();
     expect(within(checklist).getByText(/award seat/i)).toBeInTheDocument();
+  });
+
+  it("takes bag extras in the display currency (XOF) and adds them to the cash path in USD", () => {
+    render(
+      <PaymentPaths
+        results={[makeFlight()]}
+        lang="fr"
+        fmt={(usd) => `USD ${usd}`}
+        unit={{ code: "XOF", toUsd: (v) => v / 600 }}
+      />,
+    );
+    const input = screen.getByLabelText(/Bagages et frais.*XOF/);
+    fireEvent.change(input, { target: { value: "60000" } });
+    expect(screen.getByText("USD 900")).toBeInTheDocument(); // 800 + 60000/600
   });
 });

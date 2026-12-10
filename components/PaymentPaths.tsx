@@ -35,7 +35,7 @@ const T = {
     flight: "Vol :",
     sameCash: "Même vol en argent :",
     adjTitle: "Ajuster mon budget (optionnel)",
-    adjExtras: "Bagages et frais à ajouter au billet en argent (USD, tous voyageurs)",
+    adjExtras: "Bagages et frais à ajouter au billet en argent (tous voyageurs)",
     adjFee: "Frais de carte ou de change à l'achat de miles (%)",
     adjNote: "Ces montants viennent de vous : ils sont ajoutés aux totaux ci-dessus pour cette recherche seulement.",
     hide: "Ne plus proposer",
@@ -73,7 +73,7 @@ const T = {
     flight: "Flight:",
     sameCash: "Same flight in cash:",
     adjTitle: "Adjust my budget (optional)",
-    adjExtras: "Bags and fees to add to the cash ticket (USD, all travellers)",
+    adjExtras: "Bags and fees to add to the cash ticket (all travellers)",
     adjFee: "Card or FX fee when buying miles (%)",
     adjNote: "These amounts come from you: they are added to the totals above for this search only.",
     hide: "Never show",
@@ -96,9 +96,11 @@ interface Props {
   onExclude?: (airline: string) => void;
   /** Departure date of the search; without it the seat form is hidden and no booking verdict is possible. */
   searchDate?: string;
+  /** Display currency for the budget inputs (defaults to USD). */
+  unit?: { code: string; toUsd: (local: number) => number };
 }
 
-export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Props) {
+export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }: Props) {
   const t = T[lang];
   const [sightings, setSightings] = useState<Record<string, SeatSighting | null>>({});
   const [seatsInput, setSeatsInput] = useState(Math.min(9, Math.max(1, results[0]?.passengers ?? 1)));
@@ -108,6 +110,8 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
     return () => clearInterval(id);
   }, []);
   const [adjust, setAdjust] = useState<BudgetAdjust>(NO_ADJUST);
+  const [extrasText, setExtrasText] = useState("");
+  const code = unit?.code ?? "USD";
   const base = useMemo(() => buildPaymentPaths(results), [results]);
   const first = results[0];
   const ctx = useMemo(
@@ -256,9 +260,13 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
         <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">▸ {t.adjTitle}</summary>
         <div className="space-y-2 pb-1">
           <label className="block">
-            <span className="block mb-1">{t.adjExtras}</span>
-            <input type="number" min={0} max={100000} step="0.01" inputMode="decimal" value={adjust.cashExtrasUsd || ""}
-              onChange={(e) => setAdjust(normaliseAdjust({ ...adjust, cashExtrasUsd: Number(e.target.value) }))}
+            <span className="block mb-1">{t.adjExtras} ({code})</span>
+            <input type="number" min={0} step="any" inputMode="decimal" value={extrasText}
+              onChange={(e) => {
+                setExtrasText(e.target.value);
+                const local = Number(e.target.value);
+                setAdjust(normaliseAdjust({ ...adjust, cashExtrasUsd: unit ? unit.toUsd(local) : local }));
+              }}
               className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-fg" />
           </label>
           <label className="block">
