@@ -80,7 +80,7 @@ export function buildPaymentPaths(
       // A program that cannot book this flight's carriers is never a payment path.
       if (!programCanBook(o.program, [...(r.airlines ?? []), ...(r.returnAirlines ?? [])])) continue;
       // Several times the cash price is noise, not an option (e.g. a 3:1 hotel-points transfer).
-      if (o.totalMilesCost > cheapest.cashCost * 2.5) continue;
+      if (o.totalMilesCost > (cheapest.cashCost + adjust.cashExtrasUsd) * 2.5) continue;
       // A cached price built on an expired bonus is no longer trustworthy.
       if (o.promoValidUntil && Date.parse(`${o.promoValidUntil.slice(0, 10)}T23:59:59.999Z`) < now.getTime()) continue;
       // Buying miles outright is a different path from transferring bank points.
@@ -94,7 +94,7 @@ export function buildPaymentPaths(
     paths.push({
       kind: bucket === "PURCHASE" ? "MILES_PURCHASE" : KIND_BY_TYPE[bucket as keyof typeof KIND_BY_TYPE],
       label: o.via ? `${o.program} (${o.via})` : o.program,
-      detail: r.airlines.join(" + "),
+      detail: [...new Set([...(r.airlines ?? []), ...(r.returnAirlines ?? [])])].join(" + "),
       totalUsd: o.totalMilesCost + fee,
       adjustedByUsd: fee || undefined,
       evidence: "ESTIMATED",

@@ -98,3 +98,13 @@ describe("buildPaymentPaths: eligibility and noise", () => {
     expect(labels.some((l) => l.includes("Malaysia") || l.includes("Iberia") || l.includes("Marriott"))).toBe(false);
   });
 });
+
+describe("programCanBook edge cases", () => {
+  it("keeps independent-carrier partners, rejects a mixed-alliance round trip, knows the Swiss alias", async () => {
+    const { programCanBook } = await import("@/lib/alliancePrograms");
+    expect(programCanBook("Emirates Skywards", ["flydubai"])).toBe(true);
+    expect(programCanBook("Flying Blue", ["Air France", "Lufthansa"])).toBe(false);
+    expect(programCanBook("Flying Blue", ["Air France", "KLM"])).toBe(true);
+    expect(programCanBook("Swiss Miles", ["Swiss"])).toBe(true);
+  });
+});

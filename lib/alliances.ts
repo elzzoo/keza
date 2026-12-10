@@ -29,6 +29,7 @@ export const ALLIANCES: Record<string, string> = {
   "Ethiopian Airlines": "Star Alliance",
   "South African Airways": "Star Alliance",
   "Swiss": "Star Alliance",
+  "Swiss International Air Lines": "Star Alliance", // alias used by PROGRAM_TO_AIRLINE
   "EgyptAir": "Star Alliance",
   "TAP Air Portugal": "Star Alliance",
   // Star Alliance affiliates / partners
