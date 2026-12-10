@@ -108,3 +108,12 @@ describe("programCanBook edge cases", () => {
     expect(programCanBook("Swiss Miles", ["Swiss"])).toBe(true);
   });
 });
+
+describe("buildPaymentPaths: same-flight cash", () => {
+  it("attaches the cash fare of the flight each miles path is priced on", () => {
+    const a = mk({ searchId: "a", airlines: ["Air France"], cashCost: 900, milesOptions: [opt("DIRECT", "Flying Blue", 600)] });
+    const b = mk({ searchId: "b", airlines: ["China Eastern"], cashCost: 700 });
+    const miles = buildPaymentPaths([a, b]).paths.find((p) => p.kind === "MILES_DIRECT")!;
+    expect(miles.sameFlightCashUsd).toBe(900);
+  });
+});

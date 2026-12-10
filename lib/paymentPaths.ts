@@ -20,6 +20,8 @@ export interface PaymentPath {
   airlineCodes: string[];
   /** Amount the user added (USD); 0 when the figure is the engine's own. */
   adjustedByUsd?: number;
+  /** Cash fare of the very flight this miles path is priced on (comparison on the same flight). */
+  sameFlightCashUsd?: number;
 }
 
 export interface PaymentPathsView {
@@ -99,6 +101,7 @@ export function buildPaymentPaths(
       adjustedByUsd: fee || undefined,
       evidence: "ESTIMATED",
       taxesUsd: o.taxes,
+      sameFlightCashUsd: r.cashCost > 0 ? r.cashCost : undefined,
       promoBonusPct: o.promoBonusPct,
       promoValidUntil: o.promoValidUntil,
       stops: r.stops,
