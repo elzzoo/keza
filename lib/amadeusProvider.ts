@@ -22,6 +22,10 @@ const MAX_RETRIES = 1;
 const RETRY_BACKOFF_MS = [200, 500] as const;
 const TOKEN_CACHE_KEY = "amadeus:oauth:token";
 const AMADEUS_ERROR_TRACKING_KEY = "amadeus:errors:1m";
+// Amadeus closed its Self-Service portal on 2026-07-17: rejected credentials will not recover on
+// their own, so stop re-authenticating on every search for a while.
+const AMADEUS_AUTH_DISABLED_KEY = "amadeus:auth-disabled";
+const AMADEUS_AUTH_DISABLED_TTL_S = 3600;
 
 const CABIN_MAP: Record<Cabin, string> = {
   economy:  "ECONOMY",
@@ -94,8 +98,15 @@ async function getAccessToken(): Promise<string | null> {
   }
 
   try {
+    if (await redis.get(AMADEUS_AUTH_DISABLED_KEY)) return null;
+  } catch {
+    /* breaker unreadable: fall through and try */
+  }
+
+  try {
     const res = await fetch(`${AMADEUS_BASE}/v1/security/oauth2/token`, {
       method: "POST",
+      signal: AbortSignal.timeout(AMADEUS_TIMEOUT),
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         grant_type: "client_credentials",
@@ -105,6 +116,9 @@ async function getAccessToken(): Promise<string | null> {
     });
     if (!res.ok) {
       logError(`[amadeus] token request failed: ${res.status}`);
+      if (res.status >= 400 && res.status < 500) {
+        await redis.setex(AMADEUS_AUTH_DISABLED_KEY, AMADEUS_AUTH_DISABLED_TTL_S, "1").catch(() => {});
+      }
       return null;
     }
     const json = await res.json() as { access_token?: string; expires_in?: number };
