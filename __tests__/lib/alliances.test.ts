@@ -43,8 +43,9 @@ describe("alliances", () => {
       expect(ALLIANCES["Cathay Pacific"]).toBe("Oneworld");
     });
 
-    test("Independent carriers: Virgin Atlantic, Etihad, RwandAir, Air Senegal", () => {
-      expect(ALLIANCES["Virgin Atlantic"]).toBe("Independent");
+    test("Independent carriers: Etihad, RwandAir, Air Senegal; Virgin Atlantic joined SkyTeam in 2023", () => {
+      expect(ALLIANCES["Virgin Atlantic"]).toBe("SkyTeam");
+      expect(ALLIANCES["Xiamen Air"]).toBe("SkyTeam");
       expect(ALLIANCES["Etihad"]).toBe("Independent");
       expect(ALLIANCES["RwandAir"]).toBe("Independent");
       expect(ALLIANCES["Air Senegal"]).toBe("Independent");

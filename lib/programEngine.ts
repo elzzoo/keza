@@ -305,7 +305,9 @@ export function getCorridorGuarantees(originZone: string, destZone: string, airl
   }
 
   // Intra-Europe — Iberia Avios Plus (best short-haul value in Europe)
-  if (isEuropeIntra && canBook("Iberia Avios Plus")) {
+  // Avios can only book Oneworld metal: skip when we know the carriers and none is Oneworld.
+  const oneworldPresent = airlines.length === 0 || airlines.some((a) => ALLIANCES[a] === "Oneworld");
+  if (isEuropeIntra && oneworldPresent && canBook("Iberia Avios Plus")) {
     g.push({ program: "Iberia Avios Plus", type: "DIRECT", inferredAirline: "Iberia" });
   }
 

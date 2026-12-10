@@ -19,6 +19,7 @@ export const ALLIANCES: Record<string, string> = {
   "Tarom": "SkyTeam",              // Romanian SkyTeam member
   "Vietnam Airlines": "SkyTeam",   // Full SkyTeam member
   "XiamenAir": "SkyTeam",         // China Southern affiliate
+  "Xiamen Air": "SkyTeam",        // spelling returned by iataToAirline (IATA: MF)
   // Star Alliance
   "Lufthansa": "Star Alliance",
   "United": "Star Alliance",
@@ -76,7 +77,7 @@ export const ALLIANCES: Record<string, string> = {
   "LATAM":           "Oneworld",           // generic IATA code catch-all
   "Royal Jordanian": "Oneworld",           // IATA: RJ
   // Independent
-  "Virgin Atlantic": "Independent",        // IATA: VS
+  "Virgin Atlantic": "SkyTeam",            // IATA: VS — joined SkyTeam 2023
   "Emirates": "Independent",
   "Etihad": "Independent",
   "Etihad Airways": "Independent",       // legacy alias — canonical name is "Etihad" (globalPrograms)
