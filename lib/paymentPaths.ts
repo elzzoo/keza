@@ -1,6 +1,7 @@
 // lib/paymentPaths.ts
 // Turns search results into ranked "ways to pay" plus an honest verdict.
 import type { FlightResult } from "@/lib/engine/types";
+import { NO_ADJUST, type BudgetAdjust } from "@/lib/budgetAdjust";
 import { computeHonestVerdict, type Evidence, type HonestVerdict } from "@/lib/honestVerdict";
 
 export type PathKind = "CASH" | "MILES_DIRECT" | "MILES_ALLIANCE" | "MILES_TRANSFER" | "MILES_PURCHASE";
@@ -16,6 +17,8 @@ export interface PaymentPath {
   promoValidUntil?: string;
   stops?: number;
   airlineCodes: string[];
+  /** Amount the user added (USD); 0 when the figure is the engine's own. */
+  adjustedByUsd?: number;
 }
 
 export interface PaymentPathsView {
@@ -49,6 +52,7 @@ export function buildPaymentPaths(
   results: FlightResult[],
   now: Date = new Date(),
   seatLookup?: (program: string) => SeatEvidence | null,
+  adjust: BudgetAdjust = NO_ADJUST,
 ): PaymentPathsView {
   const sourced = results.filter((r) => !isIndicative(r) && r.cashCost > 0);
   if (sourced.length === 0) return { paths: [], verdict: null };
@@ -59,7 +63,8 @@ export function buildPaymentPaths(
       kind: "CASH",
       label: cheapest.airlines.join(" + ") || "—",
       detail: (cheapest.stops ?? 0) === 0 ? "direct" : `${cheapest.stops} stop(s)`,
-      totalUsd: cheapest.cashCost,
+      totalUsd: cheapest.cashCost + adjust.cashExtrasUsd,
+      adjustedByUsd: adjust.cashExtrasUsd || undefined,
       evidence: cashEvidence(cheapest),
       stops: cheapest.stops,
       airlineCodes: cheapest.airlines ?? [],
@@ -80,11 +85,13 @@ export function buildPaymentPaths(
     }
   }
   for (const [bucket, { r, o }] of bestByType) {
+    const fee = bucket === "PURCHASE" ? (o.totalMilesCost * adjust.purchaseFeePct) / 100 : 0;
     paths.push({
       kind: bucket === "PURCHASE" ? "MILES_PURCHASE" : KIND_BY_TYPE[bucket as keyof typeof KIND_BY_TYPE],
       label: o.via ? `${o.program} (${o.via})` : o.program,
       detail: r.airlines.join(" + "),
-      totalUsd: o.totalMilesCost,
+      totalUsd: o.totalMilesCost + fee,
+      adjustedByUsd: fee || undefined,
       evidence: "ESTIMATED",
       taxesUsd: o.taxes,
       promoBonusPct: o.promoBonusPct,
@@ -98,7 +105,7 @@ export function buildPaymentPaths(
   const bestMiles = paths.find((p) => p.kind !== "CASH");
   const seat = bestMiles && seatLookup ? seatLookup(bestMiles.label) : null;
   const verdict = computeHonestVerdict({
-    cashTotal: cheapest.cashCost,
+    cashTotal: cheapest.cashCost + adjust.cashExtrasUsd,
     milesTotalCost: bestMiles?.totalUsd,
     milesProgram: bestMiles?.label,
     cashEvidence: cashEvidence(cheapest),

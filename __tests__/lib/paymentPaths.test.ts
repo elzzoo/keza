@@ -67,3 +67,15 @@ describe("buildPaymentPaths: purchase vs transfer", () => {
     expect(kinds).toEqual(["MILES_TRANSFER", "MILES_PURCHASE", "CASH"]);
   });
 });
+
+describe("buildPaymentPaths: user budget adjustments", () => {
+  it("adds bag extras to the cash path and the card fee only to purchased miles", () => {
+    const r = mk({ milesOptions: [opt("TRANSFER", "Avios", 1300, { via: "Amex MR" }), opt("TRANSFER", "Avios", 1000, { via: "Achat Avios" })] });
+    const plain = buildPaymentPaths([r]).paths;
+    const adj = buildPaymentPaths([r], new Date(), undefined, { cashExtrasUsd: 100, purchaseFeePct: 5 }).paths;
+    const get = (ps: typeof plain, k: string) => ps.find((p) => p.kind === k)!.totalUsd;
+    expect(get(adj, "CASH")).toBe(get(plain, "CASH") + 100);
+    expect(get(adj, "MILES_PURCHASE")).toBeCloseTo(get(plain, "MILES_PURCHASE") * 1.05);
+    expect(get(adj, "MILES_TRANSFER")).toBe(get(plain, "MILES_TRANSFER"));
+  });
+});

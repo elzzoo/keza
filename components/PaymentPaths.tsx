@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { browserStore, clearSighting, readSighting, sightingKey, writeSighting, type SeatSighting } from "@/lib/awardSeenStore";
+import { NO_ADJUST, readAdjust, writeAdjust, type BudgetAdjust } from "@/lib/budgetAdjust";
 import { buildPaymentPaths, type PaymentPath } from "@/lib/paymentPaths";
 import type { HonestVerdictKind, Evidence } from "@/lib/honestVerdict";
 import type { FlightResult } from "@/lib/engine/types";
@@ -27,6 +28,10 @@ const T = {
     until: "jusqu'au",
     seat: "Place prime : à vérifier",
     toVerify: "Reste à vérifier",
+    adjTitle: "Ajuster mon budget (optionnel)",
+    adjExtras: "Bagages et frais à ajouter au billet en argent (USD, tous voyageurs)",
+    adjFee: "Frais de carte ou de change à l'achat de miles (%)",
+    adjNote: "Ces montants viennent de vous : ils sont ajoutés aux totaux ci-dessus et restent sur cet appareil.",
     hide: "Ne plus proposer",
     seatTitle: "Vous avez vu une place prime ?",
     seatHelp: "Sur le site du programme, pour ces dates exactes. Gardé sur cet appareil, valable 2 jours.",
@@ -56,6 +61,10 @@ const T = {
     until: "until",
     seat: "Award seat: to verify",
     toVerify: "Still to verify",
+    adjTitle: "Adjust my budget (optional)",
+    adjExtras: "Bags and fees to add to the cash ticket (USD, all travellers)",
+    adjFee: "Card or FX fee when buying miles (%)",
+    adjNote: "These amounts come from you: they are added to the totals above and stay on this device.",
     hide: "Never show",
     seatTitle: "Did you see an award seat?",
     seatHelp: "On the program site, for these exact dates. Stored on this device, valid for 2 days.",
@@ -87,6 +96,8 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
     const id = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(id);
   }, []);
+  const [adjust, setAdjust] = useState<BudgetAdjust>(NO_ADJUST);
+  useEffect(() => setAdjust(readAdjust(browserStore())), []);
   const base = useMemo(() => buildPaymentPaths(results), [results]);
   const first = results[0];
   const ctx = useMemo(
@@ -102,9 +113,9 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
     () => buildPaymentPaths(results, now, (program) => {
       const k = keyFor(program);
       return k ? sightings[k] ?? null : null;
-    }),
+    }, adjust),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [results, sightings, base.route, now, ctx],
+    [results, sightings, base.route, now, ctx, adjust],
   );
   if (view.paths.length < 1 || !view.verdict) return null;
   const v = view.verdict;
@@ -211,6 +222,24 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
           </ul>
         </div>
       )}
+      <details className="text-xs text-muted">
+        <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">{t.adjTitle}</summary>
+        <div className="space-y-2 pb-1">
+          <label className="block">
+            <span className="block mb-1">{t.adjExtras}</span>
+            <input type="number" min={0} max={100000} inputMode="decimal" value={adjust.cashExtrasUsd || ""}
+              onChange={(e) => setAdjust(writeAdjust(browserStore(), { ...adjust, cashExtrasUsd: Number(e.target.value) }))}
+              className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-fg" />
+          </label>
+          <label className="block">
+            <span className="block mb-1">{t.adjFee}</span>
+            <input type="number" min={0} max={20} step="0.1" inputMode="decimal" value={adjust.purchaseFeePct || ""}
+              onChange={(e) => setAdjust(writeAdjust(browserStore(), { ...adjust, purchaseFeePct: Number(e.target.value) }))}
+              className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-fg" />
+          </label>
+          <p>{t.adjNote}</p>
+        </div>
+      </details>
     </section>
   );
 }
