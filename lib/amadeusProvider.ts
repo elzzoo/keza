@@ -25,7 +25,7 @@ const AMADEUS_ERROR_TRACKING_KEY = "amadeus:errors:1m";
 // Amadeus closed its Self-Service portal on 2026-07-17: rejected credentials will not recover on
 // their own, so stop re-authenticating on every search for a while.
 const AMADEUS_AUTH_DISABLED_KEY = "amadeus:auth-disabled";
-const AMADEUS_AUTH_DISABLED_TTL_S = 3600;
+const AMADEUS_AUTH_DISABLED_TTL_S = 900; // short: rotated credentials / Enterprise keys recover quickly
 
 const CABIN_MAP: Record<Cabin, string> = {
   economy:  "ECONOMY",
@@ -116,8 +116,11 @@ async function getAccessToken(): Promise<string | null> {
     });
     if (!res.ok) {
       logError(`[amadeus] token request failed: ${res.status}`);
-      if (res.status >= 400 && res.status < 500) {
-        await redis.setex(AMADEUS_AUTH_DISABLED_KEY, AMADEUS_AUTH_DISABLED_TTL_S, "1").catch(() => {});
+      // Only a credentials rejection trips the breaker (not 400 malformed or 429 quota).
+      if (res.status === 401 || res.status === 403) {
+        // `set` goes through the prefixing wrapper (raw `setex` would write an unprefixed key
+        // that the prefixed `get` never reads back).
+        await redis.set(AMADEUS_AUTH_DISABLED_KEY, "1", { ex: AMADEUS_AUTH_DISABLED_TTL_S }).catch(() => {});
       }
       return null;
     }
@@ -127,7 +130,7 @@ async function getAccessToken(): Promise<string | null> {
     // Cache for slightly less than the real TTL so we never serve an expired token
     const ttl = Math.max(60, (json.expires_in ?? 1800) - 60);
     try {
-      await redis.setex(TOKEN_CACHE_KEY, ttl, json.access_token);
+      await redis.set(TOKEN_CACHE_KEY, json.access_token, { ex: ttl });
     } catch (err) {
       logWarn(`[amadeus] token cache write failed: ${String(err)}`);
     }

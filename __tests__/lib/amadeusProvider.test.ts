@@ -3,6 +3,7 @@
 
 const mockRedisGet = jest.fn();
 const mockRedisSetex = jest.fn();
+const mockRedisSet = jest.fn();
 const mockRedisDel = jest.fn();
 const mockLogError = jest.fn();
 const mockLogWarn = jest.fn();
@@ -11,6 +12,7 @@ jest.mock("@/lib/redis", () => ({
   redis: {
     get: (...args: unknown[]) => mockRedisGet(...args),
     setex: (...args: unknown[]) => mockRedisSetex(...args),
+    set: (...args: unknown[]) => mockRedisSet(...args),
     del: (...args: unknown[]) => mockRedisDel(...args),
   },
 }));
@@ -29,6 +31,7 @@ beforeEach(() => {
   jest.resetModules();
   mockRedisGet.mockResolvedValue(null);
   mockRedisSetex.mockResolvedValue(undefined);
+  mockRedisSet.mockResolvedValue("OK");
   mockRedisDel.mockResolvedValue(undefined);
   process.env = { ...ORIGINAL_ENV, AMADEUS_API_KEY: "test-key", AMADEUS_API_SECRET: "test-secret" };
   global.fetch = jest.fn();
@@ -71,11 +74,7 @@ describe("fetchFromAmadeus — OAuth2 token handling", () => {
       expect.stringContaining("/v1/security/oauth2/token"),
       expect.objectContaining({ method: "POST" })
     );
-    expect(mockRedisSetex).toHaveBeenCalledWith(
-      "amadeus:oauth:token",
-      expect.any(Number),
-      "fresh-token"
-    );
+    expect(mockRedisSet).toHaveBeenCalledWith("amadeus:oauth:token", "fresh-token", { ex: expect.any(Number) });
   });
 
   it("reuses a cached token without calling the OAuth endpoint", async () => {
@@ -261,17 +260,25 @@ describe("fetchFromAmadeus: auth circuit breaker", () => {
     mockRedisGet.mockResolvedValueOnce(null).mockResolvedValueOnce(null); // token cache miss, breaker clear
     (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 401, text: async () => "" });
     await expect(fetchFromAmadeus("CDG", "BKK", "2026-12-20")).resolves.toEqual([]);
-    expect(mockRedisSetex).toHaveBeenCalledWith("amadeus:auth-disabled", 3600, "1");
+    expect(mockRedisSet).toHaveBeenCalledWith("amadeus:auth-disabled", "1", { ex: 900 });
 
     (global.fetch as jest.Mock).mockClear();
     mockRedisGet.mockResolvedValueOnce(null).mockResolvedValueOnce("1"); // token cache miss, breaker tripped
     await expect(fetchFromAmadeus("CDG", "BKK", "2026-12-20")).resolves.toEqual([]);
     expect(global.fetch).not.toHaveBeenCalled();
   });
+  it("does not trip the breaker on 429 or 400", async () => {
+    for (const status of [429, 400]) {
+      mockRedisGet.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+      (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status, text: async () => "" });
+      await fetchFromAmadeus("CDG", "BKK", "2026-12-20");
+    }
+    expect(mockRedisSet).not.toHaveBeenCalledWith("amadeus:auth-disabled", expect.anything(), expect.anything());
+  });
   it("does not trip the breaker on a server error", async () => {
     mockRedisGet.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
     (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 503, text: async () => "" });
     await fetchFromAmadeus("CDG", "BKK", "2026-12-20");
-    expect(mockRedisSetex).not.toHaveBeenCalledWith("amadeus:auth-disabled", expect.anything(), expect.anything());
+    expect(mockRedisSet).not.toHaveBeenCalledWith("amadeus:auth-disabled", expect.anything(), expect.anything());
   });
 });
