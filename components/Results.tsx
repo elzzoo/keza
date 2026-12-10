@@ -452,10 +452,10 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
             <p className="text-[11px] text-muted mt-0.5">{t.best}</p>
           </div>
           <div className="bg-surface rounded-xl border border-border px-4 py-3 text-center animate-scale-in hover-lift">
-            <p className={`font-black text-success ${fmt(maxSavings).length > 10 ? "text-sm" : "text-xl"}`}>
+            <p className={`font-black text-fg ${fmt(maxSavings).length > 10 ? "text-sm" : "text-xl"}`}>
               {sourcedResults.length > 0 ? `+${fmt(maxSavings)}` : "—"}
               {maxSavings > 0 && (
-                <span className="text-[9px] font-medium text-muted/70 ml-1 align-middle">
+                <span className="text-[11px] font-medium text-muted ml-1 align-middle">
                   {lang === "fr" ? "(indicatif)" : "(indicative)"}
                 </span>
               )}

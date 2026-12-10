@@ -59,3 +59,11 @@ describe("buildPaymentPaths: user-attested seat", () => {
     expect(stale.verdict?.kind).toBe("BUY_MILES_IF_AVAILABLE");
   });
 });
+
+describe("buildPaymentPaths: purchase vs transfer", () => {
+  it("keeps bought miles and transferred points as separate paths", () => {
+    const r = mk({ milesOptions: [opt("TRANSFER", "Avios", 1300, { via: "Amex MR" }), opt("TRANSFER", "Avios", 1400, { via: "Achat Avios" })] });
+    const kinds = buildPaymentPaths([r]).paths.map((p) => p.kind);
+    expect(kinds).toEqual(["MILES_TRANSFER", "MILES_PURCHASE", "CASH"]);
+  });
+});

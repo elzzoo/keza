@@ -3,7 +3,7 @@
 import type { FlightResult } from "@/lib/engine/types";
 import { computeHonestVerdict, type Evidence, type HonestVerdict } from "@/lib/honestVerdict";
 
-export type PathKind = "CASH" | "MILES_DIRECT" | "MILES_ALLIANCE" | "MILES_TRANSFER";
+export type PathKind = "CASH" | "MILES_DIRECT" | "MILES_ALLIANCE" | "MILES_TRANSFER" | "MILES_PURCHASE";
 
 export interface PaymentPath {
   kind: PathKind;
@@ -73,13 +73,15 @@ export function buildPaymentPaths(
       if (!(o.totalMilesCost > 0)) continue;
       // A cached price built on an expired bonus is no longer trustworthy.
       if (o.promoValidUntil && Date.parse(`${o.promoValidUntil.slice(0, 10)}T23:59:59.999Z`) < now.getTime()) continue;
-      const cur = bestByType.get(o.type);
-      if (!cur || o.totalMilesCost < cur.o.totalMilesCost) bestByType.set(o.type, { r, o });
+      // Buying miles outright is a different path from transferring bank points.
+      const bucket = o.type === "TRANSFER" && o.via?.startsWith("Achat") ? "PURCHASE" : o.type;
+      const cur = bestByType.get(bucket);
+      if (!cur || o.totalMilesCost < cur.o.totalMilesCost) bestByType.set(bucket, { r, o });
     }
   }
-  for (const [type, { r, o }] of bestByType) {
+  for (const [bucket, { r, o }] of bestByType) {
     paths.push({
-      kind: KIND_BY_TYPE[type as keyof typeof KIND_BY_TYPE],
+      kind: bucket === "PURCHASE" ? "MILES_PURCHASE" : KIND_BY_TYPE[bucket as keyof typeof KIND_BY_TYPE],
       label: o.via ? `${o.program} (${o.via})` : o.program,
       detail: r.airlines.join(" + "),
       totalUsd: o.totalMilesCost,
