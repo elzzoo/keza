@@ -1,0 +1,33 @@
+"use client";
+
+import Link from "next/link";
+import { nearbyAirports } from "@/lib/nearbyAirports";
+
+const T = {
+  fr: { title: "Pour payer moins en argent", note: "Pistes à tester, sans promesse de prix plus bas :", from: "Départ depuis", to: "Arrivée à" },
+  en: { title: "To pay less in cash", note: "Ideas to test, with no promise of a lower price:", from: "Depart from", to: "Arrive at" },
+};
+
+interface Props { from: string; to: string; lang: "fr" | "en" }
+
+export function CashAlternatives({ from, to, lang }: Props) {
+  const t = T[lang];
+  const alts = [
+    ...nearbyAirports(from).map((a) => ({ href: `/flights/${a}-${to}`, label: `${t.from} ${a} → ${to}` })),
+    ...nearbyAirports(to).map((a) => ({ href: `/flights/${from}-${a}`, label: `${from} → ${t.to} ${a}` })),
+  ];
+  if (alts.length === 0) return null;
+  return (
+    <section aria-label={t.title} className="rounded-xl border border-border bg-surface px-4 py-3 text-xs">
+      <p className="font-semibold text-muted">{t.title}</p>
+      <p className="mt-0.5 text-muted">{t.note}</p>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {alts.map((a) => (
+          <li key={a.href}>
+            <Link href={a.href} className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-fg hover:bg-bg">{a.label}</Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

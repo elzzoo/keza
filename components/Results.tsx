@@ -14,6 +14,7 @@ import { Badge, Button, EmptyState } from "@/components/ui";
 import clsx from "clsx";
 import { isBusinessMode } from "@/lib/businessMode";
 import { formatUsdAmount } from "@/lib/convertCurrency";
+import { CashAlternatives } from "@/components/CashAlternatives";
 import { PaymentPaths } from "@/components/PaymentPaths";
 import { addExcluded, filterExcluded, readExcluded, removeExcluded } from "@/lib/excludedAirlines";
 import { browserStore } from "@/lib/awardSeenStore";
@@ -466,6 +467,8 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
       )}
 
       {results.length > 0 && !loading && <PaymentPaths results={stopsFiltered} lang={lang} fmt={fmt} searchDate={searchDate} onExclude={(c) => setExcluded(addExcluded(browserStore(), c))} />}
+
+      {results.length > 0 && !loading && stopsFiltered[0] && <CashAlternatives from={stopsFiltered[0].from} to={stopsFiltered[0].to} lang={lang} />}
 
       {excluded.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
