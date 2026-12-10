@@ -129,6 +129,7 @@ export function DestinationPageClient({ dest, cpm, recommendation, history, init
   const [lang, setLang] = useState<"fr" | "en">(initialLang);
   const [results, setResults] = useState<FlightResult[]>(handoff?.results ?? []);
   const [loading, setLoading] = useState(false);
+  const [searchDate, setSearchDate] = useState<string | undefined>(undefined);
   const [hasSearched, setHasSearched] = useState(handoff?.hasSearched ?? false);
 
   useEffect(() => {
@@ -392,6 +393,7 @@ export function DestinationPageClient({ dest, cpm, recommendation, history, init
             initialHasSearched={handoff?.hasSearched}
             onResults={(r) => { setResults(r); setHasSearched(true); }}
             onLoading={setLoading}
+            onSearchStart={(p) => setSearchDate(p.date)}
             lang={lang}
             initialFrom="DSS"
             initialTo={dest.iata}
@@ -419,6 +421,7 @@ export function DestinationPageClient({ dest, cpm, recommendation, history, init
               loading={loading}
               lang={lang}
               onBack={() => { setResults([]); setHasSearched(false); }}
+              searchDate={searchDate}
             />
           </div>
         )}

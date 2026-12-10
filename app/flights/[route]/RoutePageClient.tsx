@@ -214,6 +214,7 @@ export function RoutePageClient({
   const [lang, setLang] = useState<"fr" | "en">(routeLang);
   const [results, setResults] = useState<FlightResult[]>(handoff?.results ?? []);
   const [loading, setLoading] = useState(false);
+  const [searchDate, setSearchDate] = useState<string | undefined>(undefined);
   const [hasSearched, setHasSearched] = useState(handoff?.hasSearched ?? false);
 
   useEffect(() => {
@@ -238,7 +239,8 @@ export function RoutePageClient({
   const fr = lang === "fr";
   const proHref = fr ? "/pro" : "/en/pro";
 
-  const handleSearchStart = useCallback(() => {
+  const handleSearchStart = useCallback((params?: { date: string }) => {
+    setSearchDate(params?.date);
     setResults([]);
     setHasSearched(false);
     setLoading(true);
@@ -366,6 +368,7 @@ export function RoutePageClient({
               loading={loading}
               lang={lang}
               onBack={() => { setResults([]); setHasSearched(false); }}
+              searchDate={searchDate}
             />
           </div>
         )}
