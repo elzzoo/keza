@@ -10,6 +10,7 @@ export interface AllianceProgramRow {
   how: "DIRECT" | "ALLIANCE" | "TRANSFER";
   totalUsd: number;
   via?: string;
+  purchase: boolean;
 }
 
 export interface AllianceView {
@@ -18,21 +19,25 @@ export interface AllianceView {
   rows: AllianceProgramRow[]; // cheapest first, one row per program
 }
 
-export function listAlliancePrograms(results: FlightResult[], max = 8): AllianceView | null {
+export function listAlliancePrograms(results: FlightResult[], now: Date = new Date(), max = 8): AllianceView | null {
   const sourced = results.filter((r) => r.source !== undefined && r.source !== "SYNTHETIC" && !r.isSupplemental && r.cashCost > 0);
   if (sourced.length === 0) return null;
   const flight = sourced.reduce((a, b) => (b.cashCost < a.cashCost ? b : a));
   const names = flight.airlines ?? [];
+    // Several carriers can mix alliances (and only the outbound carriers may be listed): we do not
+  // claim a program can book the whole trip unless every carrier is known and in one alliance.
   const alliances = [...new Set(names.map((n) => ALLIANCES[n]).filter((x): x is string => !!x))];
   const unknownCarriers = names.filter((n) => !ALLIANCES[n]);
   const best = new Map<string, AllianceProgramRow>();
   for (const o of flight.milesOptions ?? []) {
     if (!(o.totalMilesCost > 0)) continue;
+    if (o.promoValidUntil && Date.parse(`${o.promoValidUntil.slice(0, 10)}T23:59:59.999Z`) < now.getTime()) continue;
     const cur = best.get(o.program);
     if (!cur || o.totalMilesCost < cur.totalUsd) {
-      best.set(o.program, { program: o.program, how: o.type as AllianceProgramRow["how"], totalUsd: o.totalMilesCost, via: o.via });
+      best.set(o.program, { program: o.program, how: o.type as AllianceProgramRow["how"], totalUsd: o.totalMilesCost, via: o.via, purchase: o.type === "TRANSFER" && !!o.via?.startsWith("Achat") });
     }
   }
   const rows = [...best.values()].sort((a, b) => a.totalUsd - b.totalUsd).slice(0, max);
+  if (unknownCarriers.length > 0 || alliances.length !== 1) return null;
   return rows.length ? { alliances, unknownCarriers, rows } : null;
 }

@@ -29,7 +29,7 @@ const T = {
     until: "jusqu'au",
     seat: "Place prime : à vérifier",
     toVerify: "Reste à vérifier",
-    allTitle: "Programmes qui peuvent réserver ce vol",
+    allTitle: "Programmes de miles à vérifier pour ce vol",
     allNote: "Estimations issues de notre référentiel, aucune place prime n'est confirmée. Alliance :",
     allUnknown: "Alliance inconnue pour :",
     adjTitle: "Ajuster mon budget (optionnel)",
@@ -65,8 +65,8 @@ const T = {
     until: "until",
     seat: "Award seat: to verify",
     toVerify: "Still to verify",
-    allTitle: "Programs that can book this flight",
-    allNote: "Estimates from our reference data, no award seat is confirmed. Alliance:",
+    allTitle: "Miles programs to check for this flight",
+    allNote: "Estimates from our reference data: flight eligibility and the award seat still have to be confirmed with the program. Alliance:",
     allUnknown: "Alliance unknown for:",
     adjTitle: "Adjust my budget (optional)",
     adjExtras: "Bags and fees to add to the cash ticket (USD, all travellers)",
@@ -119,7 +119,7 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [results, sightings, base.route, now, ctx, adjust],
   );
-  const alliance = useMemo(() => listAlliancePrograms(results), [results]);
+  const alliance = useMemo(() => listAlliancePrograms(results, now), [results, now]);
   const key = view.bestMilesProgram ? keyFor(view.bestMilesProgram) : null;
   useEffect(() => {
     if (key) setSightings((s) => ({ ...s, [key]: readSighting(browserStore(), key) }));
@@ -231,7 +231,7 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
       )}
       {alliance && (
         <details className="text-xs text-muted">
-          <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">{t.allTitle}</summary>
+          <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">▸ {t.allTitle}</summary>
           <p className="pb-1">
             {t.allNote} {alliance.alliances.length ? alliance.alliances.join(", ") : "—"}
             {alliance.unknownCarriers.length > 0 && ` · ${t.allUnknown} ${alliance.unknownCarriers.join(", ")}`}
@@ -239,7 +239,7 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
           <ul className="space-y-1 pb-1">
             {alliance.rows.map((r) => (
               <li key={r.program} className="flex justify-between gap-3 text-fg">
-                <span>{r.program}{r.via ? ` (${r.via})` : ""} <span className="text-muted">· {t.kind[r.how === "DIRECT" ? "MILES_DIRECT" : r.how === "ALLIANCE" ? "MILES_ALLIANCE" : "MILES_TRANSFER"]}</span></span>
+                <span>{r.program}{r.via ? ` (${r.via})` : ""} <span className="text-muted">· {t.kind[r.purchase ? "MILES_PURCHASE" : r.how === "DIRECT" ? "MILES_DIRECT" : r.how === "ALLIANCE" ? "MILES_ALLIANCE" : "MILES_TRANSFER"]}</span></span>
                 <span className="font-semibold">{fmt(r.totalUsd)}</span>
               </li>
             ))}
@@ -247,7 +247,7 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate }: Prop
         </details>
       )}
       <details className="text-xs text-muted">
-        <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">{t.adjTitle}</summary>
+        <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">▸ {t.adjTitle}</summary>
         <div className="space-y-2 pb-1">
           <label className="block">
             <span className="block mb-1">{t.adjExtras}</span>

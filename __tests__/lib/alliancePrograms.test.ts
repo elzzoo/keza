@@ -16,9 +16,15 @@ describe("listAlliancePrograms", () => {
     expect(v.alliances).toEqual(["SkyTeam"]);
     expect(v.rows.map((r) => [r.program, r.totalUsd])).toEqual([["Flying Blue", 650], ["Delta SkyMiles", 800]]);
   });
-  it("flags carriers missing from the alliance data instead of guessing", () => {
-    const v = listAlliancePrograms([mk({ airlines: ["Mystery Air"], milesOptions: [o("X", "DIRECT", 500)] })])!;
-    expect(v.alliances).toEqual([]);
-    expect(v.unknownCarriers).toEqual(["Mystery Air"]);
+  it("shows nothing when a carrier is unknown or alliances are mixed", () => {
+    const opts = [o("X", "DIRECT", 500)];
+    expect(listAlliancePrograms([mk({ airlines: ["Mystery Air"], milesOptions: opts })])).toBeNull();
+    expect(listAlliancePrograms([mk({ airlines: ["Air France", "Lufthansa"], milesOptions: opts })])).toBeNull();
+  });
+  it("drops expired promos and marks purchases", () => {
+    const expired = { ...(o("Flying Blue", "TRANSFER", 100, "Amex") as object), promoValidUntil: "2020-01-01" } as never;
+    const v = listAlliancePrograms([mk({ milesOptions: [expired, o("Flying Blue", "TRANSFER", 700, "Achat Flying Blue")] })])!;
+    expect(v.rows).toHaveLength(1);
+    expect(v.rows[0].purchase).toBe(true);
   });
 });
