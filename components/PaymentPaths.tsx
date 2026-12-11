@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { browserStore, clearSighting, readSighting, sightingKey, writeSighting, type SeatSighting } from "@/lib/awardSeenStore";
 import { NO_ADJUST, normaliseAdjust, type BudgetAdjust } from "@/lib/budgetAdjust";
 import { compareByFlight } from "@/lib/flightComparisons";
+import { MILES_PRICES } from "@/data/milesPrices";
 import { listAlliancePrograms } from "@/lib/alliancePrograms";
 import { buildPaymentPaths, type PaymentPath } from "@/lib/paymentPaths";
 import type { HonestVerdictKind, Evidence } from "@/lib/honestVerdict";
@@ -40,6 +41,7 @@ const T = {
     allTitle: "Programmes de miles à vérifier pour ce vol",
     allNote: "Estimations issues de notre référentiel, aucune place prime n'est confirmée. Alliance :",
     allUnknown: "Alliance inconnue pour :",
+    valuesDate: (d: string) => `Valeurs de miles du référentiel datées du ${d} : à revalider.`,
     flight: "Vol :",
     sameCash: "Même vol en argent :",
     adjTitle: "Ajuster mon budget (optionnel)",
@@ -85,6 +87,7 @@ const T = {
     allTitle: "Miles programs to check for this flight",
     allNote: "Estimates from our reference data: flight eligibility and the award seat still have to be confirmed with the program. Alliance:",
     allUnknown: "Alliance unknown for:",
+    valuesDate: (d: string) => `Mile values in our reference data date from ${d}: to be re-checked.`,
     flight: "Flight:",
     sameCash: "Same flight in cash:",
     adjTitle: "Adjust my budget (optional)",
@@ -144,6 +147,12 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
   );
   const byFlight = useMemo(() => compareByFlight(results, now, 5, adjust), [results, now, adjust]);
   const alliance = useMemo(() => listAlliancePrograms(results, now), [results, now]);
+  // Oldest reference date among the programs actually shown; undated programs are not claimed.
+  const valuesDate = view.paths
+    .filter((p) => p.kind !== "CASH")
+    .map((p) => MILES_PRICES.find((m) => p.label === m.program || p.label.startsWith(`${m.program} (`))?.lastUpdated)
+    .filter((d): d is string => !!d)
+    .sort()[0];
   const key = view.bestMilesProgram ? keyFor(view.bestMilesProgram) : null;
   useEffect(() => {
     if (key) setSightings((s) => ({ ...s, [key]: readSighting(browserStore(), key) }));
@@ -253,6 +262,7 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
               return <li key={text}>{text}</li>;
             })}
           </ul>
+          {valuesDate && <p className="mt-1 text-[11px] text-muted">{t.valuesDate(valuesDate)}</p>}
         </div>
       )}
       {byFlight.length > 1 && (

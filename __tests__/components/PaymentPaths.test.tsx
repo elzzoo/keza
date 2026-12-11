@@ -149,3 +149,10 @@ describe("PaymentPaths", () => {
     expect(screen.getByText("USD 900")).toBeInTheDocument(); // 800 + 60000/600
   });
 });
+
+describe("PaymentPaths reference date", () => {
+  it("shows the date of the mile values used by the listed programs", () => {
+    render(<PaymentPaths results={[makeFlight({ milesOptions: [makeMilesOption("DIRECT", "Flying Blue", 600)] })]} lang="fr" fmt={(u) => `$${u}`} />);
+    expect(screen.getByText(/datées du 2026-04-20/)).toBeInTheDocument();
+  });
+});
