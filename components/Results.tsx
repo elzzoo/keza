@@ -39,7 +39,6 @@ const L = {
     results: "Résultats",
     found: (n: number) => `${n} vol${n !== 1 ? "s" : ""} trouvé${n !== 1 ? "s" : ""}`,
     best: "Meilleur prix",
-    savings: "Économie max",
     all: "Tous",
     miles: "Utilisez miles",
     cash: "Payez cash",
@@ -86,7 +85,6 @@ const L = {
     results: "Results",
     found: (n: number) => `${n} flight${n !== 1 ? "s" : ""} found`,
     best: "Best price",
-    savings: "Max savings",
     all: "All",
     miles: "Use miles",
     cash: "Use cash",
@@ -320,7 +318,6 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
 
   const lowestCashPrice = Math.min(...sourcedResults.map(comparableCashPrice));
   const bestPrice = Number.isFinite(lowestCashPrice) ? lowestCashPrice : 0;
-  const maxSavings = sourcedResults.length ? Math.max(0, ...sourcedResults.map(r => r.savings)) : 0;
   const priceQuality = useMemo(() => getPriceQualitySummary(results), [results]);
   const priceQualityItems = [
     { key: "provider-quote", label: t.qualityProviderQuote, count: priceQuality.providerQuote, tone: "neutral" as const },
@@ -438,7 +435,7 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
 
       {/* Stat tiles */}
       {results.length > 0 && (
-        <div className="grid grid-cols-3 gap-2.5 stagger-children">
+        <div className="grid grid-cols-2 gap-2.5 stagger-children">
           <div className="bg-surface rounded-xl border border-border px-4 py-3 text-center animate-scale-in hover-lift">
             <p className="text-xl font-black text-fg">{sourcedResults.length}</p>
             <p className="text-[11px] text-muted mt-0.5">
@@ -452,17 +449,6 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
               {bestPrice > 0 ? <><span className="text-xs font-medium text-muted mr-0.5">{lang === "fr" ? "dès" : "from"}</span>{fmt(bestPrice)}</> : "—"}
             </p>
             <p className="text-[11px] text-muted mt-0.5">{t.best}</p>
-          </div>
-          <div className="bg-surface rounded-xl border border-border px-4 py-3 text-center animate-scale-in hover-lift">
-            <p className={`font-black text-fg ${fmt(maxSavings).length > 10 ? "text-sm" : "text-xl"}`}>
-              {sourcedResults.length > 0 ? `+${fmt(maxSavings)}` : "—"}
-              {maxSavings > 0 && (
-                <span className="text-[11px] font-medium text-muted ml-1 align-middle">
-                  {lang === "fr" ? "(indicatif)" : "(indicative)"}
-                </span>
-              )}
-            </p>
-            <p className="text-[11px] text-muted mt-0.5">{t.savings}</p>
           </div>
         </div>
       )}
@@ -573,7 +559,17 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
               role="tab"
               aria-selected={tab === k}
               aria-controls="results-tabpanel"
+              tabIndex={tab === k ? 0 : -1}
               onClick={() => setTab(k)}
+              onKeyDown={(e) => {
+                const keys = ["all", "miles", "cash"] as const;
+                const i = keys.indexOf(k);
+                const next = e.key === "ArrowRight" ? (i + 1) % 3 : e.key === "ArrowLeft" ? (i + 2) % 3 : e.key === "Home" ? 0 : e.key === "End" ? 2 : -1;
+                if (next < 0) return;
+                e.preventDefault();
+                setTab(keys[next]);
+                document.getElementById(`results-tab-${keys[next]}`)?.focus();
+              }}
               className={clsx(
                 "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all duration-150 whitespace-nowrap",
                 tab === k ? s.active : s.inactive

@@ -65,7 +65,7 @@ export function buildPaymentPaths(
     {
       kind: "CASH",
       label: cheapest.airlines.join(" + ") || "—",
-      detail: (cheapest.stops ?? 0) === 0 ? "direct" : `${cheapest.stops} stop(s)`,
+      detail: (cheapest.stops ?? 0) === 0 ? "direct" : `${cheapest.stops} stop${(cheapest.stops ?? 0) > 1 ? "s" : ""}`,
       totalUsd: cheapest.cashCost + adjust.cashExtrasUsd,
       adjustedByUsd: adjust.cashExtrasUsd || undefined,
       evidence: cashEvidence(cheapest),

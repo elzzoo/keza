@@ -279,7 +279,7 @@ describe("Results", () => {
 
     expect(screen.getByText("1 fare found · 1 indicative itinerary")).toBeInTheDocument();
     expect(screen.getByText("Best price").parentElement).toHaveTextContent("$800");
-    expect(screen.getByText("Max savings").parentElement).toHaveTextContent("$200");
+    expect(screen.queryByText("Max savings")).not.toBeInTheDocument();
     expect(screen.queryByText("$100")).not.toBeInTheDocument();
     expect(screen.getAllByTestId("flight-card")[0]).toHaveTextContent("CDG → JFK");
     fireEvent.click(screen.getByText("Price"));
@@ -298,7 +298,7 @@ describe("Results", () => {
 
     expect(screen.getByText("0 fares found · 1 indicative itinerary")).toBeInTheDocument();
     expect(screen.getByText("Best price").parentElement).toHaveTextContent("—");
-    expect(screen.getByText("Max savings").parentElement).toHaveTextContent("—");
+    expect(screen.queryByText("Max savings")).not.toBeInTheDocument();
     expect(screen.queryByTestId("price-alert-form")).not.toBeInTheDocument();
     expect(screen.queryByTestId("card-recommendation")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Direct"));
@@ -313,7 +313,7 @@ describe("Results", () => {
 
     expect(screen.getByText("1 fare found · 1 indicative itinerary")).toBeInTheDocument();
     expect(screen.getByText("Best price").parentElement).toHaveTextContent("$800");
-    expect(screen.getByText("Max savings").parentElement).toHaveTextContent("$200");
+    expect(screen.queryByText("Max savings")).not.toBeInTheDocument();
     expect(screen.getAllByTestId("flight-card")[0]).toHaveTextContent("CDG → JFK");
     fireEvent.click(screen.getByText("Price"));
     expect(screen.getAllByTestId("flight-card")[0]).toHaveTextContent("CDG → JFK");
@@ -333,7 +333,7 @@ describe("Results", () => {
 
     expect(screen.getByText("0 fares found · 1 indicative itinerary")).toBeInTheDocument();
     expect(screen.getByText("Best price").parentElement).toHaveTextContent("—");
-    expect(screen.getByText("Max savings").parentElement).toHaveTextContent("—");
+    expect(screen.queryByText("Max savings")).not.toBeInTheDocument();
     expect(screen.queryByTestId("price-alert-form")).not.toBeInTheDocument();
     expect(screen.queryByTestId("card-recommendation")).not.toBeInTheDocument();
     expect(screen.queryByTestId("portfolio-check")).not.toBeInTheDocument();
@@ -377,7 +377,7 @@ describe("Results", () => {
     expect(screen.getByText("Cache")).toBeInTheDocument();
     expect(screen.getByText("Estimated")).toBeInTheDocument();
     expect(screen.getByText(/Some fares come from suppliers and may be cached/i)).toBeInTheDocument();
-    expect(screen.getByText("(indicative)")).toBeInTheDocument();
+    expect(screen.queryByText("Max savings")).not.toBeInTheDocument();
     expect(screen.queryByText("Live")).not.toBeInTheDocument();
   });
 
@@ -393,7 +393,7 @@ describe("Results", () => {
 
     expect(screen.getByText("Tarif fournisseur")).toBeInTheDocument();
     expect(screen.getByText(/parfois mis en cache/i)).toBeInTheDocument();
-    expect(screen.getByText("(indicatif)")).toBeInTheDocument();
+    expect(screen.queryByText("Max savings")).not.toBeInTheDocument();
     expect(screen.queryByText(/Prix temps réel/i)).not.toBeInTheDocument();
   });
 
@@ -410,7 +410,7 @@ describe("Results", () => {
     expect(screen.getByText("Unverified")).toBeInTheDocument();
     expect(screen.getByText(/Price source is unverified/i)).toBeInTheDocument();
     expect(screen.queryByText("Live")).not.toBeInTheDocument();
-    expect(screen.getByText("(indicative)")).toBeInTheDocument();
+    expect(screen.queryByText("Max savings")).not.toBeInTheDocument();
   });
 
   it("keeps estimated cabin prices out of the live category", () => {
@@ -426,7 +426,7 @@ describe("Results", () => {
     expect(screen.getByText("Estimé")).toBeInTheDocument();
     expect(screen.getByText(/Prix indicatifs/i)).toBeInTheDocument();
     expect(screen.queryByText("Live")).not.toBeInTheDocument();
-    expect(screen.getByText("(indicatif)")).toBeInTheDocument();
+    expect(screen.queryByText("Max savings")).not.toBeInTheDocument();
   });
 
   it("does not relabel provider-cache prices as live when confidence conflicts", () => {
@@ -503,5 +503,12 @@ describe("Results", () => {
       <Results results={[]} loading={true} lang="fr" onBack={noop} />
     );
     expect(screen.getByRole("status")).toHaveTextContent("Recherche des tarifs disponibles");
+  });
+
+  it("moves between result filters with the arrow keys", () => {
+    render(<Results results={[makeFlight()]} loading={false} lang="en" onBack={noop} />);
+    const all = screen.getByRole("tab", { name: /All/ });
+    fireEvent.keyDown(all, { key: "ArrowRight" });
+    expect(screen.getByRole("tab", { name: /Use miles/i })).toHaveAttribute("aria-selected", "true");
   });
 });
