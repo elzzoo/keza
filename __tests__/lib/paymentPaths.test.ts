@@ -20,6 +20,7 @@ describe("buildPaymentPaths", () => {
 
   it("ranks cash and miles paths cheapest first and never recommends buying without a seat", () => {
     const r = mk({
+      airlines: ["AF"], // Flying Blue can only book SkyTeam metal
       milesOptions: [opt("TRANSFER", "Avios", 1200, { via: "Amex MR" }), opt("DIRECT", "Flying Blue", 1500)],
     });
     const v = buildPaymentPaths([r], new Date("2026-12-09T00:00:00Z"));

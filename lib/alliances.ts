@@ -101,3 +101,29 @@ export const ALLIANCES: Record<string, string> = {
   "China Airlines": "SkyTeam",           // IATA: CI — Taiwan; SkyTeam member
   "Saudi Arabian Airlines": "SkyTeam",   // alias for "Saudia" (iataToAirline may return either)
 };
+
+// Carriers whose names were missing (so alliance checks could not judge them).
+// Independent here means "no global alliance": bilateral partners exist but are not modelled.
+Object.assign(ALLIANCES, {
+  "Ajet": "Independent",
+  "Pegasus Airlines": "Independent",
+  "Wizz Air": "Independent",
+  "Ryanair": "Independent",
+  "Icelandair": "Independent",
+  "Oman Air": "Independent",
+});
+
+// Alliance by IATA code, for results that carry a raw code instead of a carrier name.
+// Membership as known in 2026-12 (SAS joined SkyTeam in 2024); alliances change: re-check yearly.
+const CODE_ALLIANCE: Record<string, string> = {};
+const byAlliance: Record<string, string> = {
+  "Star Alliance": "AC AI AV BR CA CM ET LH LO LX MS NH NZ OS OZ SA SN SQ TG TK TP UA JX ZH A3 OU",
+  SkyTeam: "AF AM AR AZ CI CZ DL GA KE KL KQ ME MF MU OK SV SK UX VN VS RO",
+  Oneworld: "AA AS AY BA CX IB JL MH QF QR RJ UL AT",
+};
+for (const [alliance, codes] of Object.entries(byAlliance)) for (const c of codes.split(" ")) CODE_ALLIANCE[c] = alliance;
+
+/** Alliance of a carrier given by name or by IATA code; undefined when unknown. */
+export function allianceOf(nameOrCode: string): string | undefined {
+  return ALLIANCES[nameOrCode] ?? CODE_ALLIANCE[nameOrCode.toUpperCase()];
+}

@@ -197,3 +197,14 @@ describe("alliances", () => {
     });
   });
 });
+
+describe("allianceOf", () => {
+  const { allianceOf } = require("@/lib/alliances");
+  it("resolves names, raw IATA codes and newly added independents", () => {
+    expect(allianceOf("Air France")).toBe("SkyTeam");
+    expect(allianceOf("MF")).toBe("SkyTeam");
+    expect(allianceOf("ua")).toBe("Star Alliance");
+    expect(allianceOf("Ajet")).toBe("Independent");
+    expect(allianceOf("Nope Air")).toBeUndefined();
+  });
+});
