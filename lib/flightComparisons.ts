@@ -26,6 +26,8 @@ export function compareByFlight(results: FlightResult[], now: Date = new Date(),
       if (!(o.totalMilesCost > 0)) continue;
       if (o.promoValidUntil && Date.parse(`${o.promoValidUntil.slice(0, 10)}T23:59:59.999Z`) < now.getTime()) continue;
       if (!programCanBook(o.program, carriers)) continue;
+      // Same noise cap as buildPaymentPaths: several times the cash fare is not an option.
+      if (o.totalMilesCost > (r.cashCost + adjust.cashExtrasUsd) * 2.5) continue;
       const purchase = o.type === "TRANSFER" && !!o.via?.startsWith("Achat");
       const total = o.totalMilesCost + (purchase ? (Math.max(0, o.totalMilesCost - (o.taxes || 0)) * adjust.purchaseFeePct) / 100 : 0);
       if (!best || total < best.totalUsd) {
@@ -39,7 +41,8 @@ export function compareByFlight(results: FlightResult[], now: Date = new Date(),
       cashUsd: r.cashCost + adjust.cashExtrasUsd,
       cashEstimated: !!(r.priceIsEstimate || r.cabinPriceEstimated) || r.priceConfidence !== "HIGH",
       bestMiles: best,
-      deltaUsd: best ? r.cashCost + adjust.cashExtrasUsd - best.totalUsd : undefined,
+      // A round trip with no return leg priced would compare a one-way fare to round-trip miles.
+      deltaUsd: best && !(r.tripType === "roundtrip" && !(r.returnAirlines?.length)) ? r.cashCost + adjust.cashExtrasUsd - best.totalUsd : undefined,
     });
   }
   return out;

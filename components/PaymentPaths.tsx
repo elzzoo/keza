@@ -33,8 +33,8 @@ const T = {
     byFlightTitle: "Comparer vol par vol",
     byFlightNote: "Pour chaque vol : son prix en argent et la meilleure option miles qui peut le réserver (estimations, place prime à confirmer).",
     noMiles: "Aucune option miles compatible chiffrée",
-    milesCheaper: (x: string) => `Miles moins chers de ${x}`,
-    cashCheaper: (x: string) => `Argent moins cher de ${x}`,
+    milesCheaper: (x: string) => `Écart estimé en faveur des miles : ${x}, si la place existe`,
+    cashCheaper: (x: string) => `Écart estimé en faveur de l'argent : ${x}`,
     direct: "direct",
     stopsN: (n: number) => `${n} escale(s)`,
     allTitle: "Programmes de miles à vérifier pour ce vol",
@@ -78,8 +78,8 @@ const T = {
     byFlightTitle: "Compare flight by flight",
     byFlightNote: "For each flight: its cash fare and the best miles option that can book it (estimates, award seat to confirm).",
     noMiles: "No compatible miles option priced",
-    milesCheaper: (x: string) => `Miles cheaper by ${x}`,
-    cashCheaper: (x: string) => `Cash cheaper by ${x}`,
+    milesCheaper: (x: string) => `Estimated gap in favour of miles: ${x}, if the seat exists`,
+    cashCheaper: (x: string) => `Estimated gap in favour of cash: ${x}`,
     direct: "nonstop",
     stopsN: (n: number) => `${n} stop(s)`,
     allTitle: "Miles programs to check for this flight",
@@ -260,13 +260,13 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
           <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">▸ {t.byFlightTitle}</summary>
           <p className="pb-1">{t.byFlightNote}</p>
           <ul className="space-y-2 pb-1">
-            {byFlight.map((f) => (
-              <li key={f.searchId} className="rounded-lg border border-border px-3 py-2 text-fg">
+            {byFlight.map((f, idx) => (
+              <li key={`${f.searchId}-${idx}`} className="rounded-lg border border-border px-3 py-2 text-fg">
                 <p className="font-semibold">{f.carriers.join(" + ") || "—"} <span className="font-normal text-muted">· {f.stops === 0 ? t.direct : t.stopsN(f.stops)}</span></p>
                 <p>{fmt(f.cashUsd)}{f.cashEstimated ? <span className="text-muted"> · {t.ev.ESTIMATED}</span> : null}</p>
                 {f.bestMiles ? (
                   <p className="text-muted">
-                    {f.bestMiles.program}{f.bestMiles.via ? ` (${f.bestMiles.via})` : ""} · {fmt(f.bestMiles.totalUsd)}
+                    {f.bestMiles.program}{f.bestMiles.purchase ? ` (${t.kind.MILES_PURCHASE})` : f.bestMiles.via ? ` (${f.bestMiles.via})` : ""} · {fmt(f.bestMiles.totalUsd)}
                     {f.deltaUsd !== undefined && f.deltaUsd !== 0 ? ` · ${f.deltaUsd > 0 ? t.milesCheaper(fmt(f.deltaUsd)) : t.cashCheaper(fmt(-f.deltaUsd))}` : ""}
                   </p>
                 ) : (
