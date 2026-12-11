@@ -5,6 +5,7 @@
 import type { FlightResult } from "@/lib/engine/types";
 import { ALLIANCES, allianceOf } from "@/lib/alliances";
 import { PROGRAM_TO_AIRLINE } from "@/lib/programEngine";
+import { iataToAirline } from "@/lib/iataAirlines";
 
 /**
  * Can this program book a flight operated by these carriers? Only says no when it is sure:
@@ -16,10 +17,10 @@ export function programCanBook(program: string, carriers: string[]): boolean {
   // Independent carriers have bilateral partners we do not model (Emirates, Etihad, flydubai...).
   if (carriers.some((c) => allianceOf(c) === "Independent")) return true;
   const alliance = ALLIANCES[own];
-  if (!alliance || alliance === "Independent") return carriers.includes(own);
+  if (!alliance || alliance === "Independent") return carriers.some((c) => c === own || iataToAirline(c) === own);
   // Every carrier of the trip (both ways, every connection) must be the program's airline or
   // in its alliance: one incompatible leg means the award cannot be booked as one ticket.
-  return carriers.every((c) => c === own || allianceOf(c) === alliance);
+  return carriers.every((c) => c === own || iataToAirline(c) === own || allianceOf(c) === alliance);
 }
 
 export interface AllianceProgramRow {

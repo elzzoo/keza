@@ -4,12 +4,12 @@ export const ALLIANCES: Record<string, string> = {
   "KLM": "SkyTeam",
   "Delta": "SkyTeam",
   "Korean Air": "SkyTeam",
-  "China Southern": "SkyTeam",
+  "China Southern": "Independent",   // left SkyTeam 2020-01-01
   "China Eastern":  "SkyTeam",    // IATA: MU
   "Saudia":         "SkyTeam",    // IATA: SV
   "Aeromexico": "SkyTeam",
   "Air Europa": "SkyTeam",
-  "ITA Airways": "SkyTeam",
+  "ITA Airways": "Star Alliance",   // joined Star Alliance 2026-04-01 (was SkyTeam)
   "Kenya Airways": "SkyTeam",
   "ASKY Airlines": "SkyTeam",
   // SkyTeam subsidiaries / affiliates — must be mapped to prevent zone-fallback
@@ -40,17 +40,17 @@ export const ALLIANCES: Record<string, string> = {
   "Adria Airways": "Star Alliance",
   "Aegean Airlines": "Star Alliance",
   "LOT Polish Airlines": "Star Alliance",
-  "SAS": "Star Alliance",
+  "SAS": "SkyTeam",                // joined SkyTeam 2024-09
   "All Nippon Airways": "Star Alliance", // ANA — for ANA Mileage Club matching
   "Air India": "Star Alliance",          // IATA: AI — rejoined Star Alliance 2014
   "Avianca": "Star Alliance",            // for LifeMiles matching
   "TAM Airlines": "Star Alliance",       // LATAM affiliate
   "Air China":       "Star Alliance",    // IATA: CA
   "Thai Airways":    "Star Alliance",    // IATA: TG
-  "Asiana Airlines": "Star Alliance",    // IATA: OZ
+  // Asiana (OZ) leaves Star Alliance on 2026-12-16: deliberately unmapped (unknown) around the switch.
   "EVA Air":         "Star Alliance",    // IATA: BR
   "Copa Airlines":   "Star Alliance",    // IATA: CM
-  "Garuda Indonesia":"Star Alliance",    // IATA: GA
+  "Garuda Indonesia": "SkyTeam",         // IATA: GA
   // Oneworld
   "British Airways": "Oneworld",
   "American Airlines": "Oneworld",
@@ -89,13 +89,13 @@ export const ALLIANCES: Record<string, string> = {
   "flydubai": "Independent",             // Emirates group
   "Air Arabia": "Independent",
   "Kuwait Airways": "Independent",       // IATA: KU — Gulf carrier, no Western alliance
-  "Fiji Airways": "Independent",          // IATA: FJ — Pacific; independent carrier
+  "Fiji Airways": "Oneworld",             // IATA: FJ — full oneworld member since 2025-04-01
   "Air Tahiti Nui": "Independent",        // IATA: TN — Pacific independent
   "Corsair": "Independent",               // IATA: SS — French charter/leisure, no alliance
   "Air Austral": "Independent",           // IATA: UU — La Réunion regional
   // Star Alliance additions — missing entries cause zone-fallback to run with no alliance guard,
   // letting cross-alliance programs (e.g. Delta SkyTeam) pass on Star Alliance–operated flights.
-  "Starlux Airlines": "Star Alliance",   // IATA: JX — Taiwan; joined Star Alliance 2023
+  "Starlux Airlines": "Independent",     // IATA: JX — in no global alliance (applying to oneworld)
   "Philippine Airlines": "Star Alliance", // IATA: PR — joined Star Alliance 2022
   // SkyTeam additions (only entries not already in the map above)
   "China Airlines": "SkyTeam",           // IATA: CI — Taiwan; SkyTeam member
@@ -110,16 +110,18 @@ Object.assign(ALLIANCES, {
   "Wizz Air": "Independent",
   "Ryanair": "Independent",
   "Icelandair": "Independent",
-  "Oman Air": "Independent",
+  "Oman Air": "Oneworld",              // full oneworld member since 2025-06-30
+  "Air New Zealand": "Star Alliance",
 });
 
 // Alliance by IATA code, for results that carry a raw code instead of a carrier name.
-// Membership as known in 2026-12 (SAS joined SkyTeam in 2024); alliances change: re-check yearly.
+// Membership re-checked 2026-12-11 against alliance announcements; Starlux/Asiana deliberately not listed.
+// Alliances change often (ITA, Asiana, Fiji, Oman moved in 2025-26): re-check at least twice a year.
 const CODE_ALLIANCE: Record<string, string> = {};
 const byAlliance: Record<string, string> = {
-  "Star Alliance": "AC AI AV BR CA CM ET LH LO LX MS NH NZ OS OZ SA SN SQ TG TK TP UA JX ZH A3 OU",
-  SkyTeam: "AF AM AR AZ CI CZ DL GA KE KL KQ ME MF MU OK SV SK UX VN VS RO",
-  Oneworld: "AA AS AY BA CX IB JL MH QF QR RJ UL AT",
+  "Star Alliance": "AC AI AV BR CA CM ET LH LO LX MS NH NZ OS SA SN SQ TG TK TP UA ZH A3 OU AZ",
+  SkyTeam: "AF AM AR CI DL GA KE KL KQ ME MF MU SV SK UX VN VS RO",
+  Oneworld: "AA AS AY BA CX IB JL MH QF QR RJ UL AT FJ WY",
 };
 for (const [alliance, codes] of Object.entries(byAlliance)) for (const c of codes.split(" ")) CODE_ALLIANCE[c] = alliance;
 

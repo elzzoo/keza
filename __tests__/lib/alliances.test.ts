@@ -132,8 +132,8 @@ describe("alliances", () => {
       }
     });
 
-    test("China Southern and affiliates: XiamenAir is SkyTeam", () => {
-      expect(ALLIANCES["China Southern"]).toBe("SkyTeam");
+    test("China Southern left SkyTeam in 2020; XiamenAir stays SkyTeam", () => {
+      expect(ALLIANCES["China Southern"]).toBe("Independent");
       expect(ALLIANCES["XiamenAir"]).toBe("SkyTeam");
     });
 
@@ -158,8 +158,9 @@ describe("alliances", () => {
       expect(ALLIANCES["China Airlines"]).toBe("SkyTeam");
     });
 
-    test("recent Star Alliance entrants: Starlux and Philippine Airlines present", () => {
-      expect(ALLIANCES["Starlux Airlines"]).toBe("Star Alliance");
+    test("Starlux is in no alliance; Philippine Airlines is Star Alliance; ITA moved to Star in 2026", () => {
+      expect(ALLIANCES["Starlux Airlines"]).toBe("Independent");
+      expect(ALLIANCES["ITA Airways"]).toBe("Star Alliance");
       expect(ALLIANCES["Philippine Airlines"]).toBe("Star Alliance");
     });
   });
