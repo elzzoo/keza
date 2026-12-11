@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { browserStore, clearSighting, readSighting, sightingKey, writeSighting, type SeatSighting } from "@/lib/awardSeenStore";
 import { NO_ADJUST, normaliseAdjust, type BudgetAdjust } from "@/lib/budgetAdjust";
+import { compareByFlight } from "@/lib/flightComparisons";
 import { listAlliancePrograms } from "@/lib/alliancePrograms";
 import { buildPaymentPaths, type PaymentPath } from "@/lib/paymentPaths";
 import type { HonestVerdictKind, Evidence } from "@/lib/honestVerdict";
@@ -29,6 +30,13 @@ const T = {
     until: "jusqu'au",
     seat: "Place prime : à vérifier",
     toVerify: "Reste à vérifier",
+    byFlightTitle: "Comparer vol par vol",
+    byFlightNote: "Pour chaque vol : son prix en argent et la meilleure option miles qui peut le réserver (estimations, place prime à confirmer).",
+    noMiles: "Aucune option miles compatible chiffrée",
+    milesCheaper: (x: string) => `Miles moins chers de ${x}`,
+    cashCheaper: (x: string) => `Argent moins cher de ${x}`,
+    direct: "direct",
+    stopsN: (n: number) => `${n} escale(s)`,
     allTitle: "Programmes de miles à vérifier pour ce vol",
     allNote: "Estimations issues de notre référentiel, aucune place prime n'est confirmée. Alliance :",
     allUnknown: "Alliance inconnue pour :",
@@ -67,6 +75,13 @@ const T = {
     until: "until",
     seat: "Award seat: to verify",
     toVerify: "Still to verify",
+    byFlightTitle: "Compare flight by flight",
+    byFlightNote: "For each flight: its cash fare and the best miles option that can book it (estimates, award seat to confirm).",
+    noMiles: "No compatible miles option priced",
+    milesCheaper: (x: string) => `Miles cheaper by ${x}`,
+    cashCheaper: (x: string) => `Cash cheaper by ${x}`,
+    direct: "nonstop",
+    stopsN: (n: number) => `${n} stop(s)`,
     allTitle: "Miles programs to check for this flight",
     allNote: "Estimates from our reference data: flight eligibility and the award seat still have to be confirmed with the program. Alliance:",
     allUnknown: "Alliance unknown for:",
@@ -127,6 +142,7 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [results, sightings, base.route, now, ctx, adjust],
   );
+  const byFlight = useMemo(() => compareByFlight(results, now, 5, adjust), [results, now, adjust]);
   const alliance = useMemo(() => listAlliancePrograms(results, now), [results, now]);
   const key = view.bestMilesProgram ? keyFor(view.bestMilesProgram) : null;
   useEffect(() => {
@@ -238,6 +254,28 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
             })}
           </ul>
         </div>
+      )}
+      {byFlight.length > 1 && (
+        <details className="text-xs text-muted">
+          <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">▸ {t.byFlightTitle}</summary>
+          <p className="pb-1">{t.byFlightNote}</p>
+          <ul className="space-y-2 pb-1">
+            {byFlight.map((f) => (
+              <li key={f.searchId} className="rounded-lg border border-border px-3 py-2 text-fg">
+                <p className="font-semibold">{f.carriers.join(" + ") || "—"} <span className="font-normal text-muted">· {f.stops === 0 ? t.direct : t.stopsN(f.stops)}</span></p>
+                <p>{fmt(f.cashUsd)}{f.cashEstimated ? <span className="text-muted"> · {t.ev.ESTIMATED}</span> : null}</p>
+                {f.bestMiles ? (
+                  <p className="text-muted">
+                    {f.bestMiles.program}{f.bestMiles.via ? ` (${f.bestMiles.via})` : ""} · {fmt(f.bestMiles.totalUsd)}
+                    {f.deltaUsd !== undefined && f.deltaUsd !== 0 ? ` · ${f.deltaUsd > 0 ? t.milesCheaper(fmt(f.deltaUsd)) : t.cashCheaper(fmt(-f.deltaUsd))}` : ""}
+                  </p>
+                ) : (
+                  <p className="text-muted">{t.noMiles}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       {alliance && (
         <details className="text-xs text-muted">
