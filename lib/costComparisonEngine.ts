@@ -1,6 +1,7 @@
 // lib/costComparisonEngine.ts
 // Main orchestration: builds cost comparison, deduplication, ranking, and final recommendations.
 
+import { programCanBook } from "@/lib/alliancePrograms";
 import { roundPrice } from "./roundPrice";
 import { getZone } from "./zones";
 import { getAwardTaxes } from "@/data/awardTaxes";
@@ -31,6 +32,7 @@ export interface FlightInput {
   cabin: Cabin;
   tripType: TripType;
   passengers: number;
+  returnAirlines?: string[]; // round trips: carriers of the return leg
   cardMarket?: CardMarket; // where the traveller's cards were issued (default US)
 }
 
@@ -274,7 +276,12 @@ export function buildCostOptions(
   // Prevents geographically irrelevant programs from surfacing on routes they
   // have no operational connection to. Applied BEFORE deduplication so phantom
   // entries don't influence the bestOption ranking.
-  const filteredMilesOptions = filterZoneAwareOptions(milesOptions, originZone, destZone);
+  const zoneOptions = filterZoneAwareOptions(milesOptions, originZone, destZone);
+  // A round trip booked as one award needs a program that can book both legs.
+  const returnCarriers = flight.returnAirlines ?? [];
+  const filteredMilesOptions = returnCarriers.length > 0
+    ? zoneOptions.filter((o) => programCanBook(o.program, [...airlines, ...returnCarriers]))
+    : zoneOptions;
 
   // ── Deduplicate: keep cheapest option per (program + via) key ─────────────
   const seen = new Map<string, MilesOption>();

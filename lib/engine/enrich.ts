@@ -82,6 +82,7 @@ export function enrich(
     to: f.to,
     totalPrice,
     airlines: f.airlines,
+    returnAirlines: returnFlight?.airlines,
     stops: f.stops ?? 0,
     cabin,
     tripType,
