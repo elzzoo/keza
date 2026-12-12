@@ -17,4 +17,11 @@ describe("round-trip miles eligibility", () => {
     expect(programCanBook("Flying Blue", ["Air France", "Thai Airways", "Nowhere Air"])).toBe(false);
     expect(programCanBook("Flying Blue", ["Nowhere Air"])).toBe(true);
   });
+
+  it("accepts listed bilateral partners and nothing else", () => {
+    expect(programCanBook("Flying Blue", ["Air France", "Japan Airlines"])).toBe(true);
+    expect(programCanBook("Flying Blue", ["Air France", "Thai Airways"])).toBe(false);
+    expect(programCanBook("Etihad Guest", ["Air France"])).toBe(true);
+    expect(programCanBook("Etihad Guest", ["Lufthansa"])).toBe(false);
+  });
 });
