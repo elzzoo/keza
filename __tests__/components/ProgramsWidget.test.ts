@@ -31,6 +31,6 @@ describe("ProgramsWidget data", () => {
 
     expect(source).not.toContain("avr. 2026");
     expect(source).not.toContain("Apr 2026");
-    expect(source).toContain("formatLatestMilesReviewShort");
+    expect(source).toContain("formatOldestMilesReviewShort");
   });
 });

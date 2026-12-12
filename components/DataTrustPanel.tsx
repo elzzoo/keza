@@ -1,6 +1,6 @@
 import { MILES_PRICES } from "@/data/milesPrices";
 import { Badge, Card } from "@/components/ui";
-import { formatLatestMilesReviewShort, getLatestMilesReviewDate } from "@/lib/milesReview";
+import { formatOldestMilesReviewShort, getOldestMilesReviewDate } from "@/lib/milesReview";
 import { isMilesReviewStale } from "@/lib/milesFreshness";
 
 type DataTrustPanelProps = {
@@ -13,9 +13,9 @@ const PROGRAM_COUNT = MILES_PRICES.length;
 const HIGH_CONFIDENCE_COUNT = MILES_PRICES.filter((p) => p.confidence === "HIGH").length;
 
 export function DataTrustPanel({ lang = "fr", compact = false, className }: DataTrustPanelProps) {
-  const latestReview = formatLatestMilesReviewShort(lang);
-  const latestReviewDate = getLatestMilesReviewDate();
-  const valuationsStale = !latestReviewDate || isMilesReviewStale(latestReviewDate);
+  const latestReview = formatOldestMilesReviewShort(lang);
+  const oldestReviewDate = getOldestMilesReviewDate();
+  const valuationsStale = !oldestReviewDate || isMilesReviewStale(oldestReviewDate);
 
   const fareBody = lang === "fr"
     ? compact

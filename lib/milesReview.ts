@@ -1,30 +1,31 @@
 import { MILES_PRICES } from "@/data/milesPrices";
 
-export function getLatestMilesReviewDate(): string | null {
+// The OLDEST entry date: the reference is only as fresh as its least reviewed program.
+export function getOldestMilesReviewDate(): string | null {
   return MILES_PRICES.reduce<string | null>((max, record) => {
     if (!record.lastUpdated) return max;
-    return !max || record.lastUpdated > max ? record.lastUpdated : max;
+    return !max || record.lastUpdated < max ? record.lastUpdated : max;
   }, null);
 }
 
-export function formatLatestMilesReview(lang: "fr" | "en"): string {
-  const latestReviewDate = getLatestMilesReviewDate();
-  if (!latestReviewDate) return "2026";
+export function formatOldestMilesReview(lang: "fr" | "en"): string {
+  const oldestReviewDate = getOldestMilesReviewDate();
+  if (!oldestReviewDate) return "2026";
 
   return new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en", {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
-  }).format(new Date(`${latestReviewDate}T00:00:00.000Z`));
+  }).format(new Date(`${oldestReviewDate}T00:00:00.000Z`));
 }
 
-export function formatLatestMilesReviewShort(lang: "fr" | "en"): string {
-  const latestReviewDate = getLatestMilesReviewDate();
-  if (!latestReviewDate) return "2026";
+export function formatOldestMilesReviewShort(lang: "fr" | "en"): string {
+  const oldestReviewDate = getOldestMilesReviewDate();
+  if (!oldestReviewDate) return "2026";
 
   return new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en", {
     month: "short",
     year: "numeric",
     timeZone: "UTC",
-  }).format(new Date(`${latestReviewDate}T00:00:00.000Z`));
+  }).format(new Date(`${oldestReviewDate}T00:00:00.000Z`));
 }

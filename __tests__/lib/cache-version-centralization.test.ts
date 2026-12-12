@@ -46,7 +46,7 @@ describe("Cache Version Centralization", () => {
 
   it("does not fall back to caches created without profile identity", async () => {
     const engineModule = await import("@/lib/engine");
-    expect(engineModule.CACHE_VERSION).toBe("v35");
+    expect(engineModule.CACHE_VERSION).toBe("v36");
     expect(engineModule.CACHE_VERSION_FALLBACKS).toEqual([]);
   });
 

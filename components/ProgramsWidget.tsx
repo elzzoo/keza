@@ -6,7 +6,7 @@ import { PROGRAMS } from "@/data/programs";
 import { trackProgramClick } from "@/lib/analytics";
 import { useProfile } from "@/hooks/useProfile";
 import { BANK_CURRENCIES } from "@/lib/userProfile";
-import { formatLatestMilesReviewShort } from "@/lib/milesReview";
+import { formatOldestMilesReviewShort } from "@/lib/milesReview";
 
 interface Props {
   lang: "fr" | "en";
@@ -21,7 +21,7 @@ const TOP5 = PROGRAMS.slice(0, 5);
 
 export function ProgramsWidget({ lang }: Props) {
   const t = L[lang];
-  const latestReview = formatLatestMilesReviewShort(lang);
+  const latestReview = formatOldestMilesReviewShort(lang);
   const { profile, setBalances, setBankPoints } = useProfile();
   const programsPath = lang === "fr" ? "/programmes" : "/en/programmes";
 

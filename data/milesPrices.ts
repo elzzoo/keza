@@ -16,6 +16,7 @@ export interface MilesPriceRecord {
   valueCents: number;         // market value in cents (e.g. 1.5 = $0.015/mile)
   confidence: Confidence;
   lastUpdated: string;        // ISO date — flag if stale > 90 days
+  source?: string;            // public valuation the number was read from, on lastUpdated
 }
 
 // Default fallback: $0.014 per mile (1.4 cents)
@@ -28,33 +29,33 @@ export const MILES_PRICES: MilesPriceRecord[] = [
   // ─── Airline loyalty programs ─────────────────────────────────────────────
   {
     program: "Flying Blue",
-    valueCents: 1.5,          // Air France/KLM — good sweet spots on promo rewards
+    valueCents: 1.45,          // Air France/KLM — good sweet spots on promo rewards
     confidence: "HIGH",
-    lastUpdated: "2026-04-20",
+    lastUpdated: "2026-12-01", source: "thepointsguy.com",
   },
   {
     program: "Turkish Miles&Smiles",
-    valueCents: 1.4,          // Post-2023 devaluation, average value on Star Alliance
+    valueCents: 1.1,          // Post-2023 devaluation, average value on Star Alliance
     confidence: "HIGH",
-    lastUpdated: "2026-04-20",
+    lastUpdated: "2026-12-01", source: "thepointsguy.com",
   },
   {
     program: "Emirates Skywards",
-    valueCents: 1.3,          // Good for Emirates metal, lower elsewhere
+    valueCents: 1.0,          // Good for Emirates metal, lower elsewhere
     confidence: "HIGH",
-    lastUpdated: "2026-04-20",
+    lastUpdated: "2026-12-01", source: "thepointsguy.com",
   },
   {
     program: "Qatar Privilege Club",
-    valueCents: 1.4,          // Solid value on Oneworld awards
+    valueCents: 1.25,          // Solid value on Oneworld awards
     confidence: "HIGH",
-    lastUpdated: "2026-04-20",
+    lastUpdated: "2026-12-02", source: "upgradedpoints.com",
   },
   {
     program: "British Airways Avios",
-    valueCents: 1.5,          // Great for short-haul, decent long-haul
+    valueCents: 1.35,          // Great for short-haul, decent long-haul
     confidence: "HIGH",
-    lastUpdated: "2026-04-20",
+    lastUpdated: "2026-12-01", source: "thepointsguy.com",
   },
   {
     program: "Ethiopian ShebaMiles",
@@ -64,15 +65,15 @@ export const MILES_PRICES: MilesPriceRecord[] = [
   },
   {
     program: "Air Canada Aeroplan",
-    valueCents: 1.6,          // Strong program with good partner availability
+    valueCents: 1.4,          // Strong program with good partner availability
     confidence: "HIGH",
-    lastUpdated: "2026-04-20",
+    lastUpdated: "2026-12-01", source: "thepointsguy.com",
   },
   {
     program: "United MileagePlus",
-    valueCents: 1.3,          // Dynamic pricing, average value declining
+    valueCents: 1.2,          // Dynamic pricing, average value declining
     confidence: "HIGH",
-    lastUpdated: "2026-04-20",
+    lastUpdated: "2026-12-01", source: "thepointsguy.com",
   },
 
   // ─── Transferable currencies ──────────────────────────────────────────────
@@ -115,26 +116,26 @@ export const MILES_PRICES: MilesPriceRecord[] = [
   { program: "Royal Jordanian Royal Plus",  valueCents: 1.0, confidence: "LOW",    lastUpdated: "2026-04-28" },
   { program: "Garuda GarudaMiles",          valueCents: 1.0, confidence: "LOW",    lastUpdated: "2026-04-28" },
 
-  { program: "Delta SkyMiles",              valueCents: 1.2, confidence: "HIGH",   lastUpdated: "2026-04-27" },
-  { program: "AAdvantage",                  valueCents: 1.3, confidence: "HIGH",   lastUpdated: "2026-04-27" },
-  { program: "LifeMiles",                   valueCents: 1.3, confidence: "MEDIUM", lastUpdated: "2026-04-27" },
-  { program: "ANA Mileage Club",            valueCents: 1.6, confidence: "HIGH",   lastUpdated: "2026-04-27" },
-  { program: "Singapore KrisFlyer",         valueCents: 1.6, confidence: "HIGH",   lastUpdated: "2026-05-28" }, // raised 1.4→1.6: consensus 1.5–2.0¢ for ASIA-NA/EU premium redemptions
-  { program: "Etihad Guest",                valueCents: 1.3, confidence: "MEDIUM", lastUpdated: "2026-04-27" },
-  { program: "Iberia Avios Plus",           valueCents: 1.4, confidence: "MEDIUM", lastUpdated: "2026-04-27" },
+  { program: "Delta SkyMiles",              valueCents: 1.2, confidence: "HIGH",   lastUpdated: "2026-12-01", source: "thepointsguy.com" },
+  { program: "AAdvantage",                  valueCents: 1.45, confidence: "HIGH",   lastUpdated: "2026-12-01", source: "thepointsguy.com" },
+  { program: "LifeMiles",                   valueCents: 1.65, confidence: "MEDIUM", lastUpdated: "2026-12-01", source: "thepointsguy.com" },
+  { program: "ANA Mileage Club",            valueCents: 1.3, confidence: "HIGH",   lastUpdated: "2026-12-01", source: "thepointsguy.com" },
+  { program: "Singapore KrisFlyer",         valueCents: 1.25, confidence: "HIGH",   lastUpdated: "2026-12-01", source: "thepointsguy.com" }, // raised 1.4→1.6: consensus 1.5–2.0¢ for ASIA-NA/EU premium redemptions
+  { program: "Etihad Guest",                valueCents: 1.1, confidence: "MEDIUM", lastUpdated: "2026-12-01", source: "thepointsguy.com" },
+  { program: "Iberia Avios Plus",           valueCents: 1.35, confidence: "MEDIUM", lastUpdated: "2026-12-01", source: "thepointsguy.com" },
   {
     program: "LATAM Pass",
     valueCents: 1.3,
     confidence: "MEDIUM",
     lastUpdated: "2026-04-28",
   },
-  { program: "Lufthansa Miles & More",      valueCents: 1.3, confidence: "HIGH",   lastUpdated: "2026-04-27" },
-  { program: "Korean Air SKYPASS",          valueCents: 1.4, confidence: "MEDIUM", lastUpdated: "2026-04-27" },
-  { program: "Virgin Atlantic Flying Club", valueCents: 1.5, confidence: "HIGH",   lastUpdated: "2026-04-27" },
-  { program: "Cathay Pacific Asia Miles",   valueCents: 1.3, confidence: "MEDIUM", lastUpdated: "2026-05-17" },
-  { program: "Qantas Frequent Flyer",       valueCents: 1.2, confidence: "MEDIUM", lastUpdated: "2026-05-17" },
-  { program: "Japan Airlines Mileage Bank", valueCents: 1.3, confidence: "MEDIUM", lastUpdated: "2026-05-17" },
-  { program: "Alaska Mileage Plan",         valueCents: 1.5, confidence: "MEDIUM", lastUpdated: "2026-05-17" },
+  { program: "Lufthansa Miles & More",      valueCents: 1.3, confidence: "HIGH",   lastUpdated: "2026-12-02", source: "upgradedpoints.com" },
+  { program: "Korean Air SKYPASS",          valueCents: 1.6, confidence: "MEDIUM", lastUpdated: "2026-12-02", source: "upgradedpoints.com" },
+  { program: "Virgin Atlantic Flying Club", valueCents: 1.5, confidence: "HIGH",   lastUpdated: "2026-12-01", source: "thepointsguy.com" },
+  { program: "Cathay Pacific Asia Miles",   valueCents: 1.3, confidence: "MEDIUM", lastUpdated: "2026-12-01", source: "thepointsguy.com" },
+  { program: "Qantas Frequent Flyer",       valueCents: 1.25, confidence: "MEDIUM", lastUpdated: "2026-12-01", source: "thepointsguy.com" },
+  { program: "Japan Airlines Mileage Bank", valueCents: 1.3, confidence: "MEDIUM", lastUpdated: "2026-12-02", source: "upgradedpoints.com" },
+  { program: "Alaska Mileage Plan",         valueCents: 1.6, confidence: "MEDIUM", lastUpdated: "2026-12-01", source: "thepointsguy.com" },
   { program: "Malaysia Airlines Enrich",    valueCents: 1.0, confidence: "MEDIUM", lastUpdated: "2026-05-28" }, // conservative: Enrich points have limited premium redemption partners
   // Transferable currencies (bank points)
   { program: "Bilt Rewards",               valueCents: 1.7, confidence: "MEDIUM", lastUpdated: "2026-05-17" },

@@ -9,7 +9,7 @@ import { DataTrustPanel } from "@/components/DataTrustPanel";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { SITE_URL } from "@/lib/siteConfig";
-import { formatLatestMilesReview } from "@/lib/milesReview";
+import { formatOldestMilesReview } from "@/lib/milesReview";
 
 // Dynamically import ProgramsTable with ProgramListSkeleton fallback
 // Lazy loads on-demand to reduce main bundle size
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
 };
 
 export default function ProgrammesPage() {
-  const latestReview = formatLatestMilesReview("fr");
+  const latestReview = formatOldestMilesReview("fr");
 
   return (
     <div className="min-h-screen bg-bg flex flex-col">

@@ -67,7 +67,7 @@ interface ProgramAcquisitionData {
 const PROGRAM_DATA: Record<string, ProgramAcquisitionData> = {
   "Flying Blue": {
     purchaseMileCostPer1000: 30,
-    marketValueCents: 1.5, // canonical: matches milesPrices.ts (was 1.2 — 25% drift from cost engine)
+    marketValueCents: 1.45, // canonical: matches milesPrices.ts (was 1.2 — 25% drift from cost engine)
     transferPartnersFrom: ["Amex Membership Rewards", "Chase Ultimate Rewards", "Citi ThankYou", "Capital One Miles", "Bilt Rewards", "Marriott Bonvoy"],
     transferRatios: { "Marriott Bonvoy": 0.333 },  // 3:1 — consistent with transferBonuses.ts
   },
@@ -79,43 +79,43 @@ const PROGRAM_DATA: Record<string, ProgramAcquisitionData> = {
   },
   "Korean Air SKYPASS": {
     purchaseMileCostPer1000: 33,
-    marketValueCents: 1.4, // canonical: matches milesPrices.ts (was 1.5)
+    marketValueCents: 1.6, // canonical: matches milesPrices.ts (was 1.5)
     transferPartnersFrom: ["Chase Ultimate Rewards", "Bilt Rewards", "Marriott Bonvoy"],
     transferRatios: { "Marriott Bonvoy": 0.333 },
   },
   "Turkish Miles&Smiles": {
     purchaseMileCostPer1000: null,
-    marketValueCents: 1.4, // canonical: matches milesPrices.ts (was 1.5)
+    marketValueCents: 1.1, // canonical: matches milesPrices.ts (was 1.5)
     transferPartnersFrom: ["Citi ThankYou", "Capital One Miles", "Bilt Rewards", "Marriott Bonvoy"],
     transferRatios: { "Marriott Bonvoy": 0.333 },
   },
   "Air Canada Aeroplan": {
     purchaseMileCostPer1000: 25,
-    marketValueCents: 1.6, // canonical: matches milesPrices.ts (was 1.5)
+    marketValueCents: 1.4, // canonical: matches milesPrices.ts (was 1.5)
     transferPartnersFrom: ["Amex Membership Rewards", "Chase Ultimate Rewards", "Capital One Miles", "Bilt Rewards", "Marriott Bonvoy"],
     transferRatios: { "Marriott Bonvoy": 0.333 },
   },
   "United MileagePlus": {
     purchaseMileCostPer1000: 22,
-    marketValueCents: 1.3, // canonical: matches milesPrices.ts (was 1.2)
+    marketValueCents: 1.2, // canonical: matches milesPrices.ts (was 1.2)
     transferPartnersFrom: ["Chase Ultimate Rewards", "Bilt Rewards", "Marriott Bonvoy"],
     transferRatios: { "Marriott Bonvoy": 0.333 },
   },
   "ANA Mileage Club": {
     purchaseMileCostPer1000: null,
-    marketValueCents: 1.6, // canonical: matches milesPrices.ts (was 1.5)
+    marketValueCents: 1.3, // canonical: matches milesPrices.ts (was 1.5)
     transferPartnersFrom: ["Amex Membership Rewards", "Marriott Bonvoy"],
     transferRatios: { "Marriott Bonvoy": 0.333 },
   },
   "Singapore KrisFlyer": {
     purchaseMileCostPer1000: 35,
-    marketValueCents: 1.6, // canonical: raised 1.4→1.6 (matches milesPrices.ts; consensus 1.5–2.0¢)
+    marketValueCents: 1.25, // canonical: raised 1.4→1.6 (matches milesPrices.ts; consensus 1.5–2.0¢)
     transferPartnersFrom: ["Amex Membership Rewards", "Chase Ultimate Rewards", "Citi ThankYou", "Capital One Miles", "Bilt Rewards", "Marriott Bonvoy"],
     transferRatios: { "Marriott Bonvoy": 0.333 },
   },
   "LifeMiles": {
     purchaseMileCostPer1000: 15,
-    marketValueCents: 1.3,
+    marketValueCents: 1.65,
     transferPartnersFrom: ["Amex Membership Rewards", "Capital One Miles", "Citi ThankYou", "Marriott Bonvoy", "Brex Rewards"],
     // Bilt removed — Bilt does NOT transfer to LifeMiles
     transferRatios: { "Marriott Bonvoy": 0.333 },
@@ -128,13 +128,13 @@ const PROGRAM_DATA: Record<string, ProgramAcquisitionData> = {
   },
   "British Airways Avios": {
     purchaseMileCostPer1000: 25,
-    marketValueCents: 1.5, // canonical: matches milesPrices.ts (was 1.3 — stale)
+    marketValueCents: 1.35, // canonical: matches milesPrices.ts (was 1.3 — stale)
     transferPartnersFrom: ["Amex Membership Rewards", "Chase Ultimate Rewards", "Capital One Miles", "Bilt Rewards", "Marriott Bonvoy"],
     transferRatios: { "Marriott Bonvoy": 0.333 },
   },
   "Qatar Privilege Club": {
     purchaseMileCostPer1000: 30,
-    marketValueCents: 1.4,
+    marketValueCents: 1.25,
     transferPartnersFrom: ["Citi ThankYou", "Capital One Miles", "Bilt Rewards", "Marriott Bonvoy"],
     transferRatios: { "Marriott Bonvoy": 0.333 },
   },
@@ -146,32 +146,32 @@ const PROGRAM_DATA: Record<string, ProgramAcquisitionData> = {
   },
   "AAdvantage": {
     purchaseMileCostPer1000: 30,
-    marketValueCents: 1.3,
+    marketValueCents: 1.45,
     transferPartnersFrom: ["Marriott Bonvoy", "Bilt Rewards"],
     transferRatios: { "Marriott Bonvoy": 0.333, "Bilt Rewards": 1.0 },
   },
   "Iberia Avios Plus": {
     purchaseMileCostPer1000: 22,
-    marketValueCents: 1.4, // canonical: matches milesPrices.ts (was 1.3)
+    marketValueCents: 1.35, // canonical: matches milesPrices.ts (was 1.3)
     transferPartnersFrom: ["Amex Membership Rewards", "Chase Ultimate Rewards", "Capital One Miles", "Marriott Bonvoy"],
     // Bilt Rewards does NOT transfer to Iberia — removed (no entry in transferBonuses.ts)
     transferRatios: { "Marriott Bonvoy": 0.333 },
   },
   "Alaska Mileage Plan": {
     purchaseMileCostPer1000: 25,
-    marketValueCents: 1.5,
+    marketValueCents: 1.6,
     transferPartnersFrom: ["Marriott Bonvoy", "Bilt Rewards"],
     transferRatios: { "Marriott Bonvoy": 0.333 },
   },
   "Emirates Skywards": {
     purchaseMileCostPer1000: 30,
-    marketValueCents: 1.3, // canonical: matches milesPrices.ts (was 1.0 — significant stale drift)
+    marketValueCents: 1.0, // canonical: matches milesPrices.ts (was 1.0 — significant stale drift)
     transferPartnersFrom: ["Amex Membership Rewards", "Chase Ultimate Rewards", "Capital One Miles", "Citi ThankYou", "Bilt Rewards", "Marriott Bonvoy"],
     transferRatios: { "Marriott Bonvoy": 0.333 },
   },
   "Etihad Guest": {
     purchaseMileCostPer1000: 28,
-    marketValueCents: 1.3, // canonical: matches milesPrices.ts (was 1.2 — stale)
+    marketValueCents: 1.1, // canonical: matches milesPrices.ts (was 1.2 — stale)
     transferPartnersFrom: ["Marriott Bonvoy"],  // Amex MR / Citi TY / Cap One transfers discontinued
     transferRatios: { "Marriott Bonvoy": 0.333 },
   },
@@ -189,7 +189,7 @@ const PROGRAM_DATA: Record<string, ProgramAcquisitionData> = {
   },
   "Qantas Frequent Flyer": {
     purchaseMileCostPer1000: 28,
-    marketValueCents: 1.2,
+    marketValueCents: 1.25,
     transferPartnersFrom: ["Marriott Bonvoy"],
     // Amex removed — Amex US does NOT transfer to Qantas (only Amex Australia does)
     transferRatios: { "Marriott Bonvoy": 0.333 },

@@ -36,8 +36,8 @@ describe("DataTrustPanel", () => {
     it("shows miles valuation stale warning and sources footer", () => {
       render(<DataTrustPanel lang="fr" />);
 
-      expect(screen.getAllByText(/mai 2026/i).length).toBeGreaterThan(0);
-      expect(screen.getByText(/Estimations anciennes · mai 2026/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/avr\. 2026/i).length).toBeGreaterThan(0);
+      expect(screen.getByText(/Estimations anciennes · avr\. 2026/i)).toBeInTheDocument();
       expect(screen.getByText(/Estimations anciennes à revalider/i)).toBeInTheDocument();
       expect(screen.getByText(/Sources : Duffel, Aviasales/)).toBeInTheDocument();
       expect(screen.getByText(/valeurs miles\/points/)).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe("DataTrustPanel", () => {
       jest.setSystemTime(new Date("2026-06-01T12:00:00.000Z"));
       render(<DataTrustPanel lang="en" />);
 
-      expect(screen.getByText(/Miles reference · May 2026/)).toBeInTheDocument();
+      expect(screen.getByText(/Miles reference · Apr 2026/)).toBeInTheDocument();
       expect(screen.queryByText(/Older estimates need review/)).not.toBeInTheDocument();
     });
   });
