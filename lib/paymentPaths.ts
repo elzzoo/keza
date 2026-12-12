@@ -99,7 +99,8 @@ export function buildPaymentPaths(
       detail: [...new Set([...(r.airlines ?? []), ...(r.returnAirlines ?? [])])].join(" + "),
       totalUsd: o.totalMilesCost + fee,
       adjustedByUsd: fee || undefined,
-      evidence: "ESTIMATED",
+      // Bought-mile prices are unsourced and undated in our data.
+      evidence: bucket === "PURCHASE" ? "UNKNOWN" : "ESTIMATED",
       taxesUsd: o.taxes,
       sameFlightCashUsd: r.cashCost > 0 ? r.cashCost : undefined,
       promoBonusPct: o.promoBonusPct,

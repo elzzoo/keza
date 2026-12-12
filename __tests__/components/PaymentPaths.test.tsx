@@ -159,3 +159,12 @@ describe("PaymentPaths reference date", () => {
     expect(screen.getByText(/datées du 2026-12-01/)).toBeInTheDocument();
   });
 });
+
+describe("PaymentPaths bought miles", () => {
+  it("says the purchase price is unsourced and marks it unknown", () => {
+    const bought = { ...makeMilesOption("TRANSFER", "Flying Blue", 600), via: "Achat Flying Blue" };
+    render(<PaymentPaths results={[makeFlight({ milesOptions: [bought] })]} lang="fr" fmt={(u) => `$${u}`} />);
+    expect(screen.getByText(/non sourcé ni daté/)).toBeInTheDocument();
+    expect(screen.getByText("Inconnu")).toBeInTheDocument();
+  });
+});

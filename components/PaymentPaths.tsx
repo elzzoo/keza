@@ -43,6 +43,7 @@ const T = {
     allUnknown: "Alliance inconnue pour :",
     morePaths: (n: number) => (n > 1 ? `Voir ${n} autres moyens de payer` : "Voir 1 autre moyen de payer"),
     valuesDate: (d: string) => `Valeurs de miles du référentiel datées du ${d} : à revalider.`,
+    buyUnsourced: "Prix d'achat des miles non sourcé ni daté : vérifiez-le sur le site du programme",
     flight: "Vol :",
     sameCash: "Même vol en argent :",
     adjTitle: "Ajuster mon budget (optionnel)",
@@ -90,6 +91,7 @@ const T = {
     allUnknown: "Alliance unknown for:",
     morePaths: (n: number) => (n > 1 ? `Show ${n} other ways to pay` : "Show 1 other way to pay"),
     valuesDate: (d: string) => `Mile values in our reference data date from ${d}: to be re-checked.`,
+    buyUnsourced: "Mile purchase price is unsourced and undated: check it on the program's site",
     flight: "Flight:",
     sameCash: "Same flight in cash:",
     adjTitle: "Adjust my budget (optional)",
@@ -206,6 +208,7 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
                   {p.taxesUsd ? ` · ${t.taxes} ${fmt(p.taxesUsd)}` : ""}
                   {p.detail ? ` · ${t.flight} ${p.detail}` : ""}
                   {p.sameFlightCashUsd ? ` · ${t.sameCash} ${fmt(p.sameFlightCashUsd)}` : ""}
+                  {p.kind === "MILES_PURCHASE" ? ` · ${t.buyUnsourced}` : ""}
                 </p>
               )}
             </div>
@@ -245,6 +248,7 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
                   {p.taxesUsd ? ` · ${t.taxes} ${fmt(p.taxesUsd)}` : ""}
                   {p.detail ? ` · ${t.flight} ${p.detail}` : ""}
                   {p.sameFlightCashUsd ? ` · ${t.sameCash} ${fmt(p.sameFlightCashUsd)}` : ""}
+                  {p.kind === "MILES_PURCHASE" ? ` · ${t.buyUnsourced}` : ""}
                 </p>
               )}
             </div>
