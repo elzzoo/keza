@@ -353,7 +353,7 @@ export function buildCostOptions(
     bestOption.isBestDeal = true;
   }
   const bestMilesCost = bestOption?.totalMilesCost ?? Infinity;
-  const signedSavings = cashTotal - bestMilesCost;  // positive = miles cheaper, negative = cash cheaper
+  const signedSavings = bestOption ? cashTotal - bestMilesCost : 0;  // positive = miles cheaper, negative = cash cheaper
   const savings = roundPrice(signedSavings);  // keep sign — UI uses recommendation to determine direction
 
   // USE_MILES only when miles save at least $10 AND at least 1.5% of the cash total.

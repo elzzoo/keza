@@ -6,21 +6,24 @@ import type { FlightResult } from "@/lib/engine/types";
 import { ALLIANCES, allianceOf } from "@/lib/alliances";
 import { PROGRAM_TO_AIRLINE } from "@/lib/programEngine";
 import { iataToAirline } from "@/lib/iataAirlines";
+import { PROGRAMS_BY_NAME } from "@/lib/globalPrograms";
 
 /**
  * Can this program book a flight operated by these carriers? Only says no when it is sure:
  * unknown program or any unknown carrier means "cannot judge" and the option is kept.
  */
 export function programCanBook(program: string, carriers: string[]): boolean {
-  const own = PROGRAM_TO_AIRLINE[program];
-  if (!own || carriers.length === 0 || carriers.some((c) => !allianceOf(c))) return true;
+  const own = PROGRAM_TO_AIRLINE[program] ?? PROGRAMS_BY_NAME[program]?.airline;
+  // Unknown carriers cannot be judged, but they do not excuse a known incompatible one.
+  const known = carriers.filter((c) => c === own || allianceOf(c));
+  if (!own || known.length === 0) return true;
   // Independent carriers have bilateral partners we do not model (Emirates, Etihad, flydubai...).
-  if (carriers.some((c) => allianceOf(c) === "Independent")) return true;
+  if (known.some((c) => allianceOf(c) === "Independent")) return true;
   const alliance = ALLIANCES[own];
-  if (!alliance || alliance === "Independent") return carriers.some((c) => c === own || iataToAirline(c) === own);
+  if (!alliance || alliance === "Independent") return known.some((c) => c === own || iataToAirline(c) === own);
   // Every carrier of the trip (both ways, every connection) must be the program's airline or
   // in its alliance: one incompatible leg means the award cannot be booked as one ticket.
-  return carriers.every((c) => c === own || iataToAirline(c) === own || allianceOf(c) === alliance);
+  return known.every((c) => c === own || iataToAirline(c) === own || allianceOf(c) === alliance);
 }
 
 export interface AllianceProgramRow {

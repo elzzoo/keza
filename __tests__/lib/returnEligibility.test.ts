@@ -11,4 +11,10 @@ describe("round-trip miles eligibility", () => {
     for (const o of mixed.milesOptions) expect(programCanBook(o.program, ["Air France", "Thai Airways"])).toBe(true);
     expect(mixed.milesOptions.some((o) => o.program === "Flying Blue")).toBe(false);
   });
+
+  it("judges programs known only globally, and known legs despite an unknown carrier", () => {
+    expect(programCanBook("JetBlue TrueBlue", ["Air France", "Thai Airways"])).toBe(false);
+    expect(programCanBook("Flying Blue", ["Air France", "Thai Airways", "Nowhere Air"])).toBe(false);
+    expect(programCanBook("Flying Blue", ["Nowhere Air"])).toBe(true);
+  });
 });
