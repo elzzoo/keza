@@ -301,6 +301,14 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
     prevRefreshing.current = liveRefreshing ?? false;
   }, [liveRefreshing]);
 
+  // Screen readers only announce a live region that changes after it is mounted.
+  const [announcement, setAnnouncement] = useState("");
+  const announcedCount = allResults.filter((r) => r.source !== "SYNTHETIC").length;
+  useEffect(() => {
+    if (loading) return;
+    setAnnouncement(lang === "fr" ? `Résultats affichés : ${announcedCount} tarif(s)` : `Results ready: ${announcedCount} fare(s)`);
+  }, [loading, announcedCount, lang]);
+
   const stopsFiltered = useMemo(() => {
     let r = [...results];
     if (stopFilter === "direct") r = r.filter(x => !isSyntheticFlight(x) && (x.stops ?? 0) === 0);
@@ -403,6 +411,12 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
   return (
     <div className="space-y-4 animate-fade-up">
       {/* Back + header */}
+      <p role="status" className="sr-only">{announcement}</p>
+      {liveRefreshing && (
+        <p className="rounded-lg border border-warning/30 px-3 py-2 text-xs text-warning">
+          {lang === "fr" ? "Actualisation en cours : la comparaison ci-dessous est provisoire." : "Still updating: the comparison below is provisional."}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           onClick={onBack}

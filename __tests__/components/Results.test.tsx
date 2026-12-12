@@ -511,4 +511,10 @@ describe("Results", () => {
     fireEvent.keyDown(all, { key: "ArrowRight" });
     expect(screen.getByRole("tab", { name: /Use miles/i })).toHaveAttribute("aria-selected", "true");
   });
+
+  it("announces results and flags a comparison still being refreshed", () => {
+    render(<Results results={[makeFlight({ source: "DUFFEL" })]} loading={false} liveRefreshing lang="en" onBack={noop} />);
+    expect(screen.getByText("Results ready: 1 fare(s)")).toBeInTheDocument();
+    expect(screen.getByText(/comparison below is provisional/)).toBeInTheDocument();
+  });
 });
