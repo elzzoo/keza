@@ -14,7 +14,7 @@ export const AWARD_PARTNERS: Record<string, { source: string; airlines: string[]
       "Air New Zealand", "All Nippon Airways", "Asiana Airlines", "China Eastern", "Garuda Indonesia", "Hainan Airlines",
       "Hong Kong Airlines", "Malaysia Airlines", "Shanghai Airlines", "Starlux Airlines", "Vietnam Airlines", "Air Europa",
       "Air France", "Brussels Airlines", "KLM", "SAS", "Scandinavian Airlines", "TAP Air Portugal", "SriLankan Airlines", "El Al",
-      "Ethiopian Airlines", "Gulf Air", "Oman Air", "Royal Air Maroc", "Saudia", "Air Canada", "American Airlines",
+      "Ethiopian Airlines", "Gulf Air", "Oman Air", "Royal Air Maroc", "Saudia", "Saudi Arabian Airlines", "SK", "UL", "Air Canada", "American Airlines",
       "Azul", "JetBlue",
     ],
   },
@@ -23,7 +23,7 @@ export const AWARD_PARTNERS: Record<string, { source: string; airlines: string[]
     airlines: [
       "flydubai", "Aegean Airlines", "Air Canada", "Air Mauritius", "Azul", "Bangkok Airways", "Condor", "Copa Airlines",
       "easyJet", "Garuda Indonesia", "GOL", "Japan Airlines", "Jet2", "Jetstar", "Korean Air", "Malaysia Airlines",
-      "Olympic Air", "Qantas", "South African Airways", "TAP Air Portugal", "United Airlines",
+      "Olympic Air", "Qantas", "South African Airways", "TAP Air Portugal", "United", "United Airlines", "A3",
     ],
   },
 };

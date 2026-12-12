@@ -23,5 +23,7 @@ describe("round-trip miles eligibility", () => {
     expect(programCanBook("Flying Blue", ["Air France", "Thai Airways"])).toBe(false);
     expect(programCanBook("Etihad Guest", ["Air France"])).toBe(true);
     expect(programCanBook("Etihad Guest", ["Lufthansa"])).toBe(false);
+    expect(programCanBook("Etihad Guest", ["Etihad Airways", "Lufthansa"])).toBe(false);
+    expect(programCanBook("Emirates Skywards", ["UA"])).toBe(true);
   });
 });

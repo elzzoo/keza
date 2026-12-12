@@ -18,13 +18,13 @@ export function programCanBook(program: string, carriers: string[]): boolean {
   // Unknown carriers cannot be judged, but they do not excuse a known incompatible one.
   const known = carriers.filter((c) => c === own || allianceOf(c));
   if (!own || known.length === 0) return true;
-  // Independent carriers have bilateral partners we do not model (Emirates, Etihad, flydubai...).
-  if (known.some((c) => allianceOf(c) === "Independent")) return true;
   const alliance = ALLIANCES[own];
   const partners = AWARD_PARTNERS[program]?.airlines ?? [];
-  const isOwn = (c: string) => c === own || iataToAirline(c) === own;
+  const isOwn = (c: string) => c === own || iataToAirline(c) === own || c.replace(/ (Airways|Airlines)$/, "") === own;
   const isPartner = (c: string) => partners.includes(c) || partners.includes(iataToAirline(c) ?? "");
-  if (!alliance || alliance === "Independent") return known.some(isOwn) || known.every((c) => isOwn(c) || isPartner(c));
+  // Other independent carriers have partners we do not model; the program's own airline is not one.
+  if (known.some((c) => !isOwn(c) && allianceOf(c) === "Independent")) return true;
+  if (!alliance || alliance === "Independent") return (partners.length === 0 && known.some(isOwn)) || known.every((c) => isOwn(c) || isPartner(c));
   // Every carrier of the trip (both ways, every connection) must be the program's airline,
   // in its alliance or a listed partner: one incompatible leg means no single award ticket.
   return known.every((c) => isOwn(c) || allianceOf(c) === alliance || isPartner(c));
