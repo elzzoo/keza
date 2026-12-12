@@ -18,16 +18,16 @@ export function CashAlternatives({ from, to, lang }: Props) {
   ];
   if (alts.length === 0) return null;
   return (
-    <section aria-label={t.title} className="rounded-xl border border-border bg-surface px-4 py-3 text-xs">
-      <p className="font-semibold text-muted">{t.title}</p>
-      <p className="mt-0.5 text-muted">{t.note}</p>
-      <ul className="mt-2 flex flex-wrap gap-2">
+    <details className="rounded-xl border border-border bg-surface px-4 py-1 text-xs">
+      <summary className="cursor-pointer font-semibold text-muted min-h-[44px] flex items-center">▸ {t.title}</summary>
+      <p className="text-muted">{t.note}</p>
+      <ul className="mt-2 mb-2 flex flex-wrap gap-2">
         {alts.map((a) => (
           <li key={a.href}>
             <Link href={a.href} className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-fg hover:bg-bg">{a.label}</Link>
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }

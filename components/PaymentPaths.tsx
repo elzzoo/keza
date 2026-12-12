@@ -41,6 +41,7 @@ const T = {
     allTitle: "Programmes de miles à vérifier pour ce vol",
     allNote: "Estimations issues de notre référentiel, aucune place prime n'est confirmée. Alliance :",
     allUnknown: "Alliance inconnue pour :",
+    morePaths: (n: number) => (n > 1 ? `Voir ${n} autres moyens de payer` : "Voir 1 autre moyen de payer"),
     valuesDate: (d: string) => `Valeurs de miles du référentiel datées du ${d} : à revalider.`,
     flight: "Vol :",
     sameCash: "Même vol en argent :",
@@ -87,6 +88,7 @@ const T = {
     allTitle: "Miles programs to check for this flight",
     allNote: "Estimates from our reference data: flight eligibility and the award seat still have to be confirmed with the program. Alliance:",
     allUnknown: "Alliance unknown for:",
+    morePaths: (n: number) => (n > 1 ? `Show ${n} other ways to pay` : "Show 1 other way to pay"),
     valuesDate: (d: string) => `Mile values in our reference data date from ${d}: to be re-checked.`,
     flight: "Flight:",
     sameCash: "Same flight in cash:",
@@ -153,6 +155,10 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
     .map((p) => MILES_PRICES.find((m) => p.label === m.program || p.label.startsWith(`${m.program} (`))?.lastUpdated)
     .filter((d): d is string => !!d)
     .sort()[0];
+  // What a traveller needs first: the cash ticket and the two cheapest miles paths.
+  const keyPaths = new Set(
+    [view.paths.find((p) => p.kind === "CASH"), ...view.paths.filter((p) => p.kind !== "CASH").slice(0, 2)].filter((p) => !!p),
+  );
   const key = view.bestMilesProgram ? keyFor(view.bestMilesProgram) : null;
   useEffect(() => {
     if (key) setSightings((s) => ({ ...s, [key]: readSighting(browserStore(), key) }));
@@ -175,11 +181,11 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
       </div>
 
       <ol className="space-y-2">
-        {view.paths.map((p, i) => (
+        {view.paths.filter((p) => keyPaths.has(p)).map((p) => (
           <li key={`${p.kind}-${p.label}`} className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-fg">
-                {i + 1}. {t.kind[p.kind]}
+                {view.paths.indexOf(p) + 1}. {t.kind[p.kind]}
               </p>
               <p className="text-xs text-muted truncate">
                 {p.label}
@@ -210,10 +216,51 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
           </li>
         ))}
       </ol>
+      {view.paths.length > keyPaths.size && (
+        <details className="text-xs text-muted">
+          <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">▸ {t.morePaths(view.paths.length - keyPaths.size)}</summary>
+          <ol className="space-y-2">
+        {view.paths.filter((p) => !keyPaths.has(p)).map((p) => (
+          <li key={`${p.kind}-${p.label}`} className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-fg">
+                {view.paths.indexOf(p) + 1}. {t.kind[p.kind]}
+              </p>
+              <p className="text-xs text-muted truncate">
+                {p.label}
+                {p.promoBonusPct ? ` · +${p.promoBonusPct}%${p.promoValidUntil ? ` ${t.until} ${p.promoValidUntil}` : ""}` : ""}
+              </p>
+              {p.kind === "CASH" && onExclude && p.airlineCodes.length > 0 && (
+                <p className="mt-0.5 flex flex-wrap gap-1">
+                  {p.airlineCodes.map((c) => (
+                    <button key={c} type="button" className="text-[11px] text-muted underline" onClick={() => onExclude(c)}>
+                      {t.hide} {c}
+                    </button>
+                  ))}
+                </p>
+              )}
+              {p.kind !== "CASH" && (
+                <p className={`text-[11px] mt-0.5 ${key && sightings[key] && p.label === view.bestMilesProgram ? "text-success" : "text-warning"}`}>
+                  {key && sightings[key] && p.label === view.bestMilesProgram ? t.seatReported : t.seat}
+                  {p.taxesUsd ? ` · ${t.taxes} ${fmt(p.taxesUsd)}` : ""}
+                  {p.detail ? ` · ${t.flight} ${p.detail}` : ""}
+                  {p.sameFlightCashUsd ? ` · ${t.sameCash} ${fmt(p.sameFlightCashUsd)}` : ""}
+                </p>
+              )}
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-sm font-bold text-fg">{fmt(p.totalUsd)}</p>
+              <p className={`text-[11px] ${p.evidence === "VERIFIED" ? "text-success" : "text-warning"}`}>{t.ev[p.evidence]}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+        </details>
+      )}
 
       {key && (
-        <div className="rounded-lg border border-border px-3 py-2">
-          <p className="text-xs font-semibold text-fg">{t.seatTitle}</p>
+        <details className="rounded-lg border border-border px-3 py-1" open={v.kind === "VERIFY_FIRST" || !!sightings[key]}>
+          <summary className="cursor-pointer text-xs font-semibold text-fg min-h-[44px] flex items-center">▸ {t.seatTitle}</summary>
           <p className="text-[11px] text-muted">{t.seatHelp}</p>
           {sightings[key] ? (
             <div className="mt-1.5 flex items-center gap-2">
@@ -250,7 +297,7 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
               </button>
             </div>
           )}
-        </div>
+        </details>
       )}
 
       {v.toVerify.length > 0 && (

@@ -111,11 +111,14 @@ describe("PaymentPaths", () => {
 
     const [paths] = screen.getAllByRole("list");
     const rows = within(paths).getAllByRole("listitem");
-    expect(rows).toHaveLength(4);
+    // cash and the two cheapest miles paths are shown first, the rest is one tap away
+    expect(rows).toHaveLength(3);
     expect(within(rows[0]).getByText("$500")).toBeInTheDocument();
     expect(within(rows[1]).getByText("$650")).toBeInTheDocument();
     expect(within(rows[2]).getByText("$800")).toBeInTheDocument();
-    expect(within(rows[3]).getByText("$950")).toBeInTheDocument();
+    expect(screen.getByText(/Voir 1 autre moyen de payer/)).toBeInTheDocument();
+    const hidden = screen.getAllByRole("listitem").find((li) => li.textContent?.includes("4. "));
+    expect(hidden).toHaveTextContent("$950");
   });
 
   it("switches the verdict, warning and verification details to English", () => {
