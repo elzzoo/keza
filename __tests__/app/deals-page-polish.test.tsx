@@ -13,7 +13,7 @@ describe("deals page polish", () => {
       "app/en/deals/page.tsx",
       "components/DealsStrip.tsx",
       "app/deals/DealsPageClient.tsx",
-      "app/deals/opengraph-image.tsx",
+      "lib/dealsOgImage.tsx",
     ].map((file) => readFileSync(path.join(process.cwd(), file), "utf8"));
 
     for (const source of files) {
@@ -24,5 +24,6 @@ describe("deals page polish", () => {
     expect(files[3]).toContain("Cash indicatif");
     expect(files[3]).toContain("Miles estimés");
     expect(files[4]).toContain("Vérifiez les tarifs pour vos dates");
+    expect(files[4]).toContain("Check fares for your dates before booking");
   });
 });

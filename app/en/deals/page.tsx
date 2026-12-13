@@ -22,7 +22,8 @@ export const metadata: Metadata = {
     title: "Flight Deals — Best Cash & Miles Offers | Xalifly",
     description:
       "Compare indicative cash fares with estimated miles. Check availability for your dates before booking.",
-    images: [{ url: "/deals/opengraph-image" }],
+    url: `${SITE_URL}/en/deals`,
+    locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",

@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useSession, signIn } from "next-auth/react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { useProfile } from "@/hooks/useProfile";
 import { useProAccess } from "@/hooks/useProAccess";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
-import { BalanceSyncWidget } from "@/components/BalanceSyncWidget";
 import { GLOBAL_PROGRAMS } from "@/lib/globalPrograms";
 import { BANK_CURRENCIES } from "@/lib/userProfile";
 import type { RecentSearch } from "@/lib/userProfile";
@@ -37,8 +36,6 @@ const TOP_PROGRAMS = TOP_PROGRAM_NAMES
 const OTHER_PROGRAMS = GLOBAL_PROGRAMS.filter(
   (p) => !TOP_PROGRAM_NAMES.includes(p.name)
 );
-
-const AUTOMATIC_BALANCE_SYNC_ENABLED = false;
 
 // ─── Bank currency display value ───────────────────────────────────────────────
 // Default 1 cent per point as per spec
@@ -167,50 +164,6 @@ export function PortefeuilleClient() {
   const { data: session } = useSession();
   const [lang, setLang] = useState<"fr" | "en">("fr");
   const [showOtherPrograms, setShowOtherPrograms] = useState(false);
-  const [lastSync, setLastSync] = useState<Date | null>(null);
-
-  useEffect(() => {
-    if (!AUTOMATIC_BALANCE_SYNC_ENABLED) return;
-
-    const fetchLastSync = async () => {
-      try {
-        const res = await fetch("/api/balance/sync-time");
-        if (res.ok) {
-          const data = await res.json();
-          setLastSync(data.lastSync ? new Date(data.lastSync) : null);
-        }
-      } catch {
-        // Silently fail; last sync time remains null
-      }
-    };
-    fetchLastSync();
-  }, [session?.user?.email]);
-
-  const handleRefresh = async () => {
-    if (!AUTOMATIC_BALANCE_SYNC_ENABLED) {
-      throw new Error(
-        lang === "fr"
-          ? "La synchronisation automatique n'est pas encore active."
-          : "Automatic balance sync is not live yet."
-      );
-    }
-
-    try {
-      const syncRes = await fetch("/api/balance/sync", { method: "POST" });
-      if (!syncRes.ok) {
-        throw new Error("Failed to sync balances");
-      }
-
-      const timeRes = await fetch("/api/balance/sync-time");
-      if (timeRes.ok) {
-        const data = await timeRes.json();
-        setLastSync(data.lastSync ? new Date(data.lastSync) : null);
-      }
-    } catch (err) {
-      // Propagate error to caller for UI error handling
-      throw err;
-    }
-  };
 
   // ── Derived values ──────────────────────────────────────────────────────────
 
@@ -328,14 +281,6 @@ export function PortefeuilleClient() {
             </p>
           </div>
         )}
-
-        {/* ── Balance sync widget ──────────────────────────────────────────── */}
-        <BalanceSyncWidget
-          lastSync={lastSync}
-          onRefresh={handleRefresh}
-          isAvailable={AUTOMATIC_BALANCE_SYNC_ENABLED}
-          lang={lang}
-        />
 
         {/* ── Total value card ─────────────────────────────────────────────── */}
         <div className="bg-surface rounded-2xl border border-border p-5">

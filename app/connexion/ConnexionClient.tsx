@@ -7,17 +7,17 @@ import { Footer } from "@/components/Footer";
 
 const COPY = {
   fr: {
-    subtitle: "Connecte-toi pour synchroniser ton wallet miles sur tous tes appareils.",
+    subtitle: "Connectez-vous pour retrouver votre profil et les soldes que vous avez saisis.",
     continueGoogle: "Continuer avec Google",
-    guestPrefix: "Tu peux aussi utiliser Xalifly sans compte.",
+    guestPrefix: "Vous pouvez aussi utiliser Xalifly sans compte.",
     backSearch: "Retour à la recherche →",
-    privacyNote: "Tes données ne sont jamais vendues ou louées.",
+    privacyNote: "Nous ne vendons ni ne louons vos données.",
     privacy: "Politique de confidentialité",
     homeHref: "/",
     privacyHref: "/confidentialite",
   },
   en: {
-    subtitle: "Sign in to sync your miles wallet across all your devices.",
+    subtitle: "Sign in to access your profile and the balances you entered.",
     continueGoogle: "Continue with Google",
     guestPrefix: "You can also use Xalifly without an account.",
     backSearch: "Back to search →",

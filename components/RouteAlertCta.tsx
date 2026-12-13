@@ -138,7 +138,7 @@ export function RouteAlertCta({ from, to, fromCity, toCity, lang }: Props) {
           <input
             type="email"
             required
-            placeholder={fr ? "ton@email.com" : "your@email.com"}
+            placeholder={fr ? "vous@exemple.com" : "your@email.com"}
             value={email}
             onChange={e => setEmail(e.target.value)}
             className="w-full px-3 py-2 rounded-lg bg-bg border border-border text-sm text-fg placeholder:text-subtle focus:outline-none focus:border-primary/60 transition-colors"
@@ -172,7 +172,7 @@ export function RouteAlertCta({ from, to, fromCity, toCity, lang }: Props) {
         >
           {step === "loading"
             ? fr ? "Création…" : "Creating…"
-            : fr ? "Créer l'alerte — gratuit" : "Create alert — free"}
+            : fr ? "Créer l’alerte" : "Create alert"}
         </Button>
       </form>
     </Card>

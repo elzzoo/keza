@@ -21,7 +21,7 @@ describe("UpgradeModal", () => {
 
     expect(screen.getByRole("button", { name: "Fermer" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /en savoir plus/i })).toHaveAttribute("href", "/pro");
-    expect(screen.getByRole("link", { name: /parraine un ami/i })).toHaveAttribute("href", "/alertes");
+    expect(screen.getByRole("link", { name: /parrainez un ami/i })).toHaveAttribute("href", "/alertes");
   });
 
   it("keeps conversion copy free of emoji-led symbols", () => {

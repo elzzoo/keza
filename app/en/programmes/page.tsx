@@ -9,7 +9,6 @@ import { DataTrustPanel } from "@/components/DataTrustPanel";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { SITE_URL } from "@/lib/siteConfig";
-import { formatOldestMilesReview } from "@/lib/milesReview";
 
 // Dynamically import ProgramsTable with ProgramListSkeleton fallback
 // Lazy loads on-demand to reduce main bundle size
@@ -48,7 +47,6 @@ export const metadata: Metadata = {
 };
 
 export default function EnProgrammesPage() {
-  const latestReview = formatOldestMilesReview("en");
 
   return (
     <div className="min-h-screen bg-bg flex flex-col">
@@ -73,7 +71,7 @@ export default function EnProgrammesPage() {
             33 programs analyzed — airlines, hotels, transfer cards. Xalifly Score based on mile value, available partners and redemption flexibility.
           </p>
           <p className="text-xs text-muted/60 mt-1">
-            Miles reviewed: {latestReview} · Sources: ThePointsGuy, NerdWallet, AwardWallet
+            The catalog shows internal estimates. See the <Link href="/en/calculateur" className="text-primary hover:underline">reference values and review dates</Link>.
           </p>
         </div>
 
@@ -90,7 +88,7 @@ export default function EnProgrammesPage() {
         <div className="mt-10 bg-surface border border-border rounded-2xl p-5">
           <h2 className="text-sm font-bold text-fg mb-2">How Xalifly calculates the Score</h2>
           <p className="text-xs text-muted leading-relaxed">
-            The Xalifly Score (0–100) combines three criteria: the <strong className="text-fg">estimated mile value</strong> (50%) based on market valuations from ThePointsGuy and NerdWallet, the <strong className="text-fg">number of transfer partners</strong> (30%) which determines program feeding flexibility, and <strong className="text-fg">redemption flexibility</strong> (20%) evaluating how easy it is to secure premium seats. Values are updated manually 2 to 4 times per year.
+            The Xalifly Score (0–100) combines three criteria: the <strong className="text-fg">estimated mile value</strong> (50%), the <strong className="text-fg">number of transfer partners</strong> (30%) which determines program feeding flexibility, and <strong className="text-fg">redemption flexibility</strong> (20%) evaluating how easy it is to secure premium seats.
           </p>
         </div>
 

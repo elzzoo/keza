@@ -16,7 +16,7 @@ export default function Image() {
             <span style={{ color: "#f59e0b" }}>combien ?</span>
           </span>
           <span style={{ color: "#a5b4fc", fontSize: 22 }}>
-            Calcule la valeur réelle de tes miles Flying Blue, Avios et autres programmes
+            Estimez la valeur de vos miles Flying Blue, Avios et autres programmes
           </span>
         </div>
         {ogBottomBar("20+ programmes · valeur estimée")}

@@ -34,11 +34,11 @@ export function DataTrustPanel({ lang = "fr", compact = false, className }: Data
         fareBody,
         valuesTitle: `${PROGRAM_COUNT} valeurs miles/points`,
         valuesBody: valuationsStale
-          ? `Dernière date du référentiel : ${latestReview}. Estimations anciennes à revalider.`
-          : `Dernière date du référentiel : ${latestReview}.`,
+          ? `Revue la plus ancienne : ${latestReview}. Estimations anciennes à revalider.`
+          : `Revue la plus ancienne : ${latestReview}.`,
         confidenceTitle: "Confiance affichée",
         confidenceBody: `${HIGH_CONFIDENCE_COUNT} programmes en confiance élevée, avec taxes et estimations signalées.`,
-        source: "Sources : Duffel, Aviasales, ThePointsGuy, NerdWallet, AwardWallet",
+        source: "Sources : Duffel, Aviasales",
         bookingNote: "Vérifiez le prix et la disponibilité sur le site du fournisseur avant de réserver.",
         reviewed: valuationsStale ? "Estimations anciennes" : "Référence miles",
       }
@@ -50,11 +50,11 @@ export function DataTrustPanel({ lang = "fr", compact = false, className }: Data
         fareBody,
         valuesTitle: `${PROGRAM_COUNT} miles & points values`,
         valuesBody: valuationsStale
-          ? `Latest reference date: ${latestReview}. Older estimates need review.`
-          : `Latest reference date: ${latestReview}.`,
+          ? `Oldest review date: ${latestReview}. Older estimates need review.`
+          : `Oldest review date: ${latestReview}.`,
         confidenceTitle: "Visible confidence",
         confidenceBody: `${HIGH_CONFIDENCE_COUNT} programs are high confidence, with taxes and estimates called out.`,
-        source: "Sources: Duffel, Aviasales, ThePointsGuy, NerdWallet, AwardWallet",
+        source: "Sources: Duffel, Aviasales",
         bookingNote: "Verify price and availability on the provider's site before booking.",
         reviewed: valuationsStale ? "Older estimates" : "Miles reference",
       };

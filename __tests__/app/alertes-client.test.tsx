@@ -93,19 +93,22 @@ describe("AlertesClient", () => {
     });
   });
 
-  it("starts in English and links free-limit users to the localized Pro page", async () => {
+  it("starts in English and links free users to the localized Pro page", async () => {
     localStorage.setItem("keza:alertes:email", "solo@example.com");
     localStorage.setItem("keza:alertes:token", "manage-token");
 
     render(<AlertesClient initialLang="en" />);
 
     expect(screen.getByRole("heading", { name: "My price alerts" })).toBeInTheDocument();
+    expect(screen.getByText(/3 active alerts are free/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Unlimited alerts with a Pro subscription" })).toHaveAttribute("href", "/en/pro");
+    expect(screen.queryByText(/multi-passenger alerts/i)).not.toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText("3 active alert(s)")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("Free alert limit reached")).toBeInTheDocument();
+    expect(screen.getByText("Pro plan")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Unlock Xalifly Pro →" })).toHaveAttribute(
       "href",
       "/en/pro"
@@ -121,7 +124,7 @@ describe("AlertesClient", () => {
 
     await waitFor(() => {
       expect(localStorage.getItem("keza:alertes:token")).toBeNull();
-      expect(screen.getByText(/demande un nouveau lien/i)).toBeInTheDocument();
+      expect(screen.getByText(/demandez un nouveau lien/i)).toBeInTheDocument();
     });
     expect(screen.queryByText("3 alerte(s) active(s)")).not.toBeInTheDocument();
   });

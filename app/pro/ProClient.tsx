@@ -13,55 +13,51 @@ const COPY = {
   fr: {
     features: [
       { icon: "bell", title: "Alertes illimitées", desc: "Surveillez autant de routes que vous voulez, sans limite." },
-      { icon: "device", title: "Multi-devices", desc: "Notifications push sur tous vos appareils simultanément." },
-      { icon: "chart", title: "Historique 6 mois", desc: "Visualisez l'évolution des prix et choisissez le bon moment." },
-      { icon: "passengers", title: "Alertes multi-passagers", desc: "Prix pour 2, 3 ou 4 passagers directement dans l'alerte." },
+      { icon: "chart", title: "Historique sur 30 jours", desc: "Visualisez l'évolution des prix et choisissez le bon moment." },
     ],
     emailRequired: "Veuillez entrer votre email",
     emailInvalid: "Veuillez entrer une adresse email valide",
     waitlistError: "Impossible de rejoindre la liste d'attente.",
-    networkError: "Erreur réseau. Réessaie.",
+    networkError: "Erreur réseau. Veuillez réessayer.",
     upgradedTitle: "Bienvenue dans Xalifly Pro !",
     upgradedDesc: "Vos alertes illimitées sont maintenant actives. Créez votre première alerte dès maintenant.",
     manageAlerts: "Gérer mes alertes →",
-    price: "9$ / mois",
-    heroDesc: "Alertes illimitées, notifications multi-devices et historique des prix — pour les voyageurs sérieux.",
+    price: "9 $ US / mois",
+    heroDesc: "La recherche est gratuite. L’abonnement Pro inclut les alertes illimitées et l’historique des prix.",
     waitlistedTitle: "Vous êtes sur la liste !",
     waitlistedWithPosition: (position: number) => `Vous êtes n°${position} sur la liste. Nous vous contacterons dès l'ouverture des paiements.`,
-    waitlistedNoPosition: "On te contactera dès l'ouverture des paiements Xalifly Pro.",
-    waitlistedHint: "En attendant, profite des 3 alertes gratuites + parrainage pour en débloquer plus.",
+    waitlistedNoPosition: "Nous vous contacterons dès l’ouverture des paiements Xalifly Pro.",
+    waitlistedHint: "Vous pouvez déjà activer 3 alertes gratuites et en obtenir d’autres par parrainage.",
     createFreeAlert: "Créer une alerte gratuite →",
     checkoutTitle: "Passer en Pro",
     waitlistTitle: "Rejoindre la liste d'attente",
-    checkoutDesc: "Sans engagement · Annulable à tout moment · Paiement via Lemon Squeezy",
-    waitlistDesc: "Les paiements ouvriront très bientôt — sois prévenu en premier.",
-    emailPlaceholder: "ton@email.com",
-    upgradeButton: "Passer en Pro — 9$ / mois →",
+    checkoutDesc: "Abonnement payant, facturé chaque mois via Lemon Squeezy et annulable à tout moment.",
+    waitlistDesc: "Inscrivez-vous pour être informé de l’ouverture des paiements.",
+    emailPlaceholder: "vous@exemple.com",
+    upgradeButton: "Passer en Pro — 9 $ US / mois →",
     waitlistButton: "Rejoindre la liste →",
     securePayment: "Paiement sécurisé · Facture email automatique",
-    freeSignup: "Inscription gratuite — aucun engagement.",
+    freeSignup: "Inscription gratuite à la liste d’attente.",
     tableFeature: "Fonctionnalité",
     tableFree: "Gratuit",
-    tablePro: "Pro 9$/mois",
+    tablePro: "Pro 9 $ US / mois",
     rows: [
       ["Alertes actives", "3", "Illimitées"],
-      ["Notifications push", "1 device", "Multi-devices"],
-      ["Historique des prix", "—", "6 mois"],
-      ["Multi-passagers", "—", "✓"],
+      ["Historique des prix", "—", "30 jours"],
       ["Digest hebdo", "✓", "✓"],
     ],
     proStatusTitle: "Vous avez Xalifly Pro",
     proStatusDesc: "Profitez de vos alertes illimitées et de toutes les fonctionnalités Pro.",
     trialTitle: "Essai gratuit actif",
     trialWithDays: (days: number) => `Il vous reste ${days} jour${days > 1 ? "s" : ""} d'essai gratuit.`,
-    trialActive: "Ton essai gratuit est actif.",
+    trialActive: "Votre essai gratuit est actif.",
     createAlert: "Créer une alerte →",
     faqTitle: "Questions fréquentes",
     faqs: [
-      ["Combien coûte Xalifly Pro ?", "Xalifly Pro coûte 9$ par mois. Vous pouvez commencer par un essai gratuit de 7 jours, sans carte de crédit."],
+      ["Combien coûte Xalifly Pro ?", "Xalifly Pro coûte 9 $ US par mois. Si vous y êtes admissible, la connexion active un essai de 7 jours sans carte de crédit."],
       ["Puis-je annuler mon abonnement ?", "Oui, vous pouvez annuler votre abonnement à tout moment. Vous conserverez l'accès Pro jusqu'à la fin de votre période de facturation actuelle."],
-      ["Qu'est-ce qui est inclus dans Pro ?", "Alertes illimitées, notifications push multi-devices, historique des prix sur 6 mois, et alertes pour plusieurs passagers simultanément."],
-      ["Comment fonctionne l'essai gratuit ?", "Vous avez 7 jours d'accès gratuit à toutes les fonctionnalités Pro. Aucune carte de crédit n'est requise. Sans abonnement à la fin de l'essai, votre compte revient à la version gratuite."],
+      ["Qu'est-ce qui est inclus dans Pro ?", "Alertes de prix illimitées et historique des prix sur 30 jours, selon les données disponibles."],
+      ["Comment fonctionne l'essai gratuit ?", "L’essai donne accès à Pro pendant 7 jours. Aucune carte de crédit n'est requise. Sans abonnement à la fin de l'essai, votre compte revient à la version gratuite."],
       ["Est-ce que mes données sont sûres ?", "Oui. Xalifly utilise HTTPS et les meilleures pratiques de sécurité pour protéger vos informations personnelles."],
     ],
     question: "Question ?",
@@ -69,9 +65,7 @@ const COPY = {
   en: {
     features: [
       { icon: "bell", title: "Unlimited alerts", desc: "Track as many routes as you want, with no alert cap." },
-      { icon: "device", title: "Multi-device push", desc: "Receive push notifications across all your devices." },
-      { icon: "chart", title: "6-month history", desc: "See price trends and choose the right booking moment." },
-      { icon: "passengers", title: "Multi-passenger alerts", desc: "Track prices for 2, 3, or 4 passengers in each alert." },
+      { icon: "chart", title: "30-day history", desc: "See price trends and choose the right booking moment." },
     ],
     emailRequired: "Please enter your email",
     emailInvalid: "Please enter a valid email address",
@@ -80,8 +74,8 @@ const COPY = {
     upgradedTitle: "Welcome to Xalifly Pro!",
     upgradedDesc: "Your unlimited alerts are now active. Create your first alert whenever you're ready.",
     manageAlerts: "Manage my alerts →",
-    price: "$9 / month",
-    heroDesc: "Unlimited alerts, multi-device notifications, and price history for serious travellers.",
+    price: "US$9 / month",
+    heroDesc: "Search is free. Pro includes unlimited alerts and price history.",
     waitlistedTitle: "You're on the list!",
     waitlistedWithPosition: (position: number) => `You're #${position} on the list. We'll contact you as soon as payments open.`,
     waitlistedNoPosition: "We'll contact you as soon as Xalifly Pro payments open.",
@@ -89,21 +83,19 @@ const COPY = {
     createFreeAlert: "Create a free alert →",
     checkoutTitle: "Upgrade to Pro",
     waitlistTitle: "Join the waitlist",
-    checkoutDesc: "No commitment · Cancel anytime · Payment via Lemon Squeezy",
-    waitlistDesc: "Payments will open soon — be first to know.",
+    checkoutDesc: "Paid subscription billed monthly via Lemon Squeezy. Cancel anytime.",
+    waitlistDesc: "Sign up to hear when payments open.",
     emailPlaceholder: "you@example.com",
-    upgradeButton: "Upgrade to Pro — $9 / month →",
+    upgradeButton: "Upgrade to Pro — US$9 / month →",
     waitlistButton: "Join the waitlist →",
     securePayment: "Secure payment · Automatic email receipt",
-    freeSignup: "Free signup — no commitment.",
+    freeSignup: "Joining the waitlist is free.",
     tableFeature: "Feature",
     tableFree: "Free",
-    tablePro: "Pro $9/mo",
+    tablePro: "Pro US$9/mo",
     rows: [
       ["Active alerts", "3", "Unlimited"],
-      ["Push notifications", "1 device", "Multi-device"],
-      ["Price history", "—", "6 months"],
-      ["Multi-passenger alerts", "—", "✓"],
+      ["Price history", "—", "30 days"],
       ["Weekly digest", "✓", "✓"],
     ],
     proStatusTitle: "You have Xalifly Pro",
@@ -114,10 +106,10 @@ const COPY = {
     createAlert: "Create an alert →",
     faqTitle: "Frequently asked questions",
     faqs: [
-      ["How much does Xalifly Pro cost?", "Xalifly Pro costs $9 per month. You can start with a 7-day free trial, no credit card required."],
+      ["How much does Xalifly Pro cost?", "Xalifly Pro costs US$9 per month. If eligible, signing in activates a 7-day trial with no credit card required."],
       ["Can I cancel my subscription?", "Yes. You can cancel anytime and keep Pro access until the end of your current billing period."],
-      ["What's included in Pro?", "Unlimited alerts, multi-device push notifications, 6-month price history, and alerts for multiple passengers at once."],
-      ["How does the free trial work?", "You get 7 days of free access to every Pro feature. No credit card is required. If you don't convert, your account returns to the free plan."],
+      ["What's included in Pro?", "Unlimited price alerts and 30 days of price history, where data is available."],
+      ["How does the free trial work?", "The trial gives you 7 days of Pro access. No credit card is required. If you don't subscribe, your account returns to the free plan."],
       ["Is my data safe?", "Yes. Xalifly uses HTTPS and security best practices to protect your personal information."],
     ],
     question: "Question?",
@@ -126,7 +118,7 @@ const COPY = {
 
 type CheckoutStatus = "idle" | "loading" | "waitlisted";
 
-type ProIconName = "bell" | "device" | "chart" | "passengers" | "check" | "spark" | "lock" | "party";
+type ProIconName = "bell" | "chart" | "check" | "spark" | "lock" | "party";
 
 function ProIcon({ name, className = "h-4 w-4" }: { name: ProIconName | string; className?: string }) {
   const common = {
@@ -148,30 +140,12 @@ function ProIcon({ name, className = "h-4 w-4" }: { name: ProIconName | string; 
       </svg>
     );
   }
-  if (name === "device") {
-    return (
-      <svg {...common}>
-        <rect x="7" y="2" width="10" height="20" rx="2" />
-        <path d="M11 18h2" />
-      </svg>
-    );
-  }
   if (name === "chart") {
     return (
       <svg {...common}>
         <path d="M4 19V5" />
         <path d="M4 19h16" />
         <path d="m7 15 3-4 3 2 4-7" />
-      </svg>
-    );
-  }
-  if (name === "passengers") {
-    return (
-      <svg {...common}>
-        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="4" />
-        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
       </svg>
     );
   }

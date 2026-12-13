@@ -6,6 +6,8 @@ Base `80e8490`. Preuves : [audit 360 du 13/12](docs/audits/2026-12-13-audit-360.
 
 Regle : les prix justes d'abord. Aucune nouvelle fonctionnalite tant qu'un P0 est ouvert.
 
+Le [journal d’orchestration](docs/orchestration/STATE.md#lot-produit-local-du-1312) suit les corrections locales P2-02, P2-03, P2-04 et P3-02 demandées sur la branche `codex/batch-f`.
+
 ### Autonome (ni paiement, ni auth, ni base, ni email reel)
 
 | ID | P | Action | Taille |

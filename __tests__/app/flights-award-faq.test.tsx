@@ -4,7 +4,8 @@
 import React from "react";
 import { render } from "@testing-library/react";
 import FrRoutePage from "@/app/flights/[route]/page";
-import EnRoutePage from "@/app/en/flights/[route]/page";
+import EnRoutePage, { generateMetadata as generateEnMetadata } from "@/app/en/flights/[route]/page";
+import { SITE_URL } from "@/lib/siteConfig";
 
 jest.mock("@/lib/engine", () => ({
   fetchCalendarPrices: jest.fn().mockResolvedValue([]),
@@ -28,6 +29,24 @@ function milesAnswer(container: HTMLElement): string {
 }
 
 describe("flight route award FAQ provenance", () => {
+  it("uses the English index in breadcrumbs and the canonical URL in social metadata", async () => {
+    const props = { params: Promise.resolve({ route: "dss-cdg" }) };
+    const metadata = await generateEnMetadata(props);
+    const routeUrl = `${SITE_URL}/en/flights/DSS-CDG`;
+    expect(metadata.alternates).toMatchObject({
+      canonical: routeUrl,
+      languages: { en: routeUrl, fr: `${SITE_URL}/flights/DSS-CDG` },
+    });
+    expect(metadata.openGraph).toMatchObject({ url: routeUrl, locale: "en_US" });
+
+    const { container } = render(await EnRoutePage(props));
+    const breadcrumbs = Array.from(container.querySelectorAll('script[type="application/ld+json"]'))
+      .map((script) => JSON.parse(script.textContent ?? "{}"))
+      .find((schema) => schema["@type"] === "BreadcrumbList");
+    expect(breadcrumbs.itemListElement.map((entry: { item: string }) => entry.item))
+      .toEqual([`${SITE_URL}/en`, `${SITE_URL}/en/vol`, routeUrl]);
+  });
+
   it.each([
     ["dss-cdg", FrRoutePage, /disponibilité des sièges primes/i],
     ["aaa-bbb", FrRoutePage, /sans vérifier en temps réel/i],

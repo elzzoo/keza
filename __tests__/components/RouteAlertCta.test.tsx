@@ -29,7 +29,7 @@ describe("RouteAlertCta", () => {
     expect(screen.getByText("Price alert — Paris → New York")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("your@email.com")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Target price")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /create alert — free/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create alert" })).toBeInTheDocument();
   });
 
   it("opens an English upgrade modal when the free limit is reached", async () => {
@@ -47,7 +47,7 @@ describe("RouteAlertCta", () => {
     fireEvent.change(screen.getByPlaceholderText("Target price"), {
       target: { value: "500" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /create alert — free/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
 
     await waitFor(() => {
       expect(screen.getByTestId("upgrade-modal")).toHaveTextContent("en");

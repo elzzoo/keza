@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import type { MilesPriceRecord } from "@/data/milesPrices";
-import { isMilesReviewStale } from "@/lib/milesFreshness";
+import { MilesReviewDetails, milesReviewThreshold } from "./MilesReviewDetails";
 
 function isValidForexRate(rate: number | undefined): rate is number {
   return typeof rate === "number" && Number.isFinite(rate) && rate > 400 && rate < 800;
@@ -13,6 +13,8 @@ export function CalculateurClient({ programs, forexRate, lang = "fr", asOfDate }
   const [idx, setIdx]     = useState(0);
   const program           = programs[idx];
   const valueUsd          = useMemo(() => Math.round(miles * program.valueCents / 100), [miles, program]);
+  const locale = lang === "fr" ? "fr-FR" : "en-US";
+  const valueCentsLabel = program.valueCents.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 2 });
   const xofValue          = isValidForexRate(forexRate) ? Math.round(valueUsd * forexRate) : null;
 
   return (
@@ -28,9 +30,9 @@ export function CalculateurClient({ programs, forexRate, lang = "fr", asOfDate }
           className="w-full accent-blue-500"
         />
         <div className="flex justify-between mt-1">
-          <span className="text-xs text-muted">1 000</span>
-          <span className="text-sm font-black text-fg">{miles.toLocaleString()} miles</span>
-          <span className="text-xs text-muted">500 000</span>
+          <span className="text-xs text-muted">{(1000).toLocaleString(locale)}</span>
+          <span className="text-sm font-black text-fg">{miles.toLocaleString(locale)} miles</span>
+          <span className="text-xs text-muted">{(500000).toLocaleString(locale)}</span>
         </div>
       </div>
       <div>
@@ -46,12 +48,12 @@ export function CalculateurClient({ programs, forexRate, lang = "fr", asOfDate }
         </select>
       </div>
       <div className="bg-primary/10 border border-primary/20 rounded-xl p-5 text-center">
-        <p className="text-xs text-muted mb-1">{miles.toLocaleString()} {program.program} {lang === "en" ? "miles are worth approximately" : "miles valent environ"}</p>
+        <p className="text-xs text-muted mb-1">{miles.toLocaleString(locale)} {program.program} {lang === "en" ? "miles are worth approximately" : "miles valent environ"}</p>
         <p className="text-4xl font-black text-primary">${valueUsd}</p>
         <div className="flex flex-wrap justify-center gap-2 mt-2">
           {xofValue !== null ? (
             <span className="text-xs text-muted bg-surface-2 border border-border px-2 py-1 rounded-lg">
-              XOF <span className="text-fg font-semibold">{xofValue.toLocaleString("fr-FR")} FCFA</span>
+              XOF <span className="text-fg font-semibold">{xofValue.toLocaleString(locale)} FCFA</span>
             </span>
           ) : (
             <span className="text-xs text-muted bg-surface-2 border border-border px-2 py-1 rounded-lg">
@@ -60,13 +62,9 @@ export function CalculateurClient({ programs, forexRate, lang = "fr", asOfDate }
           )}
         </div>
         {xofValue !== null && <p className="text-xs text-muted mt-1">{lang === "en" ? "Approximate conversion" : "Conversion indicative"}</p>}
-        <p className="text-xs text-muted mt-3">{lang === "en" ? `Based on ${program.valueCents.toFixed(1)}¢ / mile · Confidence: ${program.confidence}` : `Basé sur ${program.valueCents.toFixed(1)}¢ / mile · Confiance : ${program.confidence}`}</p>
-        <p className="text-xs text-muted mt-1">
-          {lang === "en" ? "Value dated" : "Valeur datée du"} {program.lastUpdated}
-          {isMilesReviewStale(program.lastUpdated, asOfDate) && (
-            <span className="ml-2 font-semibold text-warning">{lang === "en" ? "Older estimate" : "Estimation ancienne"}</span>
-          )}
-        </p>
+        <p className="text-xs text-muted mt-3">{lang === "en" ? `Based on ${valueCentsLabel}¢ / mile · Confidence: ${program.confidence}` : `Basé sur ${valueCentsLabel}¢ / mile · Confiance : ${program.confidence}`}</p>
+        <MilesReviewDetails program={program} lang={lang} asOfDate={asOfDate} className="block text-xs text-muted mt-1" />
+        <p className="text-xs text-muted mt-1">{milesReviewThreshold(lang)}</p>
       </div>
     </div>
   );

@@ -157,7 +157,7 @@ export default async function EnRoutePage(
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/en` },
           { "@type": "ListItem", position: 2, name: "Flights", item: `${SITE_URL}/en/vol` },
           { "@type": "ListItem", position: 3, name: `${fromCity} → ${toCity}`, item: `${SITE_URL}/en/vol/${route}` },
         ],
@@ -418,8 +418,8 @@ export default async function EnRoutePage(
 
         {/* FR version link */}
         <p className="text-center text-xs text-subtle">
-          <Link href={`/vol/${route}`} className="hover:text-muted transition-colors">
-            Voir la version française →
+          <Link href={`/vol/${route}`} hrefLang="fr" className="hover:text-muted transition-colors">
+            French version →
           </Link>
         </p>
       </main>

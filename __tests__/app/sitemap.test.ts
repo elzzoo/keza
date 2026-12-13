@@ -13,6 +13,19 @@ describe("sitemap", () => {
   const pages = sitemap();
   const urls = new Set(pages.map((p) => p.url));
 
+  it("submits reciprocal FR and EN alternates for every canonical entry", () => {
+    const byUrl = new Map(pages.map((page) => [page.url, page]));
+    for (const page of pages) {
+      const languages = page.alternates?.languages;
+      expect(languages?.fr).toEqual(expect.any(String));
+      expect(languages?.en).toEqual(expect.any(String));
+      expect([languages?.fr, languages?.en]).toContain(page.url);
+      for (const alternate of [languages?.fr, languages?.en]) {
+        expect(byUrl.get(String(alternate))?.alternates?.languages).toEqual(languages);
+      }
+    }
+  });
+
   it("includes the /vol and /en/vol index pages", () => {
     expect(urls.has(`${SITE_URL}/vol`)).toBe(true);
     expect(urls.has(`${SITE_URL}/en/vol`)).toBe(true);

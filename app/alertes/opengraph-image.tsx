@@ -19,7 +19,7 @@ export default function Image() {
             Recevez une alerte dès que le prix chute sous votre seuil
           </span>
         </div>
-        {ogBottomBar("Alertes gratuites · mise à jour quotidienne")}
+        {ogBottomBar("3 alertes actives gratuites · Alertes illimitées avec Pro")}
       </>
     ),
     { width: OG_WIDTH, height: OG_HEIGHT }

@@ -7,18 +7,18 @@ import { SITE_URL } from "@/lib/siteConfig";
 export const metadata: Metadata = {
   title: "Price Alerts — Track Flights | Xalifly",
   description:
-    "Set price alerts for your flights. Get notified when prices drop or miles redemptions improve.",
+    "Track flight prices. 3 active alerts are free and a Pro subscription includes unlimited alerts.",
   openGraph: {
     title: "Price Alerts — Track Flights | Xalifly",
     description:
-      "Set price alerts for your flights. Get notified when prices drop or miles redemptions improve.",
+      "Track flight prices. 3 active alerts are free and a Pro subscription includes unlimited alerts.",
     url: `${SITE_URL}/en/alertes`,
   },
   twitter: {
     card: "summary_large_image",
     title: "Price Alerts — Track Flights | Xalifly",
     description:
-      "Set price alerts for your flights. Get notified when prices drop or miles redemptions improve.",
+      "Track flight prices. 3 active alerts are free and a Pro subscription includes unlimited alerts.",
   },
   alternates: {
     canonical: `${SITE_URL}/en/alertes`,

@@ -8,13 +8,13 @@ import { DataTrustPanel } from "@/components/DataTrustPanel";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { SITE_URL } from "@/lib/siteConfig";
-import { isMilesReviewStale } from "@/lib/milesFreshness";
+import { MilesReviewDetails } from "@/app/calculateur/MilesReviewDetails";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Calculateur de valeur miles — Xalifly",
-  description: "Combien valent vos miles Flying Blue, Aeroplan, LifeMiles en euros ? Calculateur instantané par programme de fidélité.",
+  description: "Combien valent vos miles Flying Blue, Aeroplan, LifeMiles en dollars US ? Calculateur instantané par programme de fidélité.",
   alternates: {
     canonical: `${SITE_URL}/calculateur`,
     languages: {
@@ -54,7 +54,7 @@ export default async function CalculateurPage() {
               Valeur de référence par programme
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              Valeurs de marché — sources : ThePointsGuy, NerdWallet, AwardWallet
+              Le calculateur multiplie vos miles par la valeur de référence du programme, en cents US par mile.
             </p>
           </div>
           <table className="w-full text-sm">
@@ -70,12 +70,9 @@ export default async function CalculateurPage() {
                 <tr key={p.program} className="border-b border-border/50 hover:bg-surface-2 transition-colors">
                   <td className="px-5 py-3 font-medium text-fg">
                     {p.program}
-                    <span className="block text-xs font-normal text-muted">
-                      Valeur datée du {p.lastUpdated}
-                      {isMilesReviewStale(p.lastUpdated, asOfDate) && <span className="font-semibold text-warning"> · Ancienne</span>}
-                    </span>
+                    <MilesReviewDetails program={p} lang="fr" asOfDate={asOfDate} className="block text-xs font-normal text-muted" />
                   </td>
-                  <td className="px-5 py-3 text-right font-bold text-primary">{p.valueCents.toFixed(1)}¢</td>
+                  <td className="px-5 py-3 text-right font-bold text-primary">{p.valueCents.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}¢</td>
                   <td className="px-5 py-3 text-right">
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                       p.confidence === "HIGH"   ? "bg-success/10 text-success" :

@@ -1,3 +1,5 @@
+export const MILES_REVIEW_MAX_AGE_DAYS = 90;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function parseUtcDay(value: string): number | null {
@@ -12,5 +14,5 @@ export function isMilesReviewStale(lastUpdated: string, asOfDate = new Date().to
   const asOf = parseUtcDay(asOfDate);
   if (reviewed === null || asOf === null) return true;
   const ageDays = (asOf - reviewed) / DAY_MS;
-  return ageDays < 0 || ageDays > 90;
+  return ageDays < 0 || ageDays > MILES_REVIEW_MAX_AGE_DAYS;
 }

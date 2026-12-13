@@ -27,8 +27,8 @@ export function ProUpgradeCard({ daysLeft, lang = "fr" }: ProUpgradeCardProps) {
           </h3>
           <p className="text-sm text-amber-800 mb-4">
             {fr
-              ? "Passe à Xalifly Pro pour débloquer l'historique des prix sur 6 mois et les alertes multi-passagers."
-              : "Upgrade to Xalifly Pro to unlock 6-month price history and multi-passenger alerts."}
+              ? "Passez à Xalifly Pro pour accéder à l’historique des prix sur 30 jours et aux alertes illimitées."
+              : "Upgrade to Xalifly Pro for 30-day price history and unlimited alerts."}
           </p>
         </div>
       </div>

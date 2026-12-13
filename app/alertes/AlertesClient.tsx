@@ -206,7 +206,7 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
         localStorage.removeItem(TOKEN_STORAGE_KEY);
         setManageToken("");
         setAccessNotice(initialLang === "fr"
-          ? "Ce lien de gestion n'est plus valide. Demande un nouveau lien ci-dessous."
+          ? "Ce lien de gestion n'est plus valide. Demandez un nouveau lien ci-dessous."
           : "This management link is no longer valid. Request a new link below.");
         return;
       }
@@ -348,46 +348,20 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
               ? "Saisissez votre email pour recevoir un lien sécurisé de gestion."
               : "Enter your email to receive a secure management link."}
           </p>
+          <p className="mt-2 text-sm text-muted">
+            {fr
+              ? "3 alertes actives gratuites, avec des alertes supplémentaires par parrainage."
+              : "3 active alerts are free, with extra alerts available through referrals."}{" "}
+            <Link href={proHref} className="text-primary hover:underline">
+              {fr ? "Alertes illimitées avec l’abonnement Pro" : "Unlimited alerts with a Pro subscription"}
+            </Link>
+          </p>
         </div>
 
         {/* Push notifications opt-in */}
         <ErrorBoundary lang={lang} fallback={<div className="text-xs text-red-400 mb-4">Failed to load push notifications</div>}>
           <PushAlertButton lang={lang} email={email} token={manageToken} />
         </ErrorBoundary>
-
-        {/* Multi-passenger selector (gated) */}
-        <div className="mt-6 mb-8">
-          {hasProAccess ? (
-            <div>
-              <label className="block text-sm font-semibold text-fg mb-2">
-                {fr ? "Nombre de passagers" : "Number of passengers"}
-              </label>
-              <select name="passengers" defaultValue="1" className="w-full bg-surface border border-border rounded-xl px-3 py-2.5 text-sm text-fg focus:outline-none focus:border-primary/50 transition-colors">
-                <option value="1">1 {fr ? "passager" : "passenger"}</option>
-                <option value="2">2 {fr ? "passagers" : "passengers"}</option>
-                <option value="3">3 {fr ? "passagers" : "passengers"}</option>
-                <option value="4">4 {fr ? "passagers" : "passengers"}</option>
-              </select>
-            </div>
-          ) : (
-            <div className="rounded-lg bg-amber-50 border border-amber-200 p-4 mb-4">
-              <p className="text-sm text-amber-800 font-semibold mb-2">
-                {fr ? "Alertes multi-passagers (Pro uniquement)" : "Multi-passenger alerts (Pro only)"}
-              </p>
-              <p className="text-xs text-amber-700 mb-3">
-                {fr
-                  ? "Configurez des alertes pour 2, 3 ou 4 passagers avec Xalifly Pro."
-                  : "Configure alerts for 2, 3, or 4 passengers with Xalifly Pro."}
-              </p>
-              <Link
-                href={proHref}
-                className="inline-block text-sm text-amber-700 font-bold underline"
-              >
-                {fr ? "Passer à Xalifly Pro →" : "Upgrade to Xalifly Pro →"}
-              </Link>
-            </div>
-          )}
-        </div>
 
         {/* Email form */}
         <form onSubmit={handleFetch} className="flex gap-2 mt-4 mb-8">
@@ -396,7 +370,7 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder={fr ? "ton@email.com" : "your@email.com"}
+            placeholder={fr ? "vous@exemple.com" : "your@email.com"}
             className="flex-1 bg-surface border border-border rounded-xl px-3 py-2.5 text-sm text-fg placeholder:text-subtle focus:outline-none focus:border-primary/50 transition-colors"
           />
           <button
@@ -461,12 +435,12 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
               {!hasProAccess && alerts.length >= 3 && (
                 <div className="rounded-lg border border-primary/25 bg-primary/10 p-4">
                   <p className="text-sm font-semibold text-fg">
-                    {fr ? "Limite gratuite atteinte" : "Free alert limit reached"}
+                    {fr ? "Offre Pro" : "Pro plan"}
                   </p>
                   <p className="mt-1 text-xs text-muted">
                     {fr
-                      ? "Vous surveillez déjà 3 routes. Xalifly Pro débloque les alertes illimitées et les alertes multi-passagers."
-                      : "You are already tracking 3 routes. Xalifly Pro unlocks unlimited alerts and multi-passenger alerts."}
+                      ? "L’abonnement Xalifly Pro inclut les alertes illimitées."
+                      : "The Xalifly Pro subscription includes unlimited alerts."}
                   </p>
                   <Link
                     href={proHref}

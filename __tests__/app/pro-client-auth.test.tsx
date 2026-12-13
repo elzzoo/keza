@@ -47,10 +47,10 @@ describe("ProClient auth redirect", () => {
     global.fetch = fetchMock as typeof fetch;
     render(<ProClient isLoggedIn lang="fr" />);
 
-    fireEvent.change(screen.getByPlaceholderText("ton@email.com"), {
+    fireEvent.change(screen.getByPlaceholderText("vous@exemple.com"), {
       target: { value: "alex@example.com" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Passer en Pro — 9\$ \/ mois/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Passer en Pro — 9 \$ US \/ mois/i }));
 
     await waitFor(() => expect(screen.getByText("Vous êtes sur la liste !")).toBeInTheDocument());
     expect(screen.getByText(/n°4 sur la liste/)).toBeInTheDocument();
@@ -73,7 +73,7 @@ describe("ProClient auth redirect", () => {
     fireEvent.change(screen.getByPlaceholderText("you@example.com"), {
       target: { value: "alex@example.com" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Upgrade to Pro — \$9 \/ month/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Upgrade to Pro — US\$9 \/ month/i }));
 
     await waitFor(() => expect(screen.getByText("Checkout temporarily unavailable")).toBeInTheDocument());
     expect(screen.queryByText("You're on the list!")).not.toBeInTheDocument();

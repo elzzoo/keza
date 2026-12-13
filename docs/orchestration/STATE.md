@@ -10,6 +10,15 @@ Updated: 2026-12-13 (Africa/Dakar)
 - Recherche SSE : après 150 ms de cache en attente, le chargement des valeurs miles et promotions démarre en parallèle. Sur cache manquant simulé à 1,5 s et chargement de prix à 6 s, le premier lot passe de 7,5 s à 6,15 s. Le test vérifie les prix et l'ordre du lot final. `first_result_time` mesure le délai serveur jusqu'à l'émission du premier événement SSE non vide sur les recherches menées à terme. La latence réelle reste à mesurer.
 - Vérifications : Jest 2 697 réussis, 13 ignorés. TypeScript, lint, typage du spec, lecture YAML et `git diff --check` réussis. Build et production non vérifiés.
 - Reprise / passation Claude : vérifier les deux specs du job E2E avec Chromium et un serveur local sans jetons. Mesurer ensuite le premier lot en production si un contrôle externe est autorisé. Toute mise en production du webhook reste soumise à la décision humaine prévue par le protocole.
+## Lot produit local du 13/12
+
+- Branche `codex/batch-f`, base `d8fee28`. Lot P2-02, P2-03, P2-04, P3-02. Aucun commit ni déploiement.
+- Recherche déjà annoncée comme gratuite. Alertes et écrans de souscription FR/EN précisent le quota gratuit et l’abonnement Pro à 9 $ US par mois. L’essai de 7 jours est présenté selon l’admissibilité. Les alertes multi-passagers et l’accès anticipé ont été retirés de la présentation. L’historique affiché couvre 30 jours selon les données disponibles et le push n’est plus présenté comme un avantage exclusif de Pro.
+- Le calculateur présente, pour chaque valeur existante, la date de revue, la source enregistrée ou la mention « Estimation interne », et le seuil de 90 jours. Les valeurs et les dates du référentiel sont conservées.
+- Navigation, fils d’Ariane et aperçus sociaux anglais corrigés. Les canonicals et paires hreflang du sitemap existaient déjà et ont été vérifiés. Le retour après paiement en anglais mène encore à `/pro?upgraded=1` via le module Lemon Squeezy exclu du lot.
+- Le portefeuille reste en saisie manuelle. Aucun appel d’interface actif n’a été trouvé pour les recommandations ML ou les itinéraires multi-trajets. Leurs usages expérimentaux sont inventoriés dans `docs/audits/2026-10-22-feature-readiness.md`.
+- Vérifications hors ligne. Les trois suites ciblées ont échoué avant correction. Jest final a validé 2 699 tests dans 307 suites, avec 13 tests ignorés. TypeScript, lint et `git diff --check` passent. Le cache Jest dédié a été supprimé. Aucun E2E ni build de production dans ce lot local.
+- Handoff Claude. Relire le diff local pour la reprise. Traiter la langue du retour de paiement seulement dans un lot autorisant l’intervention sur Lemon Squeezy.
 
 ## Previous run (2026-10-18)
 

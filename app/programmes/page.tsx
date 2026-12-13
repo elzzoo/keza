@@ -9,7 +9,6 @@ import { DataTrustPanel } from "@/components/DataTrustPanel";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { SITE_URL } from "@/lib/siteConfig";
-import { formatOldestMilesReview } from "@/lib/milesReview";
 
 // Dynamically import ProgramsTable with ProgramListSkeleton fallback
 // Lazy loads on-demand to reduce main bundle size
@@ -46,7 +45,6 @@ export const metadata: Metadata = {
 };
 
 export default function ProgrammesPage() {
-  const latestReview = formatOldestMilesReview("fr");
 
   return (
     <div className="min-h-screen bg-bg flex flex-col">
@@ -71,7 +69,7 @@ export default function ProgrammesPage() {
             33 programmes analysés — airlines, hôtels, cartes de transfert. Score Xalifly calculé sur la valeur du mile, les partenaires disponibles et la flexibilité d&apos;utilisation.
           </p>
           <p className="text-xs text-muted/60 mt-1">
-            Miles revus : {latestReview} · Sources : ThePointsGuy, NerdWallet, AwardWallet
+            Le catalogue affiche des estimations internes. Consultez les <Link href="/calculateur" className="text-primary hover:underline">valeurs de référence et leurs dates de revue</Link>.
           </p>
         </div>
 
@@ -88,7 +86,7 @@ export default function ProgrammesPage() {
         <div className="mt-10 bg-surface border border-border rounded-2xl p-5">
           <h2 className="text-sm font-bold text-fg mb-2">Comment Xalifly calcule le Score</h2>
           <p className="text-xs text-muted leading-relaxed">
-            Le Score Xalifly (0–100) combine trois critères : la <strong className="text-fg">valeur estimée du mile</strong> (50%) basée sur les valuations de marché de ThePointsGuy et NerdWallet, le <strong className="text-fg">nombre de partenaires de transfert</strong> (30%) qui détermine la flexibilité d&apos;alimentation du programme, et la <strong className="text-fg">flexibilité d&apos;utilisation</strong> (20%) évaluant la facilité à obtenir des sièges prime. Les valeurs sont mises à jour manuellement 2 à 4 fois par an.
+            Le Score Xalifly (0–100) combine trois critères : la <strong className="text-fg">valeur estimée du mile</strong> (50%), le <strong className="text-fg">nombre de partenaires de transfert</strong> (30%) qui détermine la flexibilité d&apos;alimentation du programme, et la <strong className="text-fg">flexibilité d&apos;utilisation</strong> (20%) évaluant la facilité à obtenir des sièges prime.
           </p>
         </div>
 

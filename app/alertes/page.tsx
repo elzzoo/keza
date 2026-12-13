@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/siteConfig";
 export const metadata: Metadata = {
   title: "Mes alertes prix | Xalifly",
   description:
-    "Gérez vos alertes prix Xalifly — recevez un email quand un tarif baisse de 10%+.",
+    "Suivez les prix de vos vols. 3 alertes actives sont gratuites et l’abonnement Pro inclut les alertes illimitées.",
   alternates: {
     canonical: `${SITE_URL}/alertes`,
     languages: {

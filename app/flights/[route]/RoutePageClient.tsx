@@ -271,7 +271,7 @@ export function RoutePageClient({
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 pb-12">
         {/* Breadcrumb */}
         <nav className="pt-4 pb-2 text-xs text-muted">
-          <Link href="/" className="hover:text-fg transition-colors">Xalifly</Link>
+          <Link href={fr ? "/" : "/en"} className="hover:text-fg transition-colors">Xalifly</Link>
           <span className="mx-1.5">/</span>
           <span className="text-fg">{from} → {to}</span>
         </nav>
@@ -617,10 +617,10 @@ export function RoutePageClient({
             ) : (
               <div className="bg-surface-2 border border-dashed border-primary/40 rounded-xl px-6 py-8 text-center">
                 <p className="text-sm text-muted mb-3">
-                  {fr ? "Historique 6 mois disponible en Pro" : "6-month price history available in Pro"}
+                  {fr ? "Historique des prix sur 30 jours avec Pro" : "30-day price history with Pro"}
                 </p>
                 <Link href={proHref} className="inline-block bg-primary text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-primary/80 transition-colors">
-                  {fr ? "Essayer gratuitement" : "Try for free"}
+                  {fr ? "Voir l’offre Pro" : "View Pro plan"}
                 </Link>
               </div>
             )}
@@ -652,7 +652,7 @@ export function RoutePageClient({
                     return (
                       <Link
                         key={route}
-                        href={`/flights/${route}`}
+                        href={`${fr ? "" : "/en"}/flights/${route}`}
                         className="bg-surface-2 border border-border rounded-xl px-4 py-3 hover:border-primary/40 hover:bg-primary/5 transition-all group"
                       >
                         <div className="flex items-center gap-1.5 text-sm">

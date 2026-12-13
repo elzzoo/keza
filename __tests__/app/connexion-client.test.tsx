@@ -25,7 +25,7 @@ describe("ConnexionClient", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Continuer avec Google" }));
 
-    expect(screen.getByText("Tes données ne sont jamais vendues ou louées.")).toBeInTheDocument();
+    expect(screen.getByText("Nous ne vendons ni ne louons vos données.")).toBeInTheDocument();
     expect(screen.getByText("Politique de confidentialité")).toHaveAttribute("href", "/confidentialite");
     expect(screen.getByTestId("header")).toHaveTextContent("fr");
     expect(screen.getByTestId("footer")).toHaveTextContent("fr");

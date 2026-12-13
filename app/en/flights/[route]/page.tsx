@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    openGraph: { title, description, type: "website", url: `${SITE_URL}/en/flights/${route}` },
+    openGraph: { title, description, type: "website", locale: "en_US", url: `${SITE_URL}/en/flights/${route.toUpperCase()}` },
     twitter: {
       card: "summary_large_image",
       title,
@@ -109,8 +109,8 @@ export default async function EnRoutePage({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Xalifly", item: SITE_URL },
-      { "@type": "ListItem", position: 2, name: "Flights", item: `${SITE_URL}/en/flights` },
+      { "@type": "ListItem", position: 1, name: "Xalifly", item: `${SITE_URL}/en` },
+      { "@type": "ListItem", position: 2, name: "Flights", item: `${SITE_URL}/en/vol` },
       {
         "@type": "ListItem",
         position: 3,

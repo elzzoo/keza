@@ -69,6 +69,11 @@ describe("/vol SEO metadata", () => {
 });
 
 describe("/en/vol SEO metadata", () => {
+  it("declares the English social preview locale", async () => {
+    const { metadata } = await import("@/app/en/vol/page");
+    expect(metadata.openGraph).toMatchObject({ locale: "en_US", url: `${SITE_URL}/en/vol` });
+  });
+
   it("canonicalizes EN corridor pages to the equivalent /en/flights route", async () => {
     const { generateMetadata: generateEnVolRouteMetadata } = await import("@/app/en/vol/[route]/page");
     const metadata = await generateEnVolRouteMetadata({
@@ -125,6 +130,11 @@ describe("/vol route detail layout", () => {
         params: Promise.resolve({ route: "dss-cdg" }),
       })
     );
+
+    expect(screen.getByRole("link", { name: /french version/i }).getAttribute("hreflang")).toBe("fr");
+    const schema = JSON.parse(document.head.querySelector('script[type="application/ld+json"]')?.textContent ?? "{}");
+    const breadcrumb = schema["@graph"].find((entry: { "@type": string }) => entry["@type"] === "BreadcrumbList");
+    expect(breadcrumb.itemListElement[0].item).toBe(`${SITE_URL}/en`);
 
     expect(screen.getByTestId("header").textContent).toBe("en");
     expect(screen.getByTestId("footer").textContent).toBe("en");

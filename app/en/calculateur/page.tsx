@@ -9,7 +9,7 @@ import { DataTrustPanel } from "@/components/DataTrustPanel";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { SITE_URL } from "@/lib/siteConfig";
-import { isMilesReviewStale } from "@/lib/milesFreshness";
+import { MilesReviewDetails } from "@/app/calculateur/MilesReviewDetails";
 
 export const dynamic = "force-dynamic";
 
@@ -68,7 +68,7 @@ export default async function EnCalculateurPage() {
               Reference value by program
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              Market values — sources: ThePointsGuy, NerdWallet, AwardWallet
+              The calculator multiplies your miles by the program’s reference value in US cents per mile.
             </p>
           </div>
           <table className="w-full text-sm">
@@ -84,12 +84,9 @@ export default async function EnCalculateurPage() {
                 <tr key={p.program} className="border-b border-border/50 hover:bg-surface-2 transition-colors">
                   <td className="px-5 py-3 font-medium text-fg">
                     {p.program}
-                    <span className="block text-xs font-normal text-muted">
-                      Value dated {p.lastUpdated}
-                      {isMilesReviewStale(p.lastUpdated, asOfDate) && <span className="font-semibold text-warning"> · Older</span>}
-                    </span>
+                    <MilesReviewDetails program={p} lang="en" asOfDate={asOfDate} className="block text-xs font-normal text-muted" />
                   </td>
-                  <td className="px-5 py-3 text-right font-bold text-primary">{p.valueCents.toFixed(1)}¢</td>
+                  <td className="px-5 py-3 text-right font-bold text-primary">{p.valueCents.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}¢</td>
                   <td className="px-5 py-3 text-right">
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                       p.confidence === "HIGH"   ? "bg-success/10 text-success" :

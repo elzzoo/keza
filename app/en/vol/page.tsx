@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     description: "Explore 50+ routes with indicative miles estimates. Check fares for your dates before booking.",
     url: `${SITE_URL}/en/vol`,
     siteName: "Xalifly",
-    images: [{ url: `${SITE_URL}/api/og`, width: 1200, height: 630 }],
+    locale: "en_US",
   },
 };
 

@@ -393,7 +393,7 @@ export function PriceAlertForm({ from, to, cabin, currentPrice, lang, formatPric
         <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-3">
           <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-400">
             <AlertIcon name="lock" className="h-4 w-4" />
-            {lang === "fr" ? "Limite gratuite atteinte — 3 alertes max" : "Free limit reached — 3 alerts max"}
+            {lang === "fr" ? "Limite de l’offre gratuite atteinte" : "Free plan alert limit reached"}
           </p>
           <div className="flex flex-col gap-2">
             <button
