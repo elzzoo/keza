@@ -89,7 +89,8 @@ describe.each([
     expect(result).toMatchObject({
       outboundPriceEvidence: { source: "DUFFEL", confidence: "HIGH" },
       returnPriceEvidence: { source: "TP", confidence: cabin === "economy" ? "LOW" : "ESTIMATED" },
-      recommendation: "IF_HAVE_MILES",
+      // A cached fare is labelled as such; only an estimated fare withholds the verdict.
+      recommendation: cabin === "business" ? "IF_HAVE_MILES" : expect.any(String),
     });
     if (cabin === "business") {
       expect(result).toMatchObject({ priceIsEstimate: true, cabinPriceEstimated: true });

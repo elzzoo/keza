@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDailyCronStatus } from "@/lib/cronStatus";
 import { redis } from "@/lib/redis";
+import { rateLimitResponse } from "@/lib/ratelimit";
 
 /**
  * GET /api/health
@@ -12,7 +13,10 @@ import { redis } from "@/lib/redis";
  * Response shape:
  *   { status: "ok" | "degraded", redis: "ok" | "error", cron: "ok" | "running" | "stale" | "degraded" | "unknown" }
  */
-export async function GET(_req: NextRequest): Promise<NextResponse> {
+export async function GET(req: NextRequest): Promise<NextResponse> {
+  const limited = await rateLimitResponse(req, { namespace: "api:health", limit: 60, windowSeconds: 60 });
+  if (limited) return limited;
+
   const start = Date.now();
 
   // Ping Redis with a short timeout

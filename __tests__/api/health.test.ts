@@ -100,7 +100,7 @@ describe("GET /api/health", () => {
     expect(data.status).toBe("degraded");
     expect(data.redis).toBe("ok");
     expect(data.cron).toBe("stale");
-    expect(mockRateLimitResponse).not.toHaveBeenCalled();
+    expect(mockRateLimitResponse).toHaveBeenCalled();
     expect(mockRedisSet).not.toHaveBeenCalled();
     expect(mockSend).not.toHaveBeenCalled();
   });

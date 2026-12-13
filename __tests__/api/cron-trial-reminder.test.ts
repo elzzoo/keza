@@ -28,6 +28,10 @@ jest.mock("@/lib/resend", () => ({
   sendTrialReminderEmail: (...args: unknown[]) => mockSendTrialReminderEmail(...args),
 }));
 
+const mockHealthAlert = jest.fn(async () => undefined);
+jest.mock("@/lib/cronStatus", () => ({ getDailyCronStatus: jest.fn(async () => ({ health: "stale" })) }));
+jest.mock("@/lib/cronAlerting", () => ({ maybeSendDailyCronHealthAlert: (...args: unknown[]) => mockHealthAlert(...(args as [])) }));
+
 jest.mock("@/lib/logger", () => ({
   logWarn: jest.fn(),
   logError: jest.fn(),
@@ -76,4 +80,14 @@ describe("/api/cron/trial-reminder", () => {
     expect(res.status).toBe(401);
     expect(mockRedisSmembers).not.toHaveBeenCalled();
   });
+});
+
+it("checks the daily jobs from this authenticated run", async () => {
+  mockHealthAlert.mockClear();
+  mockRateLimitResponse.mockResolvedValue(null);
+  mockHasCronSecret.mockReturnValue(true);
+  mockRedisSmembers.mockResolvedValue([]);
+  const { GET } = await import("@/app/api/cron/trial-reminder/route");
+  await GET(new Request("http://localhost/api/cron/trial-reminder"));
+  expect(mockHealthAlert).toHaveBeenCalledWith({ health: "stale" }, "cron:trial-reminder");
 });

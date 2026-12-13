@@ -116,8 +116,7 @@ export function enrich(
     ? returnPriceEvidence
     : outboundPriceEvidence;
   const priceIsEstimate = weakestEvidence.confidence === "ESTIMATED";
-  const totalIsUnverified = priceIsEstimate || (returnPriceEvidence && weakestEvidence.confidence !== "HIGH");
-  const safeRecommendation = totalIsUnverified ? "IF_HAVE_MILES" : comparison.recommendation;
+  const safeRecommendation = priceIsEstimate ? "IF_HAVE_MILES" : comparison.recommendation;
 
   const result: FlightResult = {
     from: f.from,

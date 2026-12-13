@@ -32,7 +32,7 @@ function failingJobs(status: DailyCronStatus): string[] {
 
 export async function maybeSendDailyCronHealthAlert(
   status: DailyCronStatus,
-  source: "api:health" | "api:admin:cron:status" = "api:health",
+  source: "api:health" | "api:admin:cron:status" | "cron:trial-reminder" = "api:health",
 ): Promise<CronHealthAlertResult> {
   if (status.health !== "stale" && status.health !== "degraded") {
     return { attempted: false, sent: false, reason: "healthy" };

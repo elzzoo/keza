@@ -5,6 +5,8 @@ import { rateLimitResponse } from "@/lib/ratelimit";
 import { needsTrialReminder } from "@/lib/lemonsqueezy";
 import { sendTrialReminderEmail } from "@/lib/resend";
 import { hasCronSecret } from "@/lib/auth";
+import { getDailyCronStatus } from "@/lib/cronStatus";
+import { maybeSendDailyCronHealthAlert } from "@/lib/cronAlerting";
 
 // Unified handler for both GET (Vercel Cron) and POST (Inngest, backup dispatcher)
 async function handleTrialReminder() {
@@ -14,6 +16,12 @@ async function handleTrialReminder() {
     // a Sentry entry for a routine, expected event. Plain console.log keeps
     // it visible in Vercel function logs without the Sentry noise.
     console.log("[cron/trial-reminder] Starting trial reminder scan");
+
+    try {
+      await maybeSendDailyCronHealthAlert(await getDailyCronStatus(), "cron:trial-reminder");
+    } catch (err) {
+      logWarn("[cron/trial-reminder] Failed to check daily cron health", String(err));
+    }
 
     const pendingKeys = await redis.smembers("keza:trial:pending_reminders");
     let reminded = 0;

@@ -18,7 +18,7 @@ function redact(value: unknown, seen: WeakMap<object, unknown>): unknown {
 
   const prototype = Object.getPrototypeOf(value);
   if (prototype !== Object.prototype && prototype !== null) return value;
-  const result = Object.create(null) as Record<string, unknown>;
+  const result: Record<string, unknown> = {};
   seen.set(value, result);
   for (const [key, item] of Object.entries(value)) {
     const safeKey = key.replace(EMAIL_ADDRESS, "[Filtered]");
