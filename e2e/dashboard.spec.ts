@@ -277,116 +277,16 @@ test.describe("Event Tracking APIs", () => {
     expect(body.error).toMatch(/route|required/i);
   });
 
-  test("POST /api/analytics/conversion with valid data returns 200 and conversionId", async ({
-    request,
-  }) => {
+  test("POST /api/analytics/conversion refuses revenue reported by a browser", async ({ request }) => {
     const response = await request.post("/api/analytics/conversion", {
-      data: {
-        userId: "user-123",
-        route: "CDG-DKR",
-        priceUSD: 450.99,
-        conversionValue: 5000,
-        pricingSource: "DUFFEL",
-        program: "MILES",
-        milesBurned: 5000,
-      },
+      data: { userId: "user-123", route: "CDG-DKR", priceUSD: 450, conversionValue: 5000, pricingSource: "DUFFEL" },
     });
-
-    if (response.status() === 404) {
-      test.skip();
-    }
-
-    expect(response.status()).toBe(200);
-    const body = await response.json();
-    expect(body.success).toBe(true);
-    expect(body.conversionId).toBeTruthy();
-    expect(body.route).toBe("CDG-DKR");
-    expect(body.priceUSD).toBe(450.99);
+    expect(response.status()).toBe(410);
   });
 
-  test("POST /api/analytics/conversion with invalid route returns 400", async ({ request }) => {
-    const response = await request.post("/api/analytics/conversion", {
-      data: {
-        userId: "user-123",
-        route: "TOOLONG",
-        priceUSD: 450,
-        conversionValue: 5000,
-        pricingSource: "DUFFEL",
-      },
-    });
 
-    if (response.status() === 404) {
-      test.skip();
-    }
 
-    expect(response.status()).toBe(400);
-    const body = await response.json();
-    expect(body.error).toBeTruthy();
-  });
 
-  test("POST /api/analytics/conversion with zero price returns 400", async ({ request }) => {
-    const response = await request.post("/api/analytics/conversion", {
-      data: {
-        userId: "user-123",
-        route: "CDG-DKR",
-        priceUSD: 0,
-        conversionValue: 5000,
-        pricingSource: "DUFFEL",
-      },
-    });
-
-    if (response.status() === 404) {
-      test.skip();
-    }
-
-    expect(response.status()).toBe(400);
-    const body = await response.json();
-    expect(body.error).toBeTruthy();
-    expect(body.error).toMatch(/price|greater/i);
-  });
-
-  test("POST /api/analytics/conversion with missing userId returns 400", async ({ request }) => {
-    const response = await request.post("/api/analytics/conversion", {
-      data: {
-        route: "CDG-DKR",
-        priceUSD: 450,
-        conversionValue: 5000,
-        pricingSource: "DUFFEL",
-      },
-    });
-
-    if (response.status() === 404) {
-      test.skip();
-    }
-
-    expect(response.status()).toBe(400);
-    const body = await response.json();
-    expect(body.error).toBeTruthy();
-    expect(body.error).toMatch(/userId|required/i);
-  });
-
-  test("POST /api/analytics/conversion with invalid pricingSource returns 400", async ({
-    request,
-  }) => {
-    const response = await request.post("/api/analytics/conversion", {
-      data: {
-        userId: "user-123",
-        route: "CDG-DKR",
-        priceUSD: 450,
-        conversionValue: 5000,
-        pricingSource: "INVALID",
-      },
-    });
-
-    if (response.status() === 404) {
-      test.skip();
-    }
-
-    expect(response.status()).toBe(400);
-    const body = await response.json();
-    expect(body.error).toBeTruthy();
-    expect(body.error).toMatch(/pricingSource|DUFFEL|TP/i);
-  });
 });
 
 // ── ALERT EVENT TRACKING API TESTS ─────────────────────────────────────────
@@ -484,19 +384,6 @@ test.describe("Error Handling", () => {
     expect([200, 400, 500]).toContain(response.status());
   });
 
-  test("conversion API enforces required fields validation", async ({ request }) => {
-    const response = await request.post("/api/analytics/conversion", {
-      data: {}, // Empty body
-    });
-
-    if (response.status() === 404) {
-      test.skip();
-    }
-
-    expect(response.status()).toBe(400);
-    const body = await response.json();
-    expect(body.error).toBeTruthy();
-  });
 
   test("search API handles very large route payload", async ({ request }) => {
     const largeRoute = "A".repeat(1000); // Oversized route string
