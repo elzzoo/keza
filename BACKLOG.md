@@ -1,6 +1,55 @@
 # Backlog Xalifly (KEZA)
 
-## Backlog courant - 2026-10-18
+## Backlog courant - 2026-12-13
+
+Base `80e8490`. Preuves : [audit 360 du 13/12](docs/audits/2026-12-13-audit-360.md). Tout ce qui suit la section "Archives" est historique.
+
+Regle : les prix justes d'abord. Aucune nouvelle fonctionnalite tant qu'un P0 est ouvert.
+
+### Autonome (ni paiement, ni auth, ni base, ni email reel)
+
+| ID | P | Action | Taille |
+| --- | --- | --- | --- |
+| A-01 | P0 | Prix de groupe multiplie deux fois (Duffel, Amadeus). | S |
+| A-02 | P0 | Aller-retour sans vol retour affiche au prix de l'aller. | S |
+| A-03 | P0 | Travelpayouts : ne garder que le jour demande. | M |
+| A-04 | P0 | Verdict unique : cartes, tri, badge "Meilleure offre" et bloc du haut comparent au billet le moins cher. | M |
+| A-05 | P0 | Carte mobile : badges qui recouvrent le titre ; menu bureau tronque. | S |
+| A-06 | P1 | Preuve du total = la plus faible des deux trajets. | S |
+| A-07 | P1 | Transfert de points presente comme achat de miles ; achat non source hors verdict principal. | M |
+| A-08 | P1 | Bonus expire servi depuis le cache. | S |
+| A-09 | P1 | Segment incompatible ignore si un transporteur independant est present. | S |
+| A-10 | P1 | Place vue liee a l'itineraire exact (vols, cabine, passagers). | M |
+| A-11 | P1 | Retirer "en temps reel", unifier le vouvoiement, expliquer l'ecart avec le calendrier. | S |
+| A-12 | P1 | Partage et comparateur de dates : garder passagers et date retour. | S |
+| A-13 | P1 | Portefeuille : separer points source et miles cible. | S |
+| A-14 | P1 | Deux actions distinctes : voir le tarif / verifier chez le programme, avec fiche a copier. | M |
+| A-15 | P1 | Echeance commune Travelpayouts (12 s possibles pour un budget de 10 s). | M |
+| A-16 | P2 | Ne pas mettre en cache une panne ; taux de change avec expiration. | S |
+| A-17 | P2 | Source "REAL" reservee aux bareme reels ; remises affichees a part. | S |
+| A-18 | P2 | Premier lot SSE sans attendre Amadeus ; resultats charges apres soumission. | M |
+| A-19 | P2 | Accessibilite (programmes, dates, modale) ; scan des dependances en CI. | M |
+| A-20 | P2 | Vue par itineraire : tous les programmes et voies d'acquisition. | L |
+
+### Demande votre accord
+
+| ID | P | Action | Touche |
+| --- | --- | --- | --- |
+| V-01 | P0 | Revenus declarables anonymement (ancien P0-01, correctif `779e7e5` pret). | paiements |
+| V-02 | P0 | Essai Pro renouvelable (ancien P0-02). | auth |
+| V-03 | P0 | Cron qui annonce un succes avant confirmation (ancien P0-03, correctif `fa85eec` pret). | emails |
+| V-04 | P1 | Webhook Pro : mise a jour perdue possible ; checkout sans session. | paiements |
+| V-05 | P1 | Alertes au nom d'un tiers, push vers URL arbitraire, emails dans les URL. | auth, base, emails |
+| V-06 | P1 | `/api/health` peut envoyer un email ; sauvegarde et restauration d'alertes non prouvees. | base, emails |
+| V-07 | P1 | Alertes "sieges" et "miles" qui ne surveillent pas des places prime : renommer (autonome) puis refaire (base). | base |
+
+### Decisions exterieures
+
+Duffel en production, message a Seats.aero, avis juridique, premier corridor et 10 entretiens.
+
+Fermes depuis le 18/10 : P0-04 (cache par profil), en-tete Amadeus de P1-04.
+
+## Archives - backlog du 2026-10-18 (non a jour)
 
 Base `e1bb3d5` sur `main`. Audit et preuves: [audit 360](docs/audits/2026-10-18-audit-360.md). Les sections sous "Archives" ci-dessous sont des notes historiques du 2026-09-16, **pas** le backlog actif.
 
