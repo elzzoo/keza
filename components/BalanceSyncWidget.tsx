@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 export interface BalanceSyncWidgetProps {
   lastSync: Date | null;
@@ -27,17 +27,14 @@ export function BalanceSyncWidget({
   isAvailable = true,
   lang = "en",
 }: BalanceSyncWidgetProps) {
-  const [loading, setLoading] = useState(isLoading);
+  const [refreshing, setRefreshing] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  const loading = isLoading || refreshing;
   const [error, setError] = useState<string | null>(null);
-
-  // Sync loading prop with internal state
-  useEffect(() => {
-    setLoading(isLoading ?? false);
-  }, [isLoading]);
 
   const handleRefresh = async () => {
     if (!isAvailable) return;
-    setLoading(true);
+    setRefreshing(true);
     setError(null);
     try {
       await onRefresh?.();
@@ -46,13 +43,14 @@ export function BalanceSyncWidget({
       const errorMessage = err instanceof Error ? err.message : "Failed to refresh balances";
       setError(errorMessage);
     } finally {
-      setLoading(false);
+      setRefreshing(false);
+      setNow(Date.now());
     }
   };
 
   const getTimeAgo = (date: Date | null): string => {
     if (!date) return "Never";
-    const diff = Date.now() - date.getTime();
+    const diff = now - date.getTime();
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
 
@@ -61,7 +59,7 @@ export function BalanceSyncWidget({
     return "Just now";
   };
 
-  const isStale = lastSync && (Date.now() - lastSync.getTime()) > 24 * 60 * 60 * 1000;
+  const isStale = lastSync && (now - lastSync.getTime()) > 24 * 60 * 60 * 1000;
   const t = lang === "fr"
     ? {
         title: "Saisie manuelle active",

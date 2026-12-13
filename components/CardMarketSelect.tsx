@@ -1,5 +1,6 @@
 "use client";
 
+import { deferBrowserRead } from "@/lib/deferBrowserRead";
 import { useEffect, useState } from "react";
 import { parseCardMarket, type CardMarket } from "@/lib/cardMarket";
 
@@ -18,7 +19,7 @@ export function CardMarketSelect({ lang }: { lang: "fr" | "en" }) {
   const fr = lang === "fr";
   const [value, setValue] = useState<CardMarket | "">("");
 
-  useEffect(() => setValue(readCardMarket() ?? ""), []);
+  useEffect(() => deferBrowserRead(() => setValue(readCardMarket() ?? "")), []);
 
   const onChange = (next: string) => {
     const market = parseCardMarket(next);

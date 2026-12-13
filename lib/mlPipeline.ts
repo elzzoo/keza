@@ -22,7 +22,6 @@ export interface UserSearchHistory {
 const MIN_DATA_POINTS = 5;
 const BASELINE_CACHE_TTL = 24 * 60 * 60; // 24 hours
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function aggregateUserHistory(
   email: string,
   _days: number = 90

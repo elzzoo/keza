@@ -212,14 +212,13 @@ export function RoutePageClient({
   const routeLang = defaultLang ?? "fr";
   const [handoff] = useState(() => readFlightRouteLocaleHandoff(routeLang, routeId));
   const searchFormRef = useRef<SearchFormHandle>(null);
-  const [lang, setLang] = useState<"fr" | "en">(routeLang);
+  const lang = routeLang;
   const [results, setResults] = useState<FlightResult[]>(handoff?.results ?? []);
   const [loading, setLoading] = useState(false);
   const [searchDate, setSearchDate] = useState<string | undefined>(undefined);
   const [hasSearched, setHasSearched] = useState(handoff?.hasSearched ?? false);
 
   useEffect(() => {
-    setLang(routeLang);
     document.documentElement.lang = routeLang;
     clearFlightRouteLocaleHandoff();
   }, [routeLang]);

@@ -127,14 +127,13 @@ export function DestinationPageClient({ dest, cpm, recommendation, history, init
   const router = useRouter();
   const [handoff] = useState(() => readDestinationLocaleHandoff(initialLang, dest.iata));
   const searchFormRef = useRef<SearchFormHandle>(null);
-  const [lang, setLang] = useState<"fr" | "en">(initialLang);
+  const lang = initialLang;
   const [results, setResults] = useState<FlightResult[]>(handoff?.results ?? []);
   const [loading, setLoading] = useState(false);
   const [searchDate, setSearchDate] = useState<string | undefined>(undefined);
   const [hasSearched, setHasSearched] = useState(handoff?.hasSearched ?? false);
 
   useEffect(() => {
-    setLang(initialLang);
     document.documentElement.lang = initialLang;
     clearDestinationLocaleHandoff();
   }, [initialLang]);

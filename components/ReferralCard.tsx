@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 
 interface ReferralData {
   code: string;
@@ -19,16 +19,22 @@ export function ReferralCard({ email, token, lang = "fr" }: Props) {
   const [data, setData] = useState<ReferralData | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch(
-        `/api/referral?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`
-      );
-      if (res.ok) setData(await res.json() as ReferralData);
-    } catch { /* silent */ }
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const res = await fetch(
+          `/api/referral?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) return;
+        const referral = await res.json() as ReferralData;
+        if (!controller.signal.aborted) setData(referral);
+      } catch { /* silent */ }
+    }
+    void load();
+    return () => controller.abort();
   }, [email, token]);
-
-  useEffect(() => { load(); }, [load]);
 
   async function copyLink() {
     if (!data) return;

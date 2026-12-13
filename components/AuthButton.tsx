@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useSyncExternalStore } from "react";
 import { useSession, signIn, signOut } from "next-auth/react";
 import Image from "next/image";
 
@@ -8,14 +8,17 @@ interface Props {
   lang: "fr" | "en";
 }
 
+const subscribeToHydration = () => () => {};
+const isClient = () => true;
+const isServer = () => false;
+
 export function AuthButton({ lang }: Props) {
   const { data: session, status } = useSession();
   const fr = lang === "fr";
   const accountHref = fr ? "/compte" : "/en/profile";
   const walletHref = fr ? "/profil" : "/en/profile";
   const signOutHref = fr ? "/" : "/en";
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  const mounted = useSyncExternalStore(subscribeToHydration, isClient, isServer);
 
   // Avoid hydration mismatch: render nothing until client-side session is known
   if (!mounted || status === "loading") {

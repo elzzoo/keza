@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo } from "react";
 import clsx from "clsx";
 
 interface CalendarDay {
@@ -53,46 +53,39 @@ export function PriceCalendar({ from, to, selectedDate, onSelectDate, lang, cabi
 
   // Current viewing month
   const [viewMonth, setViewMonth] = useState(() => getMonthParam(selectedDate));
-  const [days, setDays] = useState<CalendarDay[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-
   const [year, month] = viewMonth.split("-").map(Number);
-
-  // Fetch calendar prices
-  const fetchCalendar = useCallback(async (m: string, signal: AbortSignal) => {
-    if (!from || !to || from === to) return;
-    setLoading(true);
-    setError(false);
-    try {
-      const res = await fetch(`/api/calendar?from=${from}&to=${to}&month=${m}`, { signal });
-      if (!res.ok) throw new Error();
-      const data = await res.json() as { days: CalendarDay[] };
-      if (signal.aborted) return;
-      setDays(data.days ?? []);
-    } catch {
-      if (signal.aborted) return;
-      setError(true);
-      setDays([]);
-    } finally {
-      if (!signal.aborted) setLoading(false);
-    }
-  }, [from, to]);
+  const url = from && to && from !== to ? `/api/calendar?from=${from}&to=${to}&month=${viewMonth}` : null;
+  const [response, setResponse] = useState<{ url: string; days: CalendarDay[]; error: boolean }>();
+  const currentResponse = response?.url === url ? response : undefined;
+  const loading = url !== null && !currentResponse;
+  const error = currentResponse?.error ?? false;
 
   useEffect(() => {
+    if (!url) return;
     const controller = new AbortController();
-    void fetchCalendar(viewMonth, controller.signal);
+    const { signal } = controller;
+    fetch(url, { signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error();
+        return await res.json() as { days?: CalendarDay[] };
+      })
+      .then((data) => {
+        if (!signal.aborted) setResponse({ url, days: data.days ?? [], error: false });
+      })
+      .catch(() => {
+        if (!signal.aborted) setResponse({ url, days: [], error: true });
+      });
     return () => controller.abort();
-  }, [viewMonth, fetchCalendar]);
+  }, [url]);
 
   // Price map: date → price (with cabin multiplier)
   const priceMap = useMemo(() => {
     const map = new Map<string, { price: number; stops: number }>();
-    for (const d of days) {
+    for (const d of currentResponse?.days ?? []) {
       map.set(d.date, { price: Math.round(d.price * mult), stops: d.stops });
     }
     return map;
-  }, [days, mult]);
+  }, [currentResponse, mult]);
 
   // Price range for heatmap coloring
   const prices = Array.from(priceMap.values()).map(v => v.price);

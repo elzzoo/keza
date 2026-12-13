@@ -17,7 +17,7 @@ export function useGeo(): string | null {
 
   useEffect(() => {
     if (cachedCountry) {
-      setCountry(cachedCountry);
+      Promise.resolve(cachedCountry).then(setCountry);
       return;
     }
 

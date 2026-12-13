@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef, useImperativeHandle, useId, forwardRef } from "react";
+import { useEffect, useState, useCallback, useRef, useImperativeHandle, useId, forwardRef } from "react";
 import type { FlightResult } from "@/lib/engine";
 import type { SearchDraft } from "@/lib/homeLocaleHandoff";
 import { AirportPicker } from "./AirportPicker";
@@ -87,56 +87,45 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
     getDraft: () => ({ from, to, tripType, depDate, retDate, cabin, passengers, programs }),
   }), [from, to, tripType, depDate, retDate, cabin, passengers, programs]);
 
-  // React to external route selection (popular routes / URL params)
-  useEffect(() => { if (initialFrom) setFrom(initialFrom); }, [initialFrom]);
-  useEffect(() => { if (initialTo) setTo(initialTo); }, [initialTo]);
+  // Preserve edits until an external route selection supplies a new airport.
+  const [previousRoute, setPreviousRoute] = useState({ initialFrom, initialTo });
+  if (initialFrom !== previousRoute.initialFrom || initialTo !== previousRoute.initialTo) {
+    setPreviousRoute({ initialFrom, initialTo });
+    if (initialFrom && initialFrom !== previousRoute.initialFrom) setFrom(initialFrom);
+    if (initialTo && initialTo !== previousRoute.initialTo) setTo(initialTo);
+  }
 
-  // URL param prefill — date, tripType, pax.
-  // These only run once (guard prevents overwriting user changes).
+  // Apply a shared search and the saved profile once, with URL cabin taking precedence.
   const [urlParamApplied, setUrlParamApplied] = useState(false);
-  useEffect(() => {
-    if (urlParamApplied || initialDraft) return;
-    let applied = false;
-    if (initialDate)    { setDepDate(initialDate); setRetDate(initialReturnDate ?? addDays(initialDate, 7)); applied = true; }
-    if (initialTripType){ setTripType(initialTripType); applied = true; }
-    if (initialPax)     { setPassengers(initialPax); applied = true; }
-    if (applied) setUrlParamApplied(true);
-  }, [initialDate, initialReturnDate, initialTripType, initialPax, urlParamApplied, initialDraft]);
-
-  // URL cabin param — always beats profile cabin.
   const [urlCabinApplied, setUrlCabinApplied] = useState(false);
-  useEffect(() => {
-    if (urlCabinApplied || !initialCabin || initialDraft) return;
-    setCabin(initialCabin);
-    setUrlCabinApplied(true);
-  }, [initialCabin, urlCabinApplied, initialDraft]);
-
-  // Restore saved programs & cabin from profile (once on mount, only if no URL cabin).
   const [profileLoaded, setProfileLoaded] = useState(false);
-  useEffect(() => {
-    if (profileLoaded || initialDraft) return;
-    if (savedPrograms?.length) { setPrograms(savedPrograms.join(", ")); setProfileLoaded(true); }
-    // Profile cabin only applies if URL didn't supply one
-    if (savedCabin && !initialCabin) { setCabin(savedCabin); setProfileLoaded(true); }
-  }, [savedPrograms, savedCabin, initialCabin, profileLoaded, initialDraft]);
-
-  // Pre-fill programs from onboarding state
-  useEffect(() => {
-    if (!initialDraft && onboardingState.selectedPrograms.length > 0 && !programs) {
+  if (!initialDraft) {
+    if (!urlParamApplied && (initialDate || initialTripType || initialPax)) {
+      if (initialDate) {
+        setDepDate(initialDate);
+        setRetDate(initialReturnDate ?? addDays(initialDate, 7));
+      }
+      if (initialTripType) setTripType(initialTripType);
+      if (initialPax) setPassengers(initialPax);
+      setUrlParamApplied(true);
+    }
+    if (!urlCabinApplied && initialCabin) {
+      setCabin(initialCabin);
+      setUrlCabinApplied(true);
+    }
+    if (!profileLoaded && (savedPrograms?.length || (savedCabin && !initialCabin))) {
+      if (savedPrograms?.length) setPrograms(savedPrograms.join(", "));
+      if (savedCabin && !initialCabin) setCabin(savedCabin);
+      setProfileLoaded(true);
+    } else if (onboardingState.selectedPrograms.length > 0 && !programs) {
       setPrograms(onboardingState.selectedPrograms.join(", "));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onboardingState.selectedPrograms, programs, initialDraft]);
-
-  // Pre-fill routes from onboarding state
-  useEffect(() => {
-    if (!initialDraft && onboardingState.favoriteRoutes.length > 0 && !from && !to) {
+    if (onboardingState.favoriteRoutes.length > 0 && !from && !to && !initialFrom && !initialTo) {
       const [fromAirport, toAirport] = onboardingState.favoriteRoutes[0];
       setFrom(fromAirport);
       setTo(toAirport);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onboardingState.favoriteRoutes, from, to, initialDraft]);
+  }
 
   const sameAirport = !!from && !!to && from === to;
   const canGo = !!from && !!to && !sameAirport;

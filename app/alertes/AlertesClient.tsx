@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { deferBrowserRead } from "@/lib/deferBrowserRead";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -172,6 +173,7 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
   const [email, setEmail] = useState("");
   const [alerts, setAlerts] = useState<PriceAlert[] | null>(null);
   const [manageToken, setManageToken] = useState("");
+  const pendingLink = useRef<{ email: string | null; token: string }>();
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -237,6 +239,7 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
     const urlEmail = params.get("email");
     const urlToken = params.get("token");
     if (urlToken) {
+      pendingLink.current = { email: urlEmail, token: urlToken };
       params.delete("email");
       params.delete("token");
       const nextQuery = params.toString();
@@ -245,18 +248,26 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
         "",
         `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`
       );
-      if (urlEmail) setEmail(urlEmail.trim().toLowerCase());
-      setManageToken(urlToken);
-      fetchAlerts(urlToken);
-      return;
+    }
+
+    const link = pendingLink.current;
+    if (link) {
+      return deferBrowserRead(() => {
+        pendingLink.current = undefined;
+        if (link.email) setEmail(link.email.trim().toLowerCase());
+        setManageToken(link.token);
+        void fetchAlerts(link.token);
+      });
     }
 
     const saved = localStorage.getItem(EMAIL_STORAGE_KEY);
     const savedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
     if (saved && savedToken) {
-      setEmail(saved);
-      setManageToken(savedToken);
-      fetchAlerts(savedToken);
+      return deferBrowserRead(() => {
+        setEmail(saved);
+        setManageToken(savedToken);
+        void fetchAlerts(savedToken);
+      });
     }
   }, [fetchAlerts]);
 

@@ -15,7 +15,23 @@ import {
   Cell,
   ResponsiveContainer,
 } from "recharts";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+
+const DARK_MODE_QUERY = "(prefers-color-scheme: dark)";
+
+function subscribeToDarkMode(onChange: () => void) {
+  const query = window.matchMedia?.(DARK_MODE_QUERY);
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+}
+
+function useChartDarkMode() {
+  return useSyncExternalStore(
+    subscribeToDarkMode,
+    () => document.documentElement.classList.contains("dark") || (window.matchMedia?.(DARK_MODE_QUERY)?.matches ?? false),
+    () => false,
+  );
+}
 
 // Color palette for pie chart
 const COLORS = [
@@ -67,26 +83,7 @@ export function LineChartComponent({
   stroke = "#3b82f6",
   height = 300,
 }: LineChartProps) {
-  const [isDarkMode, setIsDarkMode] = useState(false);
-
-  useEffect(() => {
-    // Detect dark mode from document class or system preference
-    const hasDarkClass = document.documentElement.classList.contains("dark");
-    setIsDarkMode(hasDarkClass);
-
-    // Only setup media query listener if matchMedia is available (not in test environment)
-    if (typeof window !== "undefined" && window.matchMedia) {
-      const darkModeQuery = window.matchMedia("(prefers-color-scheme: dark)");
-      setIsDarkMode(hasDarkClass || darkModeQuery.matches);
-
-      const handleChange = (e: MediaQueryListEvent) => {
-        setIsDarkMode(e.matches);
-      };
-
-      darkModeQuery.addEventListener("change", handleChange);
-      return () => darkModeQuery.removeEventListener("change", handleChange);
-    }
-  }, []);
+  const isDarkMode = useChartDarkMode();
 
   const textColor = isDarkMode ? "#e5e7eb" : "#374151";
   const gridColor = isDarkMode ? "#4b5563" : "#e5e7eb";
@@ -135,26 +132,7 @@ export function BarChartComponent({
   fill = "#3b82f6",
   height = 300,
 }: BarChartProps) {
-  const [isDarkMode, setIsDarkMode] = useState(false);
-
-  useEffect(() => {
-    // Detect dark mode from document class or system preference
-    const hasDarkClass = document.documentElement.classList.contains("dark");
-    setIsDarkMode(hasDarkClass);
-
-    // Only setup media query listener if matchMedia is available (not in test environment)
-    if (typeof window !== "undefined" && window.matchMedia) {
-      const darkModeQuery = window.matchMedia("(prefers-color-scheme: dark)");
-      setIsDarkMode(hasDarkClass || darkModeQuery.matches);
-
-      const handleChange = (e: MediaQueryListEvent) => {
-        setIsDarkMode(e.matches);
-      };
-
-      darkModeQuery.addEventListener("change", handleChange);
-      return () => darkModeQuery.removeEventListener("change", handleChange);
-    }
-  }, []);
+  const isDarkMode = useChartDarkMode();
 
   const textColor = isDarkMode ? "#e5e7eb" : "#374151";
   const gridColor = isDarkMode ? "#4b5563" : "#e5e7eb";
@@ -194,26 +172,7 @@ export function PieChartComponent({
   data,
   height = 300,
 }: PieChartProps) {
-  const [isDarkMode, setIsDarkMode] = useState(false);
-
-  useEffect(() => {
-    // Detect dark mode from document class or system preference
-    const hasDarkClass = document.documentElement.classList.contains("dark");
-    setIsDarkMode(hasDarkClass);
-
-    // Only setup media query listener if matchMedia is available (not in test environment)
-    if (typeof window !== "undefined" && window.matchMedia) {
-      const darkModeQuery = window.matchMedia("(prefers-color-scheme: dark)");
-      setIsDarkMode(hasDarkClass || darkModeQuery.matches);
-
-      const handleChange = (e: MediaQueryListEvent) => {
-        setIsDarkMode(e.matches);
-      };
-
-      darkModeQuery.addEventListener("change", handleChange);
-      return () => darkModeQuery.removeEventListener("change", handleChange);
-    }
-  }, []);
+  const isDarkMode = useChartDarkMode();
 
   // Calculate total for percentage display
   const total = data.reduce((sum, item) => sum + item.value, 0);

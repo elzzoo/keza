@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 
 const LineChartComponent = dynamic(
@@ -61,27 +61,31 @@ export default function UsersPage() {
     error: null,
   });
 
-  const fetchMetrics = useCallback(async (days: number = 30) => {
-    setState((prev) => ({ ...prev, loading: true, error: null }));
-    try {
-      const response = await fetch(`/api/dashboard/users?days=${days}`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch user metrics");
-      }
-      const data: ApiResponse = await response.json();
-      setState({ metrics: data, loading: false, error: null });
-    } catch (err) {
-      setState({
-        metrics: null,
-        loading: false,
-        error: err instanceof Error ? err.message : "An error occurred",
-      });
-    }
-  }, []);
-
   useEffect(() => {
-    fetchMetrics(30);
-  }, [fetchMetrics]);
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    async function fetchMetrics() {
+      try {
+        const response = await fetch("/api/dashboard/users?days=30", { signal });
+        if (!response.ok) {
+          throw new Error("Failed to fetch user metrics");
+        }
+        const data: ApiResponse = await response.json();
+        if (!signal.aborted) setState({ metrics: data, loading: false, error: null });
+      } catch (err) {
+        if (signal.aborted) return;
+        setState({
+          metrics: null,
+          loading: false,
+          error: err instanceof Error ? err.message : "An error occurred",
+        });
+      }
+    }
+
+    void fetchMetrics();
+    return () => controller.abort();
+  }, []);
 
   if (state.loading) {
     return (

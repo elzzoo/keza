@@ -1,6 +1,7 @@
 "use client";
 
 import clsx from "clsx";
+import { deferBrowserRead } from "@/lib/deferBrowserRead";
 import { useState, useEffect, useCallback, memo } from "react";
 import type { FlightResult } from "@/lib/engine";
 import { AIRPORTS as airportsMap } from "@/data/airports";
@@ -194,9 +195,7 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
   const [copyStatus, setCopyStatus] = useState<"success" | "error">();
   const [variant, setVariant] = useState<"A" | "B">("A");
 
-  useEffect(() => {
-    setVariant(getOrAssignVariant());
-  }, []);
+  useEffect(() => deferBrowserRead(() => setVariant(getOrAssignVariant())), []);
 
   const cashCost   = flight.cashCost;
   const milesCost  = flight.milesCost;
@@ -222,7 +221,7 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
   const isBusinessMode = checkBusinessMode(flight.cabin);
 
   const [isFav,      setIsFav]      = useState(false);
-  useEffect(() => { setIsFav(isFavoriteRoute(flight.from, flight.to)); }, [flight.from, flight.to]);
+  useEffect(() => deferBrowserRead(() => setIsFav(isFavoriteRoute(flight.from, flight.to))), [flight.from, flight.to]);
   const handleFav = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     const nowFav = toggleFavoriteRoute(flight.from, flight.to);

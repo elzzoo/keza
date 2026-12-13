@@ -11,7 +11,9 @@ describe("Sentry build configuration", () => {
     expect(config).toContain(": nextConfig");
     expect(config).toContain("create: true");
     expect(config).toContain("disable: false");
-    expect(config).toContain("disableServerWebpackPlugin: !sentryServerUploadEnabled");
-    expect(config).toContain("disableClientWebpackPlugin: !sentryClientUploadEnabled");
+    expect(config).toContain("useRunAfterProductionCompileHook: true");
+    expect(config).toContain("deleteSourcemapsAfterUpload: true");
+    expect(config).toContain('!sentryServerUploadEnabled ? ["**/.next/server/**"]');
+    expect(config).toContain('!sentryClientUploadEnabled ? ["**/.next/static/**"]');
   });
 });

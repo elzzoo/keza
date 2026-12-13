@@ -69,23 +69,18 @@ export function PriceHeatmap({ from, to, lang, cabin, onSelectMonth, formatPrice
   const mult = CABIN_MULT[cabin ?? "economy"] ?? 1;
   const monthNames = fr ? MONTHS_SHORT_FR : MONTHS_SHORT_EN;
 
-  const [monthData, setMonthData] = useState<MonthData[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = from && to && from !== to ? `heatmap:${from}:${to}:${cabin ?? "economy"}` : null;
+  const [response, setResponse] = useState<{ key: string; data: MonthData[] }>();
+  const current = response?.key === cacheKey ? response : undefined;
+  const monthData = current?.data ?? [];
+  const loading = cacheKey !== null && !current;
 
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
 
-    if (!from || !to || from === to) {
-      setMonthData([]);
-      setLoading(false);
-      return () => {
-        cancelled = true;
-        controller.abort();
-      };
-    }
+    if (!cacheKey) return;
 
-    const cacheKey = `heatmap:${from}:${to}:${cabin ?? "economy"}`;
     const readCached = (): MonthData[] | null => {
       if (typeof window === "undefined") return null;
       let cached: string | null = null;
@@ -118,18 +113,15 @@ export function PriceHeatmap({ from, to, lang, cabin, onSelectMonth, formatPrice
       }
     };
 
-    async function loadHeatmap() {
-      const cached = readCached();
+    async function loadHeatmap(key: string) {
+      const cached = await Promise.resolve().then(readCached);
+      if (cancelled) return;
       if (cached && cached.length > 0) {
-        if (!cancelled) {
-          setMonthData(cached);
-          setLoading(false);
-        }
+        setResponse({ key, data: cached });
         return;
       }
 
       const months = getNextMonths(6);
-      setLoading(true);
 
       try {
         const results = await Promise.all(
@@ -155,22 +147,20 @@ export function PriceHeatmap({ from, to, lang, cabin, onSelectMonth, formatPrice
         if (cancelled) return;
 
         const valid = results.filter((r): r is MonthData => r !== null);
-        setMonthData(valid);
+        setResponse({ key, data: valid });
         writeCached(valid);
       } catch {
-        if (!cancelled) setMonthData([]);
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setResponse({ key, data: [] });
       }
     }
 
-    void loadHeatmap();
+    void loadHeatmap(cacheKey);
 
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [from, to, cabin, mult]);
+  }, [from, to, cacheKey, mult]);
 
   if (loading) {
     return (

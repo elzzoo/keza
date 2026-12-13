@@ -1,5 +1,6 @@
 "use client";
 
+import { deferBrowserRead } from "@/lib/deferBrowserRead";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 
@@ -48,7 +49,7 @@ function PushAlertButtonInner({ lang, email, token }: InnerProps) {
   const [state, setState] = useState<PushState>("unsupported");
   const fr = lang !== "en";
 
-  useEffect(() => {
+  useEffect(() => deferBrowserRead(() => {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
       setState("unsupported");
       return;
@@ -82,7 +83,7 @@ function PushAlertButtonInner({ lang, email, token }: InnerProps) {
       // localStorage unavailable
     }
     setState("idle");
-  }, [email, token]);
+  }), [email, token]);
 
   async function subscribe() {
     const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;

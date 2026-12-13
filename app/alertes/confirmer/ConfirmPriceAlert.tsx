@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui";
 
@@ -29,21 +29,36 @@ const COPY = {
 
 type Outcome = "active" | "invalid" | "duplicate" | "quota" | "retry";
 
+function createConfirmationFragment() {
+  let token: string | null | undefined;
+
+  return {
+    subscribe(onChange: () => void) {
+      if (token === undefined) {
+        const fragment = new URLSearchParams(window.location.hash.slice(1));
+        const value = fragment.get("token");
+        if (fragment.has("token")) {
+          window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+        }
+        token = value && /^[a-f0-9]{64}$/.test(value) ? value : null;
+        onChange();
+      }
+      return () => {};
+    },
+    getToken: () => token,
+    clear: () => { token = null; },
+  };
+}
+
 export function ConfirmPriceAlert({ lang }: { lang: "fr" | "en" }) {
-  const [token, setToken] = useState<string | null | undefined>(undefined);
+  const [fragment] = useState(createConfirmationFragment);
+  const fragmentToken = useSyncExternalStore(fragment.subscribe, fragment.getToken, () => undefined);
+  const [consumed, setConsumed] = useState(false);
+  const token = consumed ? null : fragmentToken;
   const [loading, setLoading] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
   const submitting = useRef(false);
   const copy = COPY[lang];
-
-  useEffect(() => {
-    const fragment = new URLSearchParams(window.location.hash.slice(1));
-    const value = fragment.get("token");
-    if (fragment.has("token")) {
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-    }
-    setToken((previous) => previous ?? (/^[a-f0-9]{64}$/.test(value ?? "") ? value : null));
-  }, []);
 
   async function confirm() {
     if (!token || submitting.current) return;
@@ -67,7 +82,10 @@ export function ConfirmPriceAlert({ lang }: { lang: "fr" | "en" }) {
     } catch {
       // Keep the token in memory so a transient error can be retried.
     } finally {
-      if (result !== "retry") setToken(null);
+      if (result !== "retry") {
+        fragment.clear();
+        setConsumed(true);
+      }
       setOutcome(result);
       setLoading(false);
       submitting.current = false;

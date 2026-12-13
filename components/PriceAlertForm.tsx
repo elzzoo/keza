@@ -1,5 +1,6 @@
 "use client";
 
+import { deferBrowserRead } from "@/lib/deferBrowserRead";
 import { useState, useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
@@ -107,12 +108,12 @@ export function PriceAlertForm({ from, to, cabin, currentPrice, lang, formatPric
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [pushState, setPushState] = useState<"idle" | "loading" | "granted" | "denied" | "unsupported">("idle");
 
-  useEffect(() => {
+  useEffect(() => deferBrowserRead(() => {
     try {
       const saved = localStorage.getItem("keza:alertes:email");
       if (saved) setEmail(saved);
     } catch { /* localStorage unavailable */ }
-  }, []);
+  }), []);
 
   const defaultTarget = Math.round(currentPrice * 0.9);
   const [customTarget, setCustomTarget] = useState(defaultTarget);

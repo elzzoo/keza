@@ -17,7 +17,7 @@ interface Props {
 
 export function PwaInstallBanner({ lang, searchCount }: Props) {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [visible, setVisible] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const [installed, setInstalled] = useState(false);
   const fr = lang === "fr";
 
@@ -25,6 +25,9 @@ export function PwaInstallBanner({ lang, searchCount }: Props) {
   useEffect(() => {
     const beforeInstallPromptHandler = (e: Event) => {
       e.preventDefault();
+      try {
+        if (localStorage.getItem(DISMISSED_KEY)) setDismissed(true);
+      } catch { /* ignore */ }
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
     const appInstalledHandler = () => setInstalled(true);
@@ -38,30 +41,20 @@ export function PwaInstallBanner({ lang, searchCount }: Props) {
     };
   }, []);
 
-  // Show after 2 searches, if not already dismissed/installed
-  useEffect(() => {
-    if (!deferredPrompt || installed) return;
-    try {
-      if (localStorage.getItem(DISMISSED_KEY)) return;
-    } catch { /* ignore */ }
-    if (searchCount >= 2) setVisible(true);
-  }, [deferredPrompt, searchCount, installed]);
-
   async function handleInstall() {
     if (!deferredPrompt) return;
     await deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     if (outcome === "accepted") setInstalled(true);
-    setVisible(false);
     setDeferredPrompt(null);
   }
 
   function handleDismiss() {
-    setVisible(false);
+    setDismissed(true);
     try { localStorage.setItem(DISMISSED_KEY, "1"); } catch { /* ignore */ }
   }
 
-  if (!visible || installed) return null;
+  if (!deferredPrompt || searchCount < 2 || dismissed || installed) return null;
 
   return (
     <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-sm animate-fade-up">

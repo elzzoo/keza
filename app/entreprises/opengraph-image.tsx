@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { ogWrapper, ogTopBar, ogBottomBar, OG_WIDTH, OG_HEIGHT } from "@/lib/og-templates";
 
-export const runtime = "edge";
+export const dynamic = "force-dynamic";
 export const size = { width: OG_WIDTH, height: OG_HEIGHT };
 export const contentType = "image/png";
 

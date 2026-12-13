@@ -1,5 +1,6 @@
 "use client";
 
+import { deferBrowserRead } from "@/lib/deferBrowserRead";
 import { useEffect, useMemo, useState } from "react";
 import { browserStore, clearSighting, readSighting, itinerarySightingKey, writeSighting, type SeatSighting } from "@/lib/awardSeenStore";
 import { NO_ADJUST, normaliseAdjust, type BudgetAdjust } from "@/lib/budgetAdjust";
@@ -158,11 +159,11 @@ export function PaymentPaths({ results, lang, fmt, onExclude, unit }: Props) {
   );
   const bestMiles = view.bestMiles;
   const key = bestMiles ? itinerarySightingKey(bestMiles.flight, bestMiles.program) : null;
-  useEffect(() => {
+  useEffect(() => deferBrowserRead(() => {
     if (key) {
       setSightings((s) => ({ ...s, [key]: readSighting(browserStore(), key) }));
     }
-  }, [key]);
+  }), [key]);
 
   const seatsInput = seatInput && seatInput.key === key ? seatInput.seats : bestMiles?.flight.passengers ?? 1;
   if (view.paths.length < 1 || !view.verdict) return null;

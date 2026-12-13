@@ -45,11 +45,6 @@ export function useDeals() {
 
   useEffect(() => {
     let cancelled = false;
-    if (cachedDeals) {
-      setDeals(cachedDeals);
-      setLoading(false);
-      return;
-    }
     loadDeals()
       .then((d) => {
         if (!cancelled) {

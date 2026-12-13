@@ -49,10 +49,11 @@ export function ProgramsPicker({ id, value, onChange, lang }: Props) {
     );
   }, [query, selectedPrograms]);
 
-  // Reset active index when results change
-  useEffect(() => {
+  const [previousResults, setPreviousResults] = useState(filtered);
+  if (filtered !== previousResults) {
+    setPreviousResults(filtered);
     setActiveIndex(-1);
-  }, [filtered]);
+  }
 
   // Close on outside click
   useEffect(() => {

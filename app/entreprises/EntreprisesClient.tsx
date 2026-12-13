@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -206,11 +206,10 @@ const T = {
 export function EntreprisesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en" }) {
   const router = useRouter();
   const contactForm = useRef<ContactFormHandle>(null);
-  const [lang, setLang] = useState<"fr" | "en">(initialLang);
+  const lang = initialLang;
   const t = T[lang];
 
   useEffect(() => {
-    setLang(initialLang);
     document.documentElement.lang = initialLang;
     const snapshot = readBusinessLocaleHandoff(initialLang);
     if (snapshot) contactForm.current?.restore(snapshot);

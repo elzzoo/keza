@@ -1,5 +1,6 @@
 "use client";
 
+import { deferBrowserRead } from "@/lib/deferBrowserRead";
 import { tripDateKey } from "@/lib/awardSeenStore";
 import { useState, useCallback, useRef, useEffect, lazy, Suspense } from "react";
 import dynamic from "next/dynamic";
@@ -48,7 +49,7 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
   const { profile, setLang: saveLang, recordSearch } = useProfile();
   const { formatPrice } = useCurrency();
 
-  const [lang,            setLang]           = useState<"fr" | "en">(defaultLang);
+  const lang = defaultLang;
   const [results,         setResults]        = useState<FlightResult[]>(handoff?.results ?? []);
   const [partial,         setPartial]        = useState(handoff?.partial ?? false);
   const [loading,         setLoading]        = useState(false);
@@ -63,13 +64,12 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
   const searchFormRef = useRef<SearchFormHandle>(null);
 
   useEffect(() => {
-    setLang(defaultLang);
     document.documentElement.lang = defaultLang;
     clearHomeLocaleHandoff();
   }, [defaultLang]);
 
   // Read URL search params on mount to pre-fill shared search + store referral code
-  useEffect(() => {
+  useEffect(() => deferBrowserRead(() => {
     if (handoff) return;
     const params = new URLSearchParams(window.location.search);
     const urlFrom = params.get("from");
@@ -99,7 +99,7 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
         pax: urlPax ? parseInt(urlPax, 10) : undefined,
       });
     }
-  }, [handoff]);
+  }), [handoff]);
 
   const captureHandoff = useCallback((newLang: "fr" | "en") => {
     const draft = searchFormRef.current?.getDraft();

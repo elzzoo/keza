@@ -1,7 +1,7 @@
 // lib/contexts/onboardingContext.ts
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useSyncExternalStore } from "react";
 import { getOnboardingState, setOnboardingState, type OnboardingState } from "@/lib/storage";
 
 interface OnboardingContextValue {
@@ -18,23 +18,29 @@ interface OnboardingContextValue {
 
 const OnboardingContext = createContext<OnboardingContextValue | undefined>(undefined);
 
+const EMPTY_STATE: OnboardingState = {
+  selectedPrograms: [],
+  programBalances: {},
+  favoriteRoutes: [],
+};
+const subscribeToInitialState = () => () => {};
+
 export function OnboardingProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<OnboardingState>({
-    selectedPrograms: [],
-    programBalances: {},
-    favoriteRoutes: [],
+  // The browser snapshot is read once for this provider. Edits stay in React state.
+  const [getInitialState] = useState(() => {
+    let initial: OnboardingState | undefined;
+    return () => (initial ??= getOnboardingState());
   });
+  const initial = useSyncExternalStore(subscribeToInitialState, getInitialState, () => EMPTY_STATE);
+  const [edited, setEdited] = useState<OnboardingState>();
+  const state = edited ?? initial;
+  const setState = (update: OnboardingState | ((previous: OnboardingState) => OnboardingState)) => {
+    setEdited((previous) => typeof update === "function" ? update(previous ?? initial) : update);
+  };
 
-  // Load from localStorage on mount
   useEffect(() => {
-    const stored = getOnboardingState();
-    setState(stored);
-  }, []);
-
-  // Sync to localStorage on state change
-  useEffect(() => {
-    setOnboardingState(state);
-  }, [state]);
+    if (edited) setOnboardingState(edited);
+  }, [edited]);
 
   const addProgram = (program: string) => {
     setState((prev) => ({

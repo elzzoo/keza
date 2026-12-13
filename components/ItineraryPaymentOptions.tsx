@@ -68,7 +68,8 @@ interface Props {
 }
 
 export function ItineraryPaymentOptions({ flight, lang, formatPrice, balances, bankPoints }: Props) {
-  const [open, setOpen] = useState(false);
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
+  const open = openedAt !== null;
   const [alliance, setAlliance] = useState("");
   const [enough, setEnough] = useState(false);
   const [maxTaxes, setMaxTaxes] = useState("");
@@ -78,11 +79,10 @@ export function ItineraryPaymentOptions({ flight, lang, formatPrice, balances, b
   const options = flight.itineraryMilesOptions ?? flight.milesOptions ?? [];
   if (!options.length) return null;
 
-  const now = Date.now();
   const carriers = [...flight.airlines, ...(flight.returnAirlines ?? [])];
   const rows = open ? options
     .filter((option) => option.totalMilesCost > 0 && programCanBook(option.program, carriers) &&
-      (!option.promoValidUntil || Date.parse(`${option.promoValidUntil.slice(0, 10)}T23:59:59.999Z`) >= now))
+      (!option.promoValidUntil || Date.parse(`${option.promoValidUntil.slice(0, 10)}T23:59:59.999Z`) >= openedAt))
     .map((option) => {
       const purchase = isMilesPurchase(option);
       const transfer = option.type === "TRANSFER" && !purchase;
@@ -108,7 +108,7 @@ export function ItineraryPaymentOptions({ flight, lang, formatPrice, balances, b
 
   return (
     <div className="border-t border-border px-5 py-3 text-xs">
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="font-semibold text-primary underline">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpenedAt(open ? null : Date.now())} className="font-semibold text-primary underline">
         {t.title}
       </button>
       <div id={id} hidden={!open} className="mt-3 space-y-3">

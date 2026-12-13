@@ -1,9 +1,9 @@
 import { ImageResponse } from "next/og";
+import { connection } from "next/server";
 import { ogWrapper, ogTopBar, ogBottomBar, OG_WIDTH, OG_HEIGHT } from "@/lib/og-templates";
 import { airportsMap } from "@/data/airports";
 import { fetchCalendarPrices } from "@/lib/engine";
 
-export const runtime = "edge";
 export const revalidate = 21600;
 export const size = { width: OG_WIDTH, height: OG_HEIGHT };
 export const contentType = "image/png";
@@ -19,6 +19,7 @@ function parseRoute(route: string) {
 }
 
 export default async function Image({ params }: Props) {
+  await connection();
   const { route } = await params;
   const parsed = parseRoute(route);
 

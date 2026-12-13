@@ -1,8 +1,6 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 
-export const runtime = "edge";
-
 // GET /api/screenshots?id=1  → mobile portrait  390×844
 // GET /api/screenshots?id=2  → desktop wide    1280×800
 export async function GET(req: NextRequest) {

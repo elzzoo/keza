@@ -1,4 +1,5 @@
 "use client";
+import { deferBrowserRead } from "@/lib/deferBrowserRead";
 import { useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
 import { Header } from "@/components/Header";
@@ -83,6 +84,7 @@ export function MilesAlertsClient({ initialLang = "fr" }: MilesAlertsClientProps
 
   // Kept when the first load fails, since the link is already gone from the address bar.
   const linkToken = useRef<string | null>(null);
+  const pendingLink = useRef<{ email: string | null; token: string }>();
 
   const loadAlerts = async (token: string) => {
     const res = await fetch("/api/miles-alerts", {
@@ -104,28 +106,34 @@ export function MilesAlertsClient({ initialLang = "fr" }: MilesAlertsClientProps
     const params = new URLSearchParams(window.location.search);
     const emailParam = params.get("email");
     const tokenParam = params.get("token");
-    if (!tokenParam) return;
-    linkToken.current = tokenParam;
+    if (tokenParam) {
+      pendingLink.current = { email: emailParam, token: tokenParam };
+      linkToken.current = tokenParam;
+      params.delete("email");
+      params.delete("token");
+      const nextQuery = params.toString();
+      const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`;
+      window.history.replaceState(window.history.state, "", nextUrl);
+    }
 
-    const normalizedEmail = emailParam?.toLowerCase().trim();
-    if (normalizedEmail) setEmail(normalizedEmail);
-    setLoading(true);
-    loadAlerts(tokenParam)
-      .catch((error) => {
-        if (error instanceof AlertAccessDenied) {
-          if (normalizedEmail) clearStoredToken(normalizedEmail);
-          toast.error(t.expiredLink);
-        } else {
-          toast.error(t.errorLoading);
-        }
-      })
-      .finally(() => setLoading(false));
-
-    params.delete("email");
-    params.delete("token");
-    const nextQuery = params.toString();
-    const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`;
-    window.history.replaceState(window.history.state, "", nextUrl);
+    const link = pendingLink.current;
+    if (!link) return;
+    return deferBrowserRead(() => {
+      pendingLink.current = undefined;
+      const normalizedEmail = link.email?.toLowerCase().trim();
+      if (normalizedEmail) setEmail(normalizedEmail);
+      setLoading(true);
+      loadAlerts(link.token)
+        .catch((error) => {
+          if (error instanceof AlertAccessDenied) {
+            if (normalizedEmail) clearStoredToken(normalizedEmail);
+            toast.error(t.expiredLink);
+          } else {
+            toast.error(t.errorLoading);
+          }
+        })
+        .finally(() => setLoading(false));
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

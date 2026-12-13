@@ -9,8 +9,6 @@ const PIXEL = Buffer.from(
   "base64"
 );
 
-export const runtime = "edge";
-
 // GET /api/track/open?type=confirmation|price-drop|digest&email=...
 export async function GET(req: NextRequest) {
   const limited = await rateLimitResponse(req, { namespace: "api:track:open", limit: 120, windowSeconds: 60 });

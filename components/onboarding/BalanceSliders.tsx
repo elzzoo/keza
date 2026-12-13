@@ -1,7 +1,7 @@
 "use client";
 
 import { useOnboarding } from "@/lib/contexts/onboardingContext";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 interface Props {
   onNext: () => void;
@@ -12,14 +12,12 @@ export function BalanceSliders({ onNext, onSkip }: Props) {
   const { state, setBalance } = useOnboarding();
   const [localBalances, setLocalBalances] = useState<Record<string, number>>({});
 
-  // Initialize local balances from context or defaults
-  useEffect(() => {
-    const balances: Record<string, number> = {};
-    state.selectedPrograms.forEach((program) => {
-      balances[program] = state.programBalances[program] ?? 250000; // Default 50% of 500k
-    });
-    setLocalBalances(balances);
-  }, [state.selectedPrograms, state.programBalances]);
+  const [previousState, setPreviousState] = useState(state);
+  if (previousState.selectedPrograms !== state.selectedPrograms ||
+      previousState.programBalances !== state.programBalances) {
+    setPreviousState(state);
+    setLocalBalances({});
+  }
 
   const handleSliderChange = (program: string, value: number) => {
     setLocalBalances((prev) => ({
@@ -28,10 +26,12 @@ export function BalanceSliders({ onNext, onSkip }: Props) {
     }));
   };
 
+  const balanceFor = (program: string) => localBalances[program] ?? state.programBalances[program] ?? 250000;
+
   const handleNext = () => {
     // Persist all balances to context
-    Object.entries(localBalances).forEach(([program, balance]) => {
-      setBalance(program, balance);
+    state.selectedPrograms.forEach((program) => {
+      setBalance(program, balanceFor(program));
     });
     onNext();
   };
@@ -55,7 +55,7 @@ export function BalanceSliders({ onNext, onSkip }: Props) {
             <div className="flex justify-between items-center mb-2">
               <label className="text-sm font-semibold text-gray-900">{program}</label>
               <span className="text-sm font-mono text-blue-600">
-                {formatBalance(localBalances[program] || 0)}
+                {formatBalance(balanceFor(program))}
               </span>
             </div>
             <input
@@ -63,7 +63,7 @@ export function BalanceSliders({ onNext, onSkip }: Props) {
               min="0"
               max="500000"
               step="10000"
-              value={localBalances[program] || 250000}
+              value={balanceFor(program)}
               onChange={(e) => handleSliderChange(program, parseInt(e.target.value))}
               className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
             />

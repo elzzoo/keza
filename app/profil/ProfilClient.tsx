@@ -1,5 +1,6 @@
 "use client";
 
+import { deferBrowserRead } from "@/lib/deferBrowserRead";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -358,14 +359,14 @@ export function ProfilClient({ lang = "fr" }: { lang?: "fr" | "en" }) {
   }, [session?.user?.email]);
 
   useEffect(() => {
-    const local = loadProfile();
-    setProfile(local);
+    const restore = deferBrowserRead(() => setProfile(loadProfile()));
+    const controller = new AbortController();
 
     if (session?.user?.email) {
-      fetch("/api/profile")
+      fetch("/api/profile", { signal: controller.signal })
         .then(r => r.ok ? r.json() : null)
         .then((d: { profile?: Partial<UserProfile> } | null) => {
-          if (d?.profile) {
+          if (!controller.signal.aborted && d?.profile) {
             setProfile(prev => prev ? {
               ...prev,
               balances:       d.profile!.balances       ?? prev.balances,
@@ -377,7 +378,10 @@ export function ProfilClient({ lang = "fr" }: { lang?: "fr" | "en" }) {
         })
         .catch(() => {});
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => {
+      restore();
+      controller.abort();
+    };
   }, [session?.user?.email]);
 
   const reload = useCallback(() => setProfile(loadProfile()), []);

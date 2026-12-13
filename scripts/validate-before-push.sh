@@ -8,7 +8,7 @@ npx tsc --noEmit
 echo "✅ TypeScript OK"
 
 echo "▶ ESLint..."
-npx next lint
+npm run lint
 echo "✅ ESLint OK"
 
 echo "▶ Jest..."

@@ -1,5 +1,6 @@
 "use client";
 
+import { deferBrowserRead } from "@/lib/deferBrowserRead";
 import { useState, useMemo, useEffect, useRef } from "react";
 import type { FlightResult } from "@/lib/engine";
 import { FlightCard } from "./FlightCard";
@@ -294,7 +295,7 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
   const t = L[lang];
   const { currency, exchangeRates } = useProfile();
   const [excluded, setExcluded] = useState<string[]>([]);
-  useEffect(() => setExcluded(readExcluded(browserStore())), []);
+  useEffect(() => deferBrowserRead(() => setExcluded(readExcluded(browserStore()))), []);
   const results = useMemo(() => filterExcluded(allResults, excluded), [allResults, excluded]);
 
   // Use provided formatPrice, or convert USD to user's currency and format
@@ -314,11 +315,12 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
   }, [liveRefreshing]);
 
   // Screen readers only announce a live region that changes after it is mounted.
-  const [announcement, setAnnouncement] = useState("");
+  const announcement = useRef<HTMLParagraphElement>(null);
   const announcedCount = allResults.filter((r) => r.source !== "SYNTHETIC").length;
   useEffect(() => {
-    if (loading) return;
-    setAnnouncement(lang === "fr" ? `Résultats affichés : ${announcedCount} tarif(s)` : `Results ready: ${announcedCount} fare(s)`);
+    if (!loading && announcement.current) {
+      announcement.current.textContent = lang === "fr" ? `Résultats affichés : ${announcedCount} tarif(s)` : `Results ready: ${announcedCount} fare(s)`;
+    }
   }, [loading, announcedCount, lang]);
 
   const stopsFiltered = useMemo(() => {
@@ -425,7 +427,7 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
   return (
     <div className="space-y-4 animate-fade-up">
       {/* Back + header */}
-      <p role="status" className="sr-only">{announcement}</p>
+      <p ref={announcement} role="status" className="sr-only" />
       {liveRefreshing && (
         <p className="rounded-lg border border-warning/30 px-3 py-2 text-xs text-warning">
           {lang === "fr" ? "Actualisation en cours : la comparaison ci-dessous est provisoire." : "Still updating: the comparison below is provisional."}

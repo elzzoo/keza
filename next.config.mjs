@@ -12,8 +12,6 @@ const sentryClientUploadEnabled = Boolean(
 );
 const sentryUploadEnabled = sentryServerUploadEnabled || sentryClientUploadEnabled;
 
-/** @type {import('next').NextConfig} */
-
 const SECURITY_HEADERS = [
   // Prevent browsers from guessing content type (MIME sniffing)
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -32,8 +30,7 @@ const SECURITY_HEADERS = [
     key: "Strict-Transport-Security",
     value: "max-age=63072000; includeSubDomains; preload",
   },
-  // Content-Security-Policy is set dynamically per-request in middleware.ts
-  // (nonce-based CSP — see middleware.ts).
+  // proxy.ts sets the nonce-based Content-Security-Policy per request.
 ];
 
 // City-name slug → IATA redirects.
@@ -57,18 +54,20 @@ const CITY_SLUG_REDIRECTS = [
   { source: "/flights/new-york-paris",      destination: "/flights/JFK-CDG", permanent: true },
 ];
 
+/** @type {import('next').NextConfig} */
 const nextConfig = {
   // Moved from experimental.serverComponentsExternalPackages in Next.js 15
   serverExternalPackages: ["web-push"],
 
-  // Tree-shaking & code splitting
-  webpack: (config, { isServer }) => {
-    return config;
-  },
-
   // Optimize image handling
   images: {
     formats: ["image/avif", "image/webp"],
+    // Preserve the Next 15 image cache floor.
+    minimumCacheTTL: 60,
+    remotePatterns: [
+      { protocol: "https", hostname: "lh3.googleusercontent.com", pathname: "/a/**" },
+      { protocol: "https", hostname: "lh3.googleusercontent.com", pathname: "/a-/**" },
+    ],
   },
 
   // Dynamic imports for heavy libraries — tree-shake large packages
@@ -113,12 +112,13 @@ const configWithOptionalSentry = sentryUploadEnabled
       },
       sourcemaps: {
         disable: false,
+        deleteSourcemapsAfterUpload: true,
+        ignore: [
+          ...(!sentryServerUploadEnabled ? ["**/.next/server/**"] : []),
+          ...(!sentryClientUploadEnabled ? ["**/.next/static/**"] : []),
+        ],
       },
-      disableServerWebpackPlugin: !sentryServerUploadEnabled,
-      disableClientWebpackPlugin: !sentryClientUploadEnabled,
-
-      // Tree-shake Sentry logger statements to keep bundle small
-      hideSourceMaps: true,
+      useRunAfterProductionCompileHook: true,
       widenClientFileUpload: false,
     })
   : nextConfig;

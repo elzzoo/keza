@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -76,11 +76,10 @@ export function buildComparisonData(iatas: string[], lang: SupportedLang = "fr")
 export function ComparateurClient({ initialLang = "fr" }: { initialLang?: "fr" | "en" }) {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [lang, setLang] = useState<"fr" | "en">(initialLang);
+  const lang = initialLang;
   const fr = lang === "fr";
 
   useEffect(() => {
-    setLang(initialLang);
     document.documentElement.lang = initialLang;
   }, [initialLang]);
 

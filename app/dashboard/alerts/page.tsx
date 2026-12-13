@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 
 interface AlertMetrics {
@@ -17,28 +17,30 @@ export default function AlertsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchMetrics = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await fetch("/api/dashboard/alerts?days=30");
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch alert metrics");
-      }
-
-      const data = await response.json();
-      setMetrics(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    fetchMetrics();
-  }, [fetchMetrics]);
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    async function fetchMetrics() {
+      try {
+        const response = await fetch("/api/dashboard/alerts?days=30", { signal });
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch alert metrics");
+        }
+
+        const data = await response.json();
+        if (!signal.aborted) setMetrics(data);
+      } catch (err) {
+        if (!signal.aborted) setError(err instanceof Error ? err.message : "An error occurred");
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    }
+
+    void fetchMetrics();
+    return () => controller.abort();
+  }, []);
 
   const activeRatio =
     metrics && metrics.totalAlertsAllTime > 0

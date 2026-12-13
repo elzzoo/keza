@@ -1,5 +1,6 @@
 "use client";
 
+import { deferBrowserRead } from "@/lib/deferBrowserRead";
 import { useEffect, useState } from "react";
 
 type Theme = "light" | "dark";
@@ -28,12 +29,12 @@ export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("dark");
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
+  useEffect(() => deferBrowserRead(() => {
     const initial = getInitialTheme();
     setTheme(initial);
     applyTheme(initial);
     setMounted(true);
-  }, []);
+  }), []);
 
   const toggle = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";

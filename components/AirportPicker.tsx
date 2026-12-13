@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useRef, useEffect, useCallback, useId } from "react";
+import { useState, useMemo, useRef, useEffect, useId } from "react";
 import { PRIORITY_AIRPORTS } from "@/data/airports";
 import type { Airport } from "@/data/airports";
 import clsx from "clsx";
@@ -21,14 +21,12 @@ export function AirportPicker({ label, labelEn, value, onChange, exclude, lang, 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [apiResults, setApiResults] = useState<Airport[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [apiSearch, setApiSearch] = useState<{ query: string; results: Airport[] }>();
   const [activeIndex, setActiveIndex] = useState(-1);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listboxRef = useRef<HTMLDivElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
 
   // Stable unique IDs for ARIA relationships
   const uid = useId();
@@ -82,53 +80,36 @@ export function AirportPicker({ label, labelEn, value, onChange, exclude, lang, 
     ).slice(0, 6);
   }, [debouncedQuery, exclude]);
 
-  // Server-side search for airports not in client bundle (7914 total)
-  const searchAPI = useCallback(async (q: string) => {
-    if (q.length < 2) { setApiResults([]); return; }
-
-    // Cancel previous request
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    setSearching(true);
-    try {
-      const res = await fetch(`/api/airports?q=${encodeURIComponent(q)}`, {
-        signal: controller.signal,
-      });
-      if (!res.ok) return;
-      const data = await res.json() as { results: Airport[] };
-      if (!controller.signal.aborted) {
-        setApiResults(data.results ?? []);
-      }
-    } catch {
-      // Aborted or network error — ignore
-    } finally {
-      if (!controller.signal.aborted) setSearching(false);
-    }
-  }, []);
-
-  // Trigger API search as soon as the user types — PRIORITY_AIRPORTS only
-  // covers 20 hubs, so the API (which has the full 7914-airport list) does
-  // the heavy lifting for everything else.
+  const airportQuery = debouncedQuery.trim();
   useEffect(() => {
-    const lq = debouncedQuery.trim();
-    if (lq.length >= 2) {
-      searchAPI(lq);
-    } else {
-      setApiResults([]);
-    }
-  }, [debouncedQuery, searchAPI]);
+    if (airportQuery.length < 2) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    fetch(`/api/airports?q=${encodeURIComponent(airportQuery)}`, { signal })
+      .then(async (response) => response.ok ? await response.json() as { results: Airport[] } : null)
+      .then((data) => {
+        if (!signal.aborted) setApiSearch({ query: airportQuery, results: data?.results ?? [] });
+      })
+      .catch(() => {
+        if (!signal.aborted) setApiSearch({ query: airportQuery, results: [] });
+      });
+    return () => controller.abort();
+  }, [airportQuery]);
+
+  const searching = airportQuery.length >= 2 && apiSearch?.query !== airportQuery;
 
   // Merge local + API results (deduplicate by code)
   const filtered = useMemo(() => {
     const seen = new Set(localResults.map(a => a.code));
-    const extra = apiResults.filter(a => !seen.has(a.code) && a.code !== exclude);
+    const extra = (apiSearch?.query === airportQuery ? apiSearch.results : []).filter(a => !seen.has(a.code) && a.code !== exclude);
     return [...localResults, ...extra].slice(0, 12);
-  }, [localResults, apiResults, exclude]);
+  }, [localResults, apiSearch, airportQuery, exclude]);
 
-  // Reset active index when results change
-  useEffect(() => { setActiveIndex(-1); }, [filtered]);
+  const [previousResults, setPreviousResults] = useState(filtered);
+  if (filtered !== previousResults) {
+    setPreviousResults(filtered);
+    setActiveIndex(-1);
+  }
 
   // Close on outside click/tap.
   // iOS Safari does not fire mousedown reliably on tap — add touchstart too.

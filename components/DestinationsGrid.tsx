@@ -67,30 +67,23 @@ function DestinationCard({
   lang: "fr" | "en";
   onSelect: (iata: string, city: string) => void;
 }) {
-  const [photoUrl, setPhotoUrl] = useState<string | null>(() => photoCache.get(dest.unsplashQuery) ?? null);
+  const query = dest.unsplashQuery;
+  const [photo, setPhoto] = useState<{ query: string; url: string | null } | undefined>(() =>
+    photoCache.has(query) ? { query, url: photoCache.get(query) ?? null } : undefined,
+  );
+  const photoUrl = photo?.query === query ? photo.url : null;
+  const photoLoading = photo?.query !== query;
   const t = L[lang];
   const { formatPrice } = useCurrency();
   const city = destinationCity(dest, lang);
 
-  const [photoLoading, setPhotoLoading] = useState(() => !photoCache.has(dest.unsplashQuery));
-
   useEffect(() => {
     let active = true;
-    setPhotoUrl(photoCache.get(dest.unsplashQuery) ?? null);
-    setPhotoLoading(!photoCache.has(dest.unsplashQuery));
-
-    loadDestinationPhoto(dest.unsplashQuery)
-      .then((url) => {
-        if (active && url) setPhotoUrl(url);
-      })
-      .finally(() => {
-        if (active) setPhotoLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [dest.unsplashQuery]);
+    loadDestinationPhoto(query).then((url) => {
+      if (active) setPhoto({ query, url });
+    });
+    return () => { active = false; };
+  }, [query]);
 
   const bg = photoUrl
     ? `url(${photoUrl})`

@@ -15,6 +15,14 @@ Updated: 2026-12-15 (Africa/Dakar)
 - Jest hors ligne avec clé Resend factice : 2 734 tests réussis, 13 ignorés. TypeScript, lint et `git diff --check` réussis. Cache Jest supprimé. Build et E2E non exécutés dans ce lot local.
 - Aucun blocage local, commit, déploiement, accès réseau, e-mail envoyé, paquet installé ni fichier `.env` lu. Passation master ou Claude pour une éventuelle reprise : relire le diff dans ce checkout. La partie UI/data de P3-01 reste à traiter dans un lot distinct.
 
+## Migration Next.js 16 et ESLint 9
+
+- Branche `claude/next-16`, base `893860c`. Versions et verrou déjà modifiés à l'arrivée. Configuration ESLint plate et commandes npm, CI et hooks alignés. Webpack reste explicite pour Sentry et l'analyse du bundle. Aucune règle ni aucun test désactivé.
+- Proxy Node.js avec le même matcher, les mêmes redirections et la CSP par requête. Les tests vérifient le nonce, les en-têtes transmis au rendu et les en-têtes de traçage. Les en-têtes statiques du build ont été comparés aux valeurs d'origine. Les appels à `params`, `cookies()` et `headers()` étaient déjà asynchrones.
+- Les routes Edge migrées vers Node.js restent dynamiques dans le build. Les avatars Google bénéficient d'une liste d'autorisation limitée à leur hôte et à leurs chemins. Le minimum du cache image reste de 60 s. Les téléversements Sentry restent conditionnés à Vercel et aux variables de la cible.
+- Vérifications hors ligne réussies. Jest : 313 suites et 2 736 tests réussis, 13 tests déjà ignorés. TypeScript, lint, build avec secrets factices et `git diff --check` réussis. Cache Jest dédié supprimé. Aucun paquet installé, aucun fichier `.env` lu, aucun commit ni déploiement.
+- Reprise master ou Claude : relire le diff local avant toute livraison. React 18 reste installé et déclenche un avertissement de dépréciation. Le rendu navigateur, la latence après le passage des routes à Node.js et le téléversement réel Sentry restent à vérifier dans un environnement autorisé.
+
 ## Double opt-in des alertes prix
 
 - V-05 vérifié localement dans `codex/batch-i` à partir de `4b5e07b`. Création immédiate avec session correspondante. Pour les autres demandes, lien FR/EN à usage unique (24 h), trois réservations d’envoi par heure glissante et par adresse, et activation sur POST explicite. Une tentative d’envoi échouée conserve sa place dans le compteur car le fournisseur peut avoir accepté le message. Le jeton est transmis dans le fragment du lien et filtré par Sentry. La création Redis consomme le jeton dans la même opération que la décision de quota et de doublon.

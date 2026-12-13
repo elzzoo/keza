@@ -1,7 +1,7 @@
 // app/prix/PriceChart.tsx
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import type { Destination, Region } from "@/data/destinations";
 import type { DestinationPriceHistory, MonthlyPrice } from "@/lib/priceHistory";
 import type { DealRecommendation } from "@/lib/dealsEngine";
@@ -103,7 +103,7 @@ function buildSparkline(monthlyPrices: MonthlyPrice[]): {
 /**
  * Public export — guards against empty data before delegating to the real chart.
  * React rules of hooks require that hooks are always called, so we can't put an
- * early-return guard inside the component that uses useState/useEffect.
+ * early-return guard inside the component that uses useState.
  */
 export function PriceChart({ histories, destinations, lang }: Props) {
   if (!histories || histories.length === 0 || !destinations || destinations.length === 0) {
@@ -146,11 +146,6 @@ function PriceChartInner({ histories, destinations, lang }: Props) {
     if (first) setSelectedIata(first.iata);
     setSelectedMonthIdx(null);
   };
-
-  // Reset selected month when destination changes
-  useEffect(() => {
-    setSelectedMonthIdx(null);
-  }, [selectedIata]);
 
   const selectedDest = destinations.find((d) => d.iata === selectedIata) ?? destinations[0];
   const selectedCity = destinationCity(selectedDest, lang);
@@ -200,7 +195,10 @@ function PriceChartInner({ histories, destinations, lang }: Props) {
         {filteredDests.map((d) => (
           <button
             key={d.iata}
-            onClick={() => setSelectedIata(d.iata)}
+            onClick={() => {
+              if (d.iata !== selectedIata) setSelectedMonthIdx(null);
+              setSelectedIata(d.iata);
+            }}
             aria-pressed={selectedIata === d.iata}
             className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all duration-150 ${
               selectedIata === d.iata

@@ -28,7 +28,7 @@ echo "✅ TypeScript OK"
 echo ""
 
 echo "▶ ESLint..."
-npx next lint || { echo ""; echo "❌ ESLint échoué — push bloqué."; exit 1; }
+npm run lint || { echo ""; echo "❌ ESLint échoué — push bloqué."; exit 1; }
 echo "✅ ESLint OK"
 echo ""
 

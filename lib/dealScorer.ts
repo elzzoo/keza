@@ -76,7 +76,6 @@ export function getDealRecommendation(score: number): string {
   return "Not a deal.";
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function getRouteProgramsForUser(
   route: string,
   _from: string,

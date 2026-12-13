@@ -21,30 +21,27 @@ const DAY_NAMES_EN = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 export function CheapestDatesCalendar({ from, to, lang }: Props) {
   const now = new Date();
   const [month, setMonth] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
-  const [days, setDays] = useState<CalendarDay[]>([]);
-  const [status, setStatus] = useState<"loading" | "ok" | "empty">("loading");
+  const url = `/api/calendar?from=${from}&to=${to}&month=${month}`;
+  const [response, setResponse] = useState<{ url: string; days: CalendarDay[] }>();
+  const current = response?.url === url ? response : undefined;
+  const days = current?.days ?? [];
+  const status = current ? (days.length ? "ok" : "empty") : "loading";
   const fr = lang === "fr";
   const searchPath = fr ? "/" : "/en";
 
   useEffect(() => {
-    let cancelled = false;
     const controller = new AbortController();
-    setStatus("loading");
-    setDays([]);
-    fetch(`/api/calendar?from=${from}&to=${to}&month=${month}`, { signal: controller.signal })
+    const { signal } = controller;
+    fetch(url, { signal })
       .then(r => r.ok ? r.json() : null)
       .then((data: { days?: CalendarDay[] } | null) => {
-        if (cancelled) return;
-        if (!data?.days?.length) { setStatus("empty"); return; }
-        setDays(data.days);
-        setStatus("ok");
+        if (!signal.aborted) setResponse({ url, days: data?.days ?? [] });
       })
-      .catch(() => { if (!cancelled) setStatus("empty"); });
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [from, to, month]);
+      .catch(() => {
+        if (!signal.aborted) setResponse({ url, days: [] });
+      });
+    return () => controller.abort();
+  }, [url]);
 
   function prevMonth() {
     const [y, m] = month.split("-").map(Number);

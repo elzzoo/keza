@@ -2,8 +2,6 @@ import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import { AIRPORTS } from "@/data/airports";
 
-export const runtime = "edge";
-
 // Cache for 24h — OG images rarely change per route
 export const revalidate = 86400;
 
