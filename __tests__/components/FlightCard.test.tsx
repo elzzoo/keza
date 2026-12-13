@@ -156,7 +156,7 @@ describe("FlightCard", () => {
     expect(screen.getByText(lang === "fr" ? "Horaires à vérifier" : "Schedule unverified")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: cta })).toHaveAttribute("href", "https://www.aviasales.com/search/CDGJFK");
     expect(screen.queryByText(lang === "fr" ? "Direct" : "Nonstop")).not.toBeInTheDocument();
-    expect(screen.queryByText(lang === "fr" ? /Tu économises/ : /You save/)).not.toBeInTheDocument();
+    expect(screen.queryByText(lang === "fr" ? /Vous économisez/ : /You save/)).not.toBeInTheDocument();
     expect(screen.queryByText(lang === "fr" ? "Miles gagnent" : "Miles win")).not.toBeInTheDocument();
     expect(screen.queryByText(lang === "fr" ? "Prix confirmé" : "Confirmed price")).not.toBeInTheDocument();
     expect(screen.queryByText(lang === "fr" ? "Voir sur le site de la compagnie" : "Check airline website")).not.toBeInTheDocument();
@@ -180,7 +180,7 @@ describe("FlightCard", () => {
     expect(screen.getByText(unverified)).toBeInTheDocument();
     expect(screen.getByText(lang === "fr" ? "Horaires à vérifier" : "Schedule unverified")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: cta })).toHaveAttribute("href", "https://www.aviasales.com/search/CDGJFK");
-    expect(screen.queryByText(lang === "fr" ? /Tu économises/ : /You save/)).not.toBeInTheDocument();
+    expect(screen.queryByText(lang === "fr" ? /Vous économisez/ : /You save/)).not.toBeInTheDocument();
     expect(screen.queryByText(lang === "fr" ? "Meilleure offre" : "Best deal")).not.toBeInTheDocument();
     expect(screen.queryByText(lang === "fr" ? "Miles gagnent" : "Miles win")).not.toBeInTheDocument();
     expect(screen.queryByText(lang === "fr" ? "Voir sur le site de la compagnie" : "Check airline website")).not.toBeInTheDocument();
@@ -219,7 +219,7 @@ describe("FlightCard", () => {
 
   it("renders in French when lang=fr", () => {
     render(<FlightCard flight={baseFlight} lang="fr" />);
-    expect(screen.getByText(/Tu économises/i)).toBeInTheDocument();
+    expect(screen.getByText(/Vous économisez/i)).toBeInTheDocument();
   });
 
   it("displays 'Estimate' badge when bestOption.confidence is LOW", () => {
@@ -262,5 +262,19 @@ describe("FlightCard", () => {
     };
     render(<FlightCard flight={useAwardsFlight} lang="fr" />);
     expect(screen.getByText(/Disponibilité awards non vérifiée/i)).toBeInTheDocument();
+  });
+});
+
+describe("FlightCard: a cheaper ticket elsewhere in the search", () => {
+  it("does not claim a saving when the cheapest ticket costs less than the miles", () => {
+    render(<FlightCard flight={{ ...baseFlight, recommendation: "USE_MILES", cashCost: 998, milesCost: 900, savings: 98, verdictLabel: "MILES_WINS" }} cheapestCash={658} lang="fr" />);
+    expect(screen.getByText(/billet le moins cher reste en argent/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Vous économisez/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Miles gagnent")).not.toBeInTheDocument();
+  });
+
+  it("measures the saving against the cheapest ticket", () => {
+    render(<FlightCard flight={{ ...baseFlight, recommendation: "USE_MILES", cashCost: 998, milesCost: 600, savings: 398 }} cheapestCash={658} formatPrice={(usd) => `$${usd}`} lang="fr" />);
+    expect(screen.getByText("Vous économisez $58 avec les miles")).toBeInTheDocument();
   });
 });

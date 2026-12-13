@@ -69,20 +69,20 @@ export function Header({ lang, onLangChange }: Props) {
 
   return (
     <header className="sticky top-0 z-50 bg-bg/95 backdrop-blur-md border-b border-border">
-      <div className="max-w-5xl mx-auto px-4 h-14 flex items-center gap-4">
+      <div className="max-w-7xl mx-auto px-4 h-14 flex items-center gap-4">
         {/* Logo */}
         <Link href={lang === "en" ? "/en" : "/"} className="flex items-center gap-2 flex-shrink-0">
           <span className="font-black text-xl tracking-tight leading-none">
             <span className="text-primary">Xali</span>
             <span className="text-fg">fly</span>
           </span>
-          <span className="hidden sm:block text-[11px] text-muted font-medium border-l border-border pl-2 ml-0.5 min-w-0 overflow-hidden">
+          <span className="hidden sm:block xl:hidden 2xl:block text-[11px] text-muted font-medium border-l border-border pl-2 ml-0.5 min-w-0 overflow-hidden">
             {lang === "fr" ? "Cash ou Miles ?" : "Cash or Miles?"}
           </span>
         </Link>
 
         {/* Nav — desktop (shown only on xl and up, 1280px+) */}
-        <nav className="hidden xl:flex items-center gap-1 flex-1 justify-center overflow-auto scrollbar-hide">
+        <nav className="hidden xl:flex items-center gap-1 flex-1 min-w-0 overflow-auto scrollbar-hide">
           {nav.map((item) => (
             <a
               key={item.href}

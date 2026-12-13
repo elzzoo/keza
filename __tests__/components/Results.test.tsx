@@ -19,8 +19,8 @@ jest.mock("@/hooks/useProfile", () => ({
 
 // Mock heavy sub-components to keep tests focused
 jest.mock("@/components/FlightCard", () => ({
-  FlightCard: ({ flight }: { flight: { from: string; to: string } }) => (
-    <div data-testid="flight-card">{flight.from} → {flight.to}</div>
+  FlightCard: ({ flight, isGlobalBest, cheapestCash }: { flight: { from: string; to: string; airlines: string[] }; isGlobalBest?: boolean; cheapestCash?: number }) => (
+    <div data-testid="flight-card" data-best={String(Boolean(isGlobalBest))} data-cheapest={cheapestCash} data-airline={flight.airlines?.[0]}>{flight.from} → {flight.to}</div>
   ),
 }));
 
@@ -516,5 +516,20 @@ describe("Results", () => {
     render(<Results results={[makeFlight({ source: "DUFFEL" })]} loading={false} liveRefreshing lang="en" onBack={noop} />);
     expect(screen.getByText("Results ready: 1 fare(s)")).toBeInTheDocument();
     expect(screen.getByText(/comparison below is provisional/)).toBeInTheDocument();
+  });
+});
+
+describe("Results: miles are judged against the cheapest ticket", () => {
+  const cheap = () => makeFlight({ searchId: "cheap", airlines: ["China Eastern"], cashCost: 658, totalPrice: 658, milesCost: 900, savings: -242, recommendation: "USE_CASH" });
+  const dear = () => makeFlight({ searchId: "dear", airlines: ["Air France"], cashCost: 998, totalPrice: 998, milesCost: 900, savings: 98, recommendation: "USE_MILES" });
+
+  it("does not call a 900$ miles option a saving or the best deal when a 658$ ticket exists", () => {
+    render(<Results results={[dear(), cheap()]} loading={false} lang="fr" onBack={jest.fn()} />);
+
+    expect(screen.getByRole("tab", { name: /Utilisez miles/i })).toHaveTextContent("0");
+    const [first] = screen.getAllByTestId("flight-card");
+    expect(first).toHaveAttribute("data-airline", "China Eastern");
+    expect(first).toHaveAttribute("data-best", "true");
+    expect(first).toHaveAttribute("data-cheapest", "658");
   });
 });

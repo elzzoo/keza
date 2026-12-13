@@ -147,13 +147,10 @@ export async function fetchV3(
   direct: boolean,
   token: string
 ): Promise<NormalizedFlight[]> {
-  const [year, month] = date.split("-");
-  const monthParam = `${year}-${month}`;
-
   const url = new URL(`${TP_BASE}/aviasales/v3/prices_for_dates`);
   url.searchParams.set("origin", from.toUpperCase());
   url.searchParams.set("destination", to.toUpperCase());
-  url.searchParams.set("departure_at", monthParam);
+  url.searchParams.set("departure_at", date);
   url.searchParams.set("currency", "usd");
   url.searchParams.set("sorting", "price");
   url.searchParams.set("unique", "false");
@@ -198,7 +195,7 @@ export async function fetchV3(
   const seen = new Map<string, typeof json.data[0]>();
   for (const f of json.data) {
     const day = getTravelpayoutsDepartureDay(f.departure_at);
-    if (!day) continue;
+    if (day !== date) continue; // another day's fare is not this trip's price
     const key = `${f.airline}::${day}`;
     const existing = seen.get(key);
     if (!existing || f.price < existing.price) seen.set(key, f);
@@ -274,7 +271,7 @@ export async function fetchMonthMatrix(
 
   const byDate = new Map<string, typeof json.data[0]>();
   for (const f of json.data) {
-    if (f.actual === false) continue;
+    if (f.actual === false || f.depart_date !== date) continue;
     const existing = byDate.get(f.depart_date);
     if (!existing || f.value < existing.value) byDate.set(f.depart_date, f);
   }

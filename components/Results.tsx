@@ -224,6 +224,16 @@ function comparableCashPrice(result: FlightResult): number {
     : Number.POSITIVE_INFINITY;
 }
 
+// Miles only win when they also beat the cheapest ticket of the whole search.
+function milesBeatCheapestTicket(result: FlightResult, cheapestCash: number): boolean {
+  return !isSyntheticFlight(result) && result.recommendation === "USE_MILES" && result.milesCost < cheapestCash;
+}
+
+// What the traveller would actually spend on this itinerary.
+function effectivePrice(result: FlightResult, cheapestCash: number): number {
+  return milesBeatCheapestTicket(result, cheapestCash) ? result.milesCost : comparableCashPrice(result);
+}
+
 export function getFlightResultKey(flight: FlightResult): string {
   const airlines = [...flight.airlines].sort().join("+") || "unknown";
   const returnAirlines = [...(flight.returnAirlines ?? [])].sort().join("+") || "none";
@@ -317,15 +327,15 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
   }, [results, stopFilter]);
 
   const sourcedResults = useMemo(() => results.filter(r => !isSyntheticFlight(r)), [results]);
+  const cheapestCash = useMemo(() => Math.min(...sourcedResults.map(comparableCashPrice)), [sourcedResults]);
   const indicativeCount = results.length - sourcedResults.length;
 
   const counts = useMemo(() => ({
-    miles: stopsFiltered.filter(r => !isSyntheticFlight(r) && r.recommendation === "USE_MILES").length,
-    cash:  stopsFiltered.filter(r => !isSyntheticFlight(r) && (r.recommendation === "USE_CASH" || r.recommendation === "IF_HAVE_MILES")).length,
-  }), [stopsFiltered]);
+    miles: stopsFiltered.filter(r => milesBeatCheapestTicket(r, cheapestCash)).length,
+    cash:  stopsFiltered.filter(r => !isSyntheticFlight(r) && !milesBeatCheapestTicket(r, cheapestCash)).length,
+  }), [stopsFiltered, cheapestCash]);
 
-  const lowestCashPrice = Math.min(...sourcedResults.map(comparableCashPrice));
-  const bestPrice = Number.isFinite(lowestCashPrice) ? lowestCashPrice : 0;
+  const bestPrice = Number.isFinite(cheapestCash) ? cheapestCash : 0;
   const priceQuality = useMemo(() => getPriceQualitySummary(results), [results]);
   const priceQualityItems = [
     { key: "provider-quote", label: t.qualityProviderQuote, count: priceQuality.providerQuote, tone: "neutral" as const },
@@ -346,8 +356,8 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
 
   const filtered = useMemo(() => {
     let r = [...stopsFiltered];
-    if (tab === "miles") r = r.filter(x => !isSyntheticFlight(x) && x.recommendation === "USE_MILES");
-    if (tab === "cash")  r = r.filter(x => !isSyntheticFlight(x) && (x.recommendation === "USE_CASH" || x.recommendation === "IF_HAVE_MILES"));
+    if (tab === "miles") r = r.filter(x => milesBeatCheapestTicket(x, cheapestCash));
+    if (tab === "cash")  r = r.filter(x => !isSyntheticFlight(x) && !milesBeatCheapestTicket(x, cheapestCash));
     r.sort((a, b) => {
       if (isSyntheticFlight(a) !== isSyntheticFlight(b)) return isSyntheticFlight(a) ? 1 : -1;
       if (sortBy === "price") {
@@ -355,10 +365,11 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
         const bPrice = comparableCashPrice(b);
         return aPrice === bPrice ? 0 : aPrice - bPrice;
       }
-      return b.savings - a.savings;
+      const diff = effectivePrice(a, cheapestCash) - effectivePrice(b, cheapestCash);
+      return diff || b.savings - a.savings;
     });
     return r;
-  }, [stopsFiltered, tab, sortBy]);
+  }, [stopsFiltered, tab, sortBy, cheapestCash]);
 
   const emptyState = useMemo(() => {
     if (results.length === 0) {
@@ -653,7 +664,8 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
                 flight={f}
                 lang={lang}
                 formatPrice={formatPrice}
-                isGlobalBest={i === 0 && tab !== "cash"}
+                isGlobalBest={i === 0 && tab !== "cash" && sortBy === "value"}
+                cheapestCash={Number.isFinite(cheapestCash) ? cheapestCash : undefined}
               />
             </div>
           ))}

@@ -168,6 +168,8 @@ interface Props {
   formatPrice?: (usd: number) => string;
   /** True for the top card in the sorted results list */
   isGlobalBest?: boolean;
+  /** Cheapest ticket of the whole search: miles savings are measured against it. */
+  cheapestCash?: number;
 }
 
 /** Responsive text size — shrinks for long formatted prices (e.g. FCFA) */
@@ -178,7 +180,7 @@ function priceSize(formatted: string): string {
   return "text-2xl";
 }
 
-export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, isGlobalBest = false }: Props) {
+export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, isGlobalBest = false, cheapestCash }: Props) {
   const fr = lang === "fr";
   const { currency, exchangeRates } = useProfile();
 
@@ -198,9 +200,15 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
   const bestOption = flight.bestOption;
   const isSupplemental = Boolean(flight.isSupplemental);
   const isSynthetic = isSyntheticFlight(flight);
-  const isUseMiles = !isSynthetic && flight.recommendation === "USE_MILES";
-  const savingsRatio = flight.cashCost > 0 ? Math.abs(flight.savings) / flight.cashCost : 0;
-  const isNearParity = !isSynthetic && savingsRatio < 0.05 && bestOption !== null;
+  const milesBeatThisFare = !isSynthetic && flight.recommendation === "USE_MILES";
+  const cheaperTicketExists = cheapestCash !== undefined && cheapestCash < flight.cashCost;
+  const reference = cheaperTicketExists ? cheapestCash : flight.cashCost;
+  const referenceSavings = cheaperTicketExists ? cheapestCash - flight.milesCost : flight.savings;
+  // Miles may beat this fare and still cost more than another ticket of the search.
+  const losesToCheaperTicket = milesBeatThisFare && referenceSavings <= 0;
+  const isUseMiles = milesBeatThisFare && !losesToCheaperTicket;
+  const savingsRatio = reference > 0 ? Math.abs(referenceSavings) / reference : 0;
+  const isNearParity = !isSynthetic && !losesToCheaperTicket && savingsRatio < 0.05 && bestOption !== null;
   const isBusinessMode = checkBusinessMode(flight.cabin);
 
   const [showAlts,   setShowAlts]   = useState(false);
@@ -240,68 +248,70 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
         isUseMiles ? "bg-blue-500/10" : "bg-surface"
       )}>
 
-        {/* Verdict badge — top-right corner (or next to global best if present) */}
-        <div className="absolute top-3 right-3 flex gap-2 items-center">
-          {isGlobalBest && !isSynthetic && (
-            <div className="inline-flex items-center gap-1 bg-blue-500/20 text-blue-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-500/30">
-              <FlightCardIcon name="award" className="h-3 w-3" />
-              {fr ? "Meilleure offre" : "Best deal"}
+        {/* Controls row: favourite on the left, badges and seat alert on the right */}
+        <div className="-mx-3 -mt-2 mb-1 flex items-center justify-between gap-2">
+          {/* Favourite button — top-left */}
+          <button
+            type="button"
+            onClick={handleFav}
+            title={isFav
+              ? (fr ? "Retirer des favoris" : "Remove from favourites")
+              : (fr ? "Ajouter aux favoris" : "Add to favourites")}
+            aria-label={isFav
+              ? (fr ? "Retirer des favoris" : "Remove from favourites")
+              : (fr ? "Ajouter aux favoris" : "Add to favourites")}
+            aria-pressed={isFav}
+            className={clsx(
+              // 44×44px minimum touch target — iOS/Android accessibility guidelines
+              "min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full transition-all",
+              isFav
+                ? "text-red-400 hover:text-red-500"
+                : "text-muted/40 hover:text-muted"
+            )}
+          >
+            <FlightCardIcon name={isFav ? "heartFilled" : "heart"} className="h-5 w-5" />
+          </button>
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="flex gap-2 items-center flex-wrap justify-end">
+              {isGlobalBest && !isSynthetic && (
+                <div className="inline-flex items-center gap-1 bg-blue-500/20 text-blue-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-500/30">
+                  <FlightCardIcon name="award" className="h-3 w-3" />
+                  {fr ? "Meilleure offre" : "Best deal"}
+                </div>
+              )}
+              {flight.verdictLabel && !isSynthetic && !losesToCheaperTicket && (
+                <div className={clsx(
+                  "text-[10px] font-bold px-2 py-0.5 rounded-full border",
+                  flight.verdictLabel === "MILES_WINS"
+                    ? "bg-blue-500/20 text-blue-300 border-blue-500/30"
+                    : "bg-amber-500/20 text-amber-300 border-amber-500/30"
+                )}>
+                  <span className="inline-flex items-center gap-1">
+                    <FlightCardIcon
+                      name={flight.verdictLabel === "MILES_WINS" ? "award" : "cash"}
+                      className="h-3 w-3"
+                    />
+                    {flight.verdictLabel === "MILES_WINS"
+                      ? (fr ? "Miles gagnent" : "Miles win")
+                      : (fr ? "Cash gagne" : "Cash wins")}
+                  </span>
+                </div>
+              )}
             </div>
-          )}
-          {flight.verdictLabel && !isSynthetic && (
-            <div className={clsx(
-              "text-[10px] font-bold px-2 py-0.5 rounded-full border",
-              flight.verdictLabel === "MILES_WINS"
-                ? "bg-blue-500/20 text-blue-300 border-blue-500/30"
-                : "bg-amber-500/20 text-amber-300 border-amber-500/30"
-            )}>
-              <span className="inline-flex items-center gap-1">
-                <FlightCardIcon
-                  name={flight.verdictLabel === "MILES_WINS" ? "award" : "cash"}
-                  className="h-3 w-3"
+            {/* Seat alert button — end of the control row */}
+            {!isSynthetic && (
+              <div className="relative z-10">
+                <SeatAlertButton
+                  from={flight.from}
+                  to={flight.to}
+                  cabin={flight.cabin}
+                  currentPrice={isUseMiles ? (bestOption?.taxes ?? 0) : flight.cashCost}
+                  lang={lang}
                 />
-                {flight.verdictLabel === "MILES_WINS"
-                  ? (fr ? "Miles gagnent" : "Miles win")
-                  : (fr ? "Cash gagne" : "Cash wins")}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Favourite button — top-left */}
-        <button
-          type="button"
-          onClick={handleFav}
-          title={isFav
-            ? (fr ? "Retirer des favoris" : "Remove from favourites")
-            : (fr ? "Ajouter aux favoris" : "Add to favourites")}
-          aria-label={isFav
-            ? (fr ? "Retirer des favoris" : "Remove from favourites")
-            : (fr ? "Ajouter aux favoris" : "Add to favourites")}
-          aria-pressed={isFav}
-          className={clsx(
-            // 44×44px minimum touch target — iOS/Android accessibility guidelines
-            "absolute top-1 left-1 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full transition-all",
-            isFav
-              ? "text-red-400 hover:text-red-500"
-              : "text-muted/40 hover:text-muted"
-          )}
-        >
-          <FlightCardIcon name={isFav ? "heartFilled" : "heart"} className="h-5 w-5" />
-        </button>
-
-        {/* Seat alert button — top-right */}
-        {!isSynthetic && (
-          <div className="absolute top-1 right-1 z-10">
-            <SeatAlertButton
-              from={flight.from}
-              to={flight.to}
-              cabin={flight.cabin}
-              currentPrice={isUseMiles ? (bestOption?.taxes ?? 0) : flight.cashCost}
-              lang={lang}
-            />
+              </div>
+            )}
           </div>
-        )}
+        </div>
 
         {/* Primary message — generated client-side so it uses the user's currency */}
         <div className={clsx(
@@ -310,21 +320,25 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
         )}>
           {isSynthetic
             ? (fr ? "Tarif et économies non vérifiés" : "Fare and savings unverified")
+            : losesToCheaperTicket
+            ? (fr
+                ? `Le billet le moins cher reste en argent : ${fmt(cheapestCash!)}`
+                : `The cheapest ticket is still cash: ${fmt(cheapestCash!)}`)
             : isNearParity
-            ? (fr ? "≈ Prix équivalent — garde tes miles" : "≈ Equivalent — keep your miles")
+            ? (fr ? "≈ Prix équivalent — gardez vos miles" : "≈ Equivalent — keep your miles")
             : !bestOption
               ? (fr ? "Paiement cash uniquement" : "Cash only")
               : flight.recommendation === "USE_MILES"
                 ? (fr
-                    ? `Tu économises ${fmt(flight.savings)}${isBusinessMode ? " vs Business cash" : " avec les miles"}`
-                    : `You save ${fmt(flight.savings)}${isBusinessMode ? " vs Business cash" : " with miles"}`)
+                    ? `Vous économisez ${fmt(referenceSavings)}${isBusinessMode ? " vs Business cash" : " avec les miles"}`
+                    : `You save ${fmt(referenceSavings)}${isBusinessMode ? " vs Business cash" : " with miles"}`)
                 : flight.recommendation === "IF_HAVE_MILES" && flight.savings > 0
                   ? (fr
                       ? `Si vous avez des miles — potentiel ${fmt(flight.savings)} d'économie (prix estimé)`
                       : `If you have miles — potential ${fmt(flight.savings)} saving (estimated price)`)
                 : flight.savings < 0
                   ? (fr
-                      ? `Cash moins cher — économise ${fmt(Math.abs(flight.savings))}`
+                      ? `Cash moins cher — économisez ${fmt(Math.abs(flight.savings))}`
                       : `Pay cash — save ${fmt(Math.abs(flight.savings))}`)
                   : (fr ? "Cash légèrement avantageux" : "Cash slightly better")}
         </div>

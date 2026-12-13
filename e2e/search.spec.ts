@@ -373,9 +373,9 @@ test.describe("Search form → results (UI flow, mocked API)", () => {
 
     await clickSubmit(page);
 
-    // The USE_MILES result should render the "🔥 Tu économises" badge
+    // The USE_MILES result should render the "Vous économisez" headline
     await expect(
-      page.getByText(/économises|you save/i).first()
+      page.getByText(/économisez|you save/i).first()
     ).toBeVisible({ timeout: 10_000 });
   });
 
@@ -398,7 +398,7 @@ test.describe("Search form → results (UI flow, mocked API)", () => {
 
     // The USE_CASH mock result should show "💵 Cash" badge
     await expect(
-      page.getByText(/cash moins cher|pay cash|cash/i).first()
+      page.getByText(/cash moins cher|pay cash|paiement cash|billet le moins cher/i).first()
     ).toBeVisible({ timeout: 10_000 });
   });
 });

@@ -10,11 +10,11 @@ Regle : les prix justes d'abord. Aucune nouvelle fonctionnalite tant qu'un P0 es
 
 | ID | P | Action | Taille |
 | --- | --- | --- | --- |
-| A-01 | P0 | Prix de groupe multiplie deux fois (Duffel, Amadeus). | S |
-| A-02 | P0 | Aller-retour sans vol retour affiche au prix de l'aller. | S |
-| A-03 | P0 | Travelpayouts : ne garder que le jour demande. | M |
-| A-04 | P0 | Verdict unique : cartes, tri, badge "Meilleure offre" et bloc du haut comparent au billet le moins cher. | M |
-| A-05 | P0 | Carte mobile : badges qui recouvrent le titre ; menu bureau tronque. | S |
+| A-01 | fait 13/12 | Prix de groupe multiplie deux fois (Duffel, Amadeus). | S |
+| A-02 | fait 13/12 | Aller-retour sans vol retour affiche au prix de l'aller. | S |
+| A-03 | fait 13/12 | Travelpayouts : ne garder que le jour demande. | M |
+| A-04 | fait 13/12 | Verdict unique : cartes, tri, badge "Meilleure offre" et bloc du haut comparent au billet le moins cher. | M |
+| A-05 | fait 13/12 | Carte mobile : badges qui recouvrent le titre ; menu bureau tronque. | S |
 | A-06 | P1 | Preuve du total = la plus faible des deux trajets. | S |
 | A-07 | P1 | Transfert de points presente comme achat de miles ; achat non source hors verdict principal. | M |
 | A-08 | P1 | Bonus expire servi depuis le cache. | S |
@@ -29,6 +29,7 @@ Regle : les prix justes d'abord. Aucune nouvelle fonctionnalite tant qu'un P0 es
 | A-17 | P2 | Source "REAL" reservee aux bareme reels ; remises affichees a part. | S |
 | A-18 | P2 | Premier lot SSE sans attendre Amadeus ; resultats charges apres soumission. | M |
 | A-19 | P2 | Accessibilite (programmes, dates, modale) ; scan des dependances en CI. | M |
+| A-21 | P2 | `e2e/search.spec.ts` : la simulation n'intercepte pas la recherche, 8 tests echouent hors CI. | S |
 | A-20 | P2 | Vue par itineraire : tous les programmes et voies d'acquisition. | L |
 
 ### Demande votre accord
