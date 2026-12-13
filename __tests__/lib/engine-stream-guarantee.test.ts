@@ -88,6 +88,37 @@ describe("searchEngineStream home carrier guarantee", () => {
     mockGetEffectivePrices.mockResolvedValue(new Map());
   });
 
+  it("streams the first priceable batch at 6.15 s with a 1.5 s cache miss and 6 s pricing lookup", async () => {
+    jest.useFakeTimers();
+    const start = Date.now();
+    const flight = { from: "DSS", to: "CDG", airlines: ["Air France"], price: 650, stops: 0 };
+    mockRedisGet.mockImplementationOnce(() => new Promise(resolve => setTimeout(() => resolve(null), 1500)));
+    mockGetEffectivePrices.mockImplementationOnce(() => new Promise(resolve => setTimeout(() => resolve(new Map()), 6000)));
+    mockFetchFromDuffel.mockImplementationOnce(() => new Promise(resolve => setTimeout(() => resolve([flight]), 300)));
+    mockFetchFromAmadeus.mockImplementationOnce(() => new Promise(resolve => setTimeout(() => resolve([
+      { ...flight, airlines: ["Delta"], price: 700 },
+    ]), 6200)));
+    let firstBatchMs: number | undefined;
+    const partial = jest.fn(() => { firstBatchMs = Date.now() - start; });
+    const final = searchEngineStream({ from: "DSS", to: "CDG", date: "2099-10-01" }, partial);
+
+    try {
+      await jest.advanceTimersByTimeAsync(6150);
+      expect(firstBatchMs).toBe(6150);
+      expect(partial).toHaveBeenCalledWith([
+        expect.objectContaining({ airlines: ["Air France"], source: "DUFFEL", totalPrice: 650 }),
+      ]);
+    } finally {
+      await jest.advanceTimersByTimeAsync(2000);
+      await final;
+      jest.useRealTimers();
+    }
+    expect((await final).filter(result => !result.isSupplemental)).toEqual([
+      expect.objectContaining({ source: "DUFFEL", totalPrice: 650 }),
+      expect.objectContaining({ source: "AMADEUS", totalPrice: 700 }),
+    ]);
+  });
+
   it("injects guaranteed home-carrier programs even when every provider is empty", async () => {
     const partial = jest.fn();
 

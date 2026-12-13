@@ -67,6 +67,7 @@ export async function POST(request: Request) {
   let finished = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let latestPartial: FlightResult[] = [];
+  let firstResultTime: number | undefined;
 
   const stop = () => {
     finished = true;
@@ -75,11 +76,12 @@ export async function POST(request: Request) {
 
   const stream = new ReadableStream({
     async start(controller) {
-      const send = (event: Record<string, unknown>) => {
+      const send = (event: Record<string, unknown> & { results?: FlightResult[] }) => {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+        if (event.results?.length) firstResultTime ??= Date.now() - _t0;
       };
 
-      const finish = (event: Record<string, unknown>) => {
+      const finish = (event: Parameters<typeof send>[0]) => {
         if (finished) return;
         stop();
         send(event);
@@ -111,6 +113,7 @@ export async function POST(request: Request) {
           await Promise.all([
             trackSearchPerformance(`${from}-${to}`, {
               totalTime,
+              firstResultTime,
               providerSources: finalResults.map((result) => result.source),
               partial: false,
               fromCache: false,
@@ -124,6 +127,7 @@ export async function POST(request: Request) {
           logWarn("[api/search/stream] slow search", undefined, {
             route: `${from}-${to}`,
             totalTime,
+            firstResultTime,
             totalResults: finalResults.length,
             passengers,
             cabin: searchParams.cabin,

@@ -5,6 +5,7 @@ export interface SearchTiming {
   duffelTime?: number;
   tpTime?: number;
   totalTime: number;
+  firstResultTime?: number;
   providerSources: Array<string | undefined>;
   partial?: boolean;
   fromCache?: boolean;
@@ -43,6 +44,7 @@ export async function trackSearchPerformance(
       duffelTime,
       tpTime,
       totalTime,
+      firstResultTime,
       providerSources,
       partial = false,
       fromCache = false,
@@ -80,6 +82,7 @@ export async function trackSearchPerformance(
         ...(duffelTime !== undefined ? { duffel_time: { value: duffelTime, unit: "millisecond" as const } } : {}),
         ...(tpTime !== undefined ? { tp_time: { value: tpTime, unit: "millisecond" as const } } : {}),
         total_time: { value: totalTime, unit: "millisecond" },
+        ...(firstResultTime !== undefined ? { first_result_time: { value: firstResultTime, unit: "millisecond" as const } } : {}),
         duffel_result_count: { value: duffelResultCount, unit: "none" },
         tp_result_count: { value: tpResultCount, unit: "none" },
         total_result_count: { value: totalResultCount, unit: "none" },

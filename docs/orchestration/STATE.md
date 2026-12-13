@@ -1,8 +1,17 @@
 # Xalifly Orchestration State
 
-Updated: 2026-10-18 (Africa/Dakar)
+Updated: 2026-12-13 (Africa/Dakar)
 
-## Current run
+## Lot technique du 13/12
+
+- Branche `codex/batch-g`, base `d8fee28`. Correctifs locaux, sans commit ni déploiement. Aucun worker actif.
+- V-04 : revendication Redis atomique par empreinte du corps signé. Les doublons traités sont acquittés pendant sept jours. Une erreur libère la revendication si le propriétaire la détient encore. Un arrêt brutal laisse expirer le verrou après dix minutes. Tests Jest de rejeu, concurrence et événements distincts.
+- A-21 et P1-01 (recherche) : scénario Flying Blue aligné sur le formulaire aller simple et la fixture SSE. Quinze tests API fournisseur sur activation explicite. Le job E2E inclut `e2e/search.spec.ts`. Playwright a listé les tests, mais Next.js n'a pas pu ouvrir le port local (`listen EPERM`, demande d'autorisation en échec).
+- Recherche SSE : après 150 ms de cache en attente, le chargement des valeurs miles et promotions démarre en parallèle. Sur cache manquant simulé à 1,5 s et chargement de prix à 6 s, le premier lot passe de 7,5 s à 6,15 s. Le test vérifie les prix et l'ordre du lot final. `first_result_time` mesure le délai serveur jusqu'à l'émission du premier événement SSE non vide sur les recherches menées à terme. La latence réelle reste à mesurer.
+- Vérifications : Jest 2 697 réussis, 13 ignorés. TypeScript, lint, typage du spec, lecture YAML et `git diff --check` réussis. Build et production non vérifiés.
+- Reprise / passation Claude : vérifier les deux specs du job E2E avec Chromium et un serveur local sans jetons. Mesurer ensuite le premier lot en production si un contrôle externe est autorisé. Toute mise en production du webhook reste soumise à la décision humaine prévue par le protocole.
+
+## Previous run (2026-10-18)
 
 - Status: `ready` (P1-01 local E2E smoke implemented and verified; broader E2E coverage remains queued).
 - Reconcile Git before every run; the authoritative commit is `git log -1`.

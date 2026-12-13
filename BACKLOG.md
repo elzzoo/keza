@@ -29,7 +29,7 @@ Regle : les prix justes d'abord. Aucune nouvelle fonctionnalite tant qu'un P0 es
 | A-17 | P2 | Source "REAL" reservee aux bareme reels ; remises affichees a part. **fait 13/12 (remises pas encore affichees dans l'interface).** | S |
 | A-18 | P2 | Premier lot SSE sans attendre Amadeus ; resultats charges apres soumission. **fait 13/12.** | M |
 | A-19 | P2 | Accessibilite (programmes, dates, modale) ; scan des dependances en CI. **fait 13/12 (analyse des dependances en signalement seul : alertes existantes a mettre a jour).** | M |
-| A-21 | P2 | `e2e/search.spec.ts` : la simulation n'intercepte pas la recherche, 8 tests echouent hors CI. **fait en partie 13/12 (interface interceptee ; les tests API exigent les fournisseurs).** | S |
+| A-21 | P2 | `e2e/search.spec.ts` : parcours de recherche simulés et ajoutés au job E2E. Les 15 tests API qui exigent des fournisseurs sont ignorés par défaut. **Exécution Chromium à vérifier.** | S |
 | A-20 | P2 | Vue par itineraire : tous les programmes et voies d'acquisition. **fait 13/12.** | L |
 
 ### Demande votre accord
@@ -39,7 +39,7 @@ Regle : les prix justes d'abord. Aucune nouvelle fonctionnalite tant qu'un P0 es
 | V-01 | fait 13/12 | Revenus declarables anonymement (ancien P0-01, correctif `779e7e5` pret). | paiements |
 | V-02 | fait 13/12 | Essai Pro renouvelable (ancien P0-02). | auth |
 | V-03 | fait 13/12, a surveiller le 14/12 | Cron qui annonce un succes avant confirmation (ancien P0-03, correctif `fa85eec` pret). | emails |
-| V-04 | P1 | Webhook Pro : mise a jour perdue possible ; checkout sans session. **fait 13/12 (deduplication des evenements restante).** | paiements |
+| V-04 | P1 | Webhook Pro : mise a jour perdue possible ; checkout sans session. **Déduplication des livraisons identiques validée en Jest, déploiement en attente.** | paiements |
 | V-05 | P1 | Alertes au nom d'un tiers, push vers URL arbitraire, emails dans les URL. **fait en partie 13/12 (preuve d'adresse a la creation et quota atomique restants).** **quota atomique fait 13/12 ; preuve d'adresse restante ; creation d'alerte a confirmer en production.** | auth, base, emails |
 | V-06 | P1 | `/api/health` peut envoyer un email ; sauvegarde et restauration d'alertes non prouvees. **fait en partie 13/12 (sauvegarde/restauration non prouvee).** **restauration testee hors ligne 13/12 ; a repeter sur une vraie base.** | base, emails |
 | V-07 | P1 | Alertes "sieges" et "miles" qui ne surveillent pas des places prime : renommer (autonome) puis refaire (base). **libelles corriges 13/12 (surveillance reelle a construire).** | base |

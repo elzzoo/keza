@@ -4,16 +4,8 @@
  * End-to-end tests for the core Xalifly value proposition:
  *   search → flight results → recommendation (USE_MILES / USE_CASH)
  *
- * Three layers:
- *   1. API layer  — POST /api/search, validate shape & business rules
- *   2. UI layer   — pre-fill form via URL params, click search, check cards
- *   3. Content     — key UI text (savings badge, miles count, programme names)
- *
- * Route used: DSS → CDG (Dakar → Paris) — well-established, always has
- * at least one result even in test environments with limited API keys.
- *
- * Timeouts: search can take up to 18 s server-side.  We allow 40 s per test
- * (Playwright config default is 45 s).
+ * UI searches use a fixture for DSS → CDG. API tests that require actual
+ * fares run only with RUN_LIVE_SEARCH_E2E=1 and configured providers.
  */
 
 import { test, expect, type APIResponse, type Page } from "@playwright/test";
@@ -31,12 +23,22 @@ function futureDate(daysAhead = 45): string {
 }
 
 const SEARCH_DATE = futureDate(45);
+const liveSearchEnabled = process.env.RUN_LIVE_SEARCH_E2E === "1";
+const liveSearchSkipReason = "Requires live supplier credentials and fares (RUN_LIVE_SEARCH_E2E=1)";
+
+test.beforeEach(async ({ context, baseURL }) => {
+  const appOrigin = new URL(baseURL!).origin;
+  await context.route(/^https?:\/\//, route =>
+    new URL(route.request().url()).origin === appOrigin ? route.fallback() : route.abort()
+  );
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. API LAYER — /api/search
 // ─────────────────────────────────────────────────────────────────────────────
 
 test.describe("POST /api/search — response shape & business rules", () => {
+  test.skip(!liveSearchEnabled, liveSearchSkipReason);
   let response: APIResponse;
   let body: { results: Record<string, unknown>[]; partial?: boolean; error?: string };
 
@@ -184,6 +186,7 @@ test.describe("POST /api/search — input validation", () => {
   });
 
   test("normalizes lowercase IATA codes (dss → DSS) and returns 200", async ({ request }) => {
+    test.skip(!liveSearchEnabled, liveSearchSkipReason);
     // The API normalizes input to uppercase before validation — "dss" is valid.
     const res = await request.post("/api/search", {
       data: { from: "dss", to: "cdg", date: SEARCH_DATE },
@@ -289,6 +292,7 @@ const MOCK_SEARCH_RESULTS = {
  * the mock results is enough to drive the UI the same way a real search would.
  */
 async function mockSearch(page: Page, holdResponse?: Promise<void>) {
+  await page.route(url => url.pathname === "/api/calendar", route => route.fulfill({ json: { days: [] } }));
   await page.route(url => url.pathname === "/api/search/stream", async route => {
     expect(route.request().method()).toBe("POST");
     await holdResponse;
@@ -311,21 +315,19 @@ async function mockSearch(page: Page, holdResponse?: Promise<void>) {
 async function clickSubmit(page: Page) {
   const submitBtn = page.getByRole("button", { name: /optimiser mon vol|optimize my flight/i });
   await expect(submitBtn).toBeEnabled();
-  await submitBtn.evaluate((el) => {
-    const top = el.getBoundingClientRect().top + window.scrollY - 100;
-    window.scrollTo({ top });
-  });
+  await submitBtn.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await submitBtn.click();
 }
 
 async function submitMockedSearch(page: Page) {
-  await Promise.all([
+  const [response] = await Promise.all([
     page.waitForResponse(response =>
       new URL(response.url()).pathname === "/api/search/stream" &&
       response.headers()["x-e2e-search"] === "mocked"
     ),
     clickSubmit(page),
   ]);
+  return response.request();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -396,7 +398,7 @@ test.describe("Search form → results (UI flow, mocked API)", () => {
 
     await submitMockedSearch(page);
 
-    await expect(page.getByRole("tabpanel").getByText("Flying Blue").first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("tabpanel").getByText("Flying Blue").filter({ visible: true }).first()).toBeVisible({ timeout: 10_000 });
   });
 
   test("USE_CASH result shows cash badge", async ({ page }) => {
@@ -439,8 +441,19 @@ test.describe("Search from /flights/[route] page", () => {
     await mockSearch(page);
     await page.goto("/flights/DSS-CDG", { waitUntil: "domcontentloaded" });
 
-    await submitMockedSearch(page);
+    // The SSR form is enabled before React attaches its handlers. Confirm the
+    // one-way toggle took effect before submitting against the one-way fixture.
+    await expect(async () => {
+      await page.getByRole("button", { name: /^(aller simple|one way)$/i }).click();
+      await expect(page.locator("#keza-ret-date")).toHaveCount(0, { timeout: 500 });
+    }).toPass({ timeout: 15_000 });
+    await page.locator("#keza-dep-date").fill(SEARCH_DATE);
 
-    await expect(page.getByRole("tabpanel").getByText("Flying Blue").first()).toBeVisible({ timeout: 10_000 });
+    const request = await submitMockedSearch(page);
+    expect(request.postDataJSON()).toMatchObject({
+      from: "DSS", to: "CDG", tripType: "oneway", date: SEARCH_DATE,
+    });
+
+    await expect(page.getByRole("tabpanel").getByText("Flying Blue").filter({ visible: true }).first()).toBeVisible({ timeout: 10_000 });
   });
 });

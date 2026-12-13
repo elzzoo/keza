@@ -23,6 +23,14 @@ import {
 } from "./providers";
 
 type Promotions = Awaited<ReturnType<typeof loadPromotions>>;
+const PRICING_PREFETCH_DELAY_MS = 150;
+
+function loadPricing() {
+  return Promise.all([
+    getEffectivePrices().catch(() => new Map<string, number>()),
+    loadPromotions().catch(() => []),
+  ]);
+}
 
 // ─── Asynchronous enrichment: parallelize enrich() across all flights ───
 async function buildResults(
@@ -117,7 +125,13 @@ export async function searchEngineStream(
       cardMarket,
     });
 
-    const cached = await redis.get<FlightResult[]>(cacheKey).catch(() => null);
+    // Skip enrichment reads on fast cache hits. Overlap them with slow cache
+    // lookups while keeping provider calls gated on a miss.
+    let prefetch: ReturnType<typeof loadPricing> | undefined;
+    const prefetchTimer = setTimeout(() => { prefetch = loadPricing(); }, PRICING_PREFETCH_DELAY_MS);
+    const cached = await redis.get<FlightResult[]>(cacheKey)
+      .catch(() => null)
+      .finally(() => clearTimeout(prefetchTimer));
     if (isUsableSearchCache(cached) && date! >= new Date().toISOString().slice(0, 10)) {
       const searchId = crypto.randomUUID();
       const cachedResults = cached.map(result => ({ ...result, searchId }));
@@ -125,10 +139,7 @@ export async function searchEngineStream(
     }
 
     const searchId = crypto.randomUUID();
-    const pricing = Promise.all([
-      getEffectivePrices().catch(() => new Map<string, number>()),
-      loadPromotions(),
-    ]);
+    const pricing = prefetch ?? loadPricing();
     const providers = {
       duffelOutbound: [] as NormalizedFlight[],
       amadeusOutbound: [] as NormalizedFlight[],

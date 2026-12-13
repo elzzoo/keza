@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import {
@@ -14,6 +15,10 @@ import { rateLimitResponse } from "@/lib/ratelimit";
 import { sendDiscordAlert } from "@/lib/discord";
 import { trackServerEvent } from "@/lib/analytics";
 import { trackTrialConversion } from "@/lib/conversionTracking";
+import { strictRedisDeleteIfValue, strictRedisGet, strictRedisSet, strictRedisSetIfValue } from "@/lib/redis";
+
+const CLAIM_TTL_SECONDS = 10 * 60;
+const PROCESSED_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 // POST /api/webhooks/lemonsqueezy — handle Lemon Squeezy subscription events
 export async function POST(req: NextRequest) {
@@ -58,7 +63,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No email in payload" }, { status: 400 });
     }
 
+    // The signed payload has no delivery ID. Hash its bytes without storing private data.
+    const eventKey = `keza:lemon:webhook:${createHash("sha256").update(rawBody).digest("hex")}`;
+    const owner = `pending:${randomUUID()}`;
+    let claimed = false;
     try {
+      claimed = await strictRedisSet(eventKey, owner, { nx: true, ex: CLAIM_TTL_SECONDS }) === "OK";
+      if (!claimed) {
+        if (await strictRedisGet(eventKey) === "processed") {
+          return NextResponse.json({ ok: true });
+        }
+        // A concurrent delivery can still fail. Ask Lemon Squeezy to retry.
+        return NextResponse.json({ error: "Webhook processing in progress" }, { status: 503 });
+      }
+
       switch (eventName) {
         case "subscription_created":
         case "subscription_resumed":
@@ -137,7 +155,21 @@ export async function POST(req: NextRequest) {
           // Unknown event — ignore silently
           break;
       }
+
+      if (!await strictRedisSetIfValue(eventKey, owner, "processed", PROCESSED_TTL_SECONDS)) {
+        throw new Error("Could not confirm webhook processing");
+      }
     } catch (err) {
+      if (claimed) {
+        try {
+          await strictRedisDeleteIfValue(eventKey, owner);
+        } catch (releaseError) {
+          Sentry.captureException(releaseError, {
+            tags: { route: "lemonsqueezy-webhook", stage: "release-claim" },
+            extra: { subscriptionId },
+          });
+        }
+      }
       Sentry.captureException(err, {
         tags: { route: "lemonsqueezy-webhook", eventName },
         extra: { subscriptionId },

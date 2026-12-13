@@ -121,8 +121,8 @@ jobs:
       - name: Install Chromium
         run: npx playwright install chromium --with-deps
 
-      - name: Run local smoke tests
-        run: npx playwright test e2e/ci-smoke.spec.ts --project=chromium --workers=1
+      - name: Run local smoke and search tests
+        run: npx playwright test e2e/ci-smoke.spec.ts e2e/search.spec.ts --project=chromium --workers=1
 
       - name: Upload Playwright report on failure
         if: failure()
