@@ -37,13 +37,13 @@ const SECONDARY_NAV = {
   fr: [
     { label: "Mon profil", href: "/profil" },
     { label: "Mon compte", href: "/compte" },
-    { label: "Alertes miles", href: "/miles-alerts" },
+    { label: "Alertes de valorisation des miles", href: "/miles-alerts" },
     { label: "Carte", href: "/carte" },
     { label: "Prix par mois", href: "/prix" },
   ],
   en: [
     { label: "My profile", href: "/en/profile" },
-    { label: "Miles alerts", href: "/en/miles-alerts" },
+    { label: "Miles valuation alerts", href: "/en/miles-alerts" },
     { label: "Destination map", href: "/en/carte" },
     { label: "Monthly prices", href: "/en/prix" },
   ],

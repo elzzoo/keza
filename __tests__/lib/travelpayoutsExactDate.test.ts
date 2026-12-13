@@ -1,7 +1,7 @@
 // A search for one day must never be priced with another day's fare.
 jest.mock("@/lib/logger", () => ({ logError: jest.fn(), logWarn: jest.fn() }));
 
-import { fetchV3, fetchMonthMatrix } from "@/lib/engine/travelpayouts";
+import { fetchFromTravelpayouts, fetchV3, fetchMonthMatrix } from "@/lib/engine/travelpayouts";
 
 const reply = (data: unknown[]) => ({ ok: true, json: async () => ({ success: true, data }) });
 
@@ -24,4 +24,69 @@ it("month-matrix keeps only the searched day", async () => {
   ]));
   const flights = await fetchMonthMatrix("CDG", "JFK", "2030-01-20", false, "t");
   expect(flights.map(f => f.price)).toEqual([900]);
+});
+
+it("shares the search budget across retries and airport variants", async () => {
+  jest.useFakeTimers();
+  const previousToken = process.env.TRAVELPAYOUTS_TOKEN;
+  process.env.TRAVELPAYOUTS_TOKEN = "test-token";
+  const timeout = jest.spyOn(AbortSignal, "timeout").mockImplementation(ms => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), ms);
+    return controller.signal;
+  });
+  (global.fetch as jest.Mock).mockImplementation((_url, { signal }: RequestInit) =>
+    new Promise((_resolve, reject) => {
+      signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+    })
+  );
+
+  try {
+    const start = Date.now();
+    const elapsed = fetchFromTravelpayouts("DSS", "CDG", "2030-01-20", false)
+      .then(() => Date.now() - start);
+    await jest.advanceTimersByTimeAsync(120_000);
+    expect(await elapsed).toBeLessThanOrEqual(8_000);
+    expect(global.fetch).toHaveBeenCalledTimes(3);
+  } finally {
+    if (previousToken === undefined) delete process.env.TRAVELPAYOUTS_TOKEN;
+    else process.env.TRAVELPAYOUTS_TOKEN = previousToken;
+    timeout.mockRestore();
+    jest.useRealTimers();
+  }
+});
+
+it("keeps the exact-day matrix fare when airline discovery reaches the deadline", async () => {
+  jest.useFakeTimers();
+  const previousToken = process.env.TRAVELPAYOUTS_TOKEN;
+  process.env.TRAVELPAYOUTS_TOKEN = "test-token";
+  const timeout = jest.spyOn(AbortSignal, "timeout").mockImplementation(ms => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), ms);
+    return controller.signal;
+  });
+
+  const fetchMock = global.fetch as jest.Mock;
+  fetchMock.mockImplementation((request: string, { signal }: RequestInit) => {
+    const url = new URL(request);
+    if (url.pathname.endsWith("/month-matrix")) {
+      return Promise.resolve(reply([{ value: 700, depart_date: "2030-01-20", number_of_changes: 1 }]));
+    }
+    if (url.searchParams.has("departure_at")) return Promise.resolve(reply([]));
+    return new Promise((_resolve, reject) => {
+      signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+  });
+
+  try {
+    const result = fetchFromTravelpayouts("CDG", "JFK", "2030-01-20", false, Date.now() + 1_000);
+    await jest.advanceTimersByTimeAsync(1_000);
+    expect(await result).toEqual([expect.objectContaining({ price: 700, from: "CDG", to: "JFK" })]);
+    expect(fetchMock.mock.calls.filter(([request]) => new URL(request).searchParams.has("token"))).toHaveLength(1);
+  } finally {
+    if (previousToken === undefined) delete process.env.TRAVELPAYOUTS_TOKEN;
+    else process.env.TRAVELPAYOUTS_TOKEN = previousToken;
+    timeout.mockRestore();
+    jest.useRealTimers();
+  }
 });

@@ -45,7 +45,7 @@ export async function sendMilesAlertEmail(
   const cost = flight?.selectedOption?.cost;
 
   // Generate email subject
-  const subject = `Great deal! ${from}→${to} via ${program} — ${cpp}cpp`;
+  const subject = `Miles valuation alert ${from}→${to} via ${program} — ${cpp}cpp`;
 
   const token = createManageAlertsToken(email);
   const manageUrl = `${SITE_URL}/miles-alerts${token ? `?token=${encodeURIComponent(token)}` : ""}`;
@@ -236,7 +236,7 @@ function generateMilesAlertEmailHTML({
   <div class="container">
     <!-- Header -->
     <div class="header">
-      <h1>🎉 Miles Deal Alert</h1>
+      <h1>Miles valuation alert</h1>
     </div>
 
     <!-- Main Content -->
@@ -244,7 +244,7 @@ function generateMilesAlertEmailHTML({
       <p class="greeting">Hi there,</p>
 
       <p class="summary">
-        We found a great miles deal matching your alert! Check out this opportunity for your next trip.
+        The program’s reference value per mile is at or below your alert threshold.
       </p>
 
       <!-- Details Table -->
@@ -258,14 +258,14 @@ function generateMilesAlertEmailHTML({
           <td>${program}</td>
         </tr>
         <tr>
-          <td>Cost Per Point</td>
+          <td>Reference value per mile</td>
           <td><span class="highlight">${cpp}¢</span> <span style="color: #999999;">(your threshold: ${threshold}¢)</span></td>
         </tr>
         ${
           miles && cost
             ? `
         <tr>
-          <td>Award Cost</td>
+          <td>Estimated award cost</td>
           <td>${miles.toLocaleString()} miles + $${cost.toFixed(2)}</td>
         </tr>
         `
@@ -279,7 +279,7 @@ function generateMilesAlertEmailHTML({
       </div>
 
       <p style="font-size: 14px; color: #999999; text-align: center; margin-top: 20px;">
-        This deal matches your saved alert criteria. Sign in to <span class="keza-logo">Xalifly</span> to book your award flight.
+        Check current award pricing and availability directly with the program.
       </p>
     </div>
 

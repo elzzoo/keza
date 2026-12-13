@@ -45,6 +45,15 @@ describe("MilesAlertsClient", () => {
     localStorage.setItem(`keza:miles-alerts:token:${TEST_EMAIL}`, TEST_TOKEN);
   });
 
+  it.each([
+    ["fr", "Alertes de valorisation des miles", /valorisation de référence/],
+    ["en", "Miles valuation alerts", /reference valuation/],
+  ] as const)("describes the monitored signal in %s", (lang, title, description) => {
+    render(<MilesAlertsClient initialLang={lang} />);
+    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
+    expect(screen.getByText(description)).toBeInTheDocument();
+  });
+
   it("removes email and token from a manage-link URL while loading alerts", async () => {
     window.history.replaceState(
       {},
@@ -95,7 +104,7 @@ describe("MilesAlertsClient", () => {
     it("can render with English as the initial language", () => {
       render(<MilesAlertsClient initialLang="en" />);
 
-      expect(screen.getByRole("heading", { name: "Miles Alerts" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Miles valuation alerts" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Rechercher" })).not.toBeInTheDocument();
     });
@@ -202,7 +211,7 @@ describe("MilesAlertsClient", () => {
         });
         expect(localStorage.getItem(`keza:miles-alerts:token:${TEST_EMAIL}`)).toBeNull();
       });
-      expect(toast.success).toHaveBeenCalledWith("Nous t'avons envoyé un lien de gestion si des alertes existent pour cet email.");
+      expect(toast.success).toHaveBeenCalledWith("Nous vous avons envoyé un lien de gestion si des alertes existent pour cet email.");
     });
   });
 
@@ -288,7 +297,7 @@ describe("MilesAlertsClient", () => {
       fireEvent.click(searchButton);
 
       await waitFor(() => {
-        expect(screen.getByText(/Alerte si CPP ≤ 1.50¢/)).toBeInTheDocument();
+        expect(screen.getByText(/Alerte si la valeur de référence est ≤ 1.50¢/)).toBeInTheDocument();
         expect(screen.getByText(/Créée le 01\/01\/2024/)).toBeInTheDocument();
       });
     });

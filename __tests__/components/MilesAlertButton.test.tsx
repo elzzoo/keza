@@ -30,14 +30,14 @@ describe("MilesAlertButton", () => {
 
   it("renders button with alert text", () => {
     render(<MilesAlertButton {...defaultProps} />);
-    const button = screen.getByRole("button", { name: /miles alert/i });
+    const button = screen.getByRole("button", { name: /miles valuation alert/i });
     expect(button).toBeInTheDocument();
-    expect(button).toHaveTextContent("Miles alert");
+    expect(button).toHaveTextContent("Miles valuation alert");
   });
 
   it("displays French text when lang prop is 'fr'", () => {
     render(<MilesAlertButton {...defaultProps} lang="fr" />);
-    const button = screen.getByRole("button", { name: /alerte miles/i });
+    const button = screen.getByRole("button", { name: /alerte de valorisation des miles/i });
     expect(button).toBeInTheDocument();
   });
 
@@ -100,14 +100,14 @@ describe("MilesAlertButton", () => {
 
   it("has correct button styling with amber theme", () => {
     render(<MilesAlertButton {...defaultProps} />);
-    const button = screen.getByRole("button", { name: /miles alert/i });
+    const button = screen.getByRole("button", { name: /miles valuation alert/i });
     expect(button).toHaveClass("bg-amber-500/10");
     expect(button).toHaveClass("text-amber-400");
   });
 
   it("button has tooltip with program description", () => {
     render(<MilesAlertButton {...defaultProps} />);
-    const button = screen.getByRole("button", { name: /miles alert/i });
+    const button = screen.getByRole("button", { name: /miles valuation alert/i });
     expect(button).toHaveAttribute("title");
   });
 

@@ -25,6 +25,11 @@ const mockIsPerformanceAcceptable = jest.fn();
 
 const mockCountStreamSearch = jest.fn();
 
+jest.mock("next/server", () => ({
+  ...jest.requireActual("next/server"),
+  after: (task: () => Promise<void>) => { void task(); },
+}));
+
 jest.mock("@/lib/streamSearchCounters", () => ({
   countStreamSearch: (...args: unknown[]) => mockCountStreamSearch(...args),
 }));
@@ -151,6 +156,51 @@ describe("POST /api/search/stream", () => {
   // ────────────────────────────────────────────────────────────
 
   describe("1. SUCCESS PATH: streaming with partial + final events", () => {
+    it("finishes the stream at its deadline even when a provider never returns", async () => {
+      jest.useFakeTimers();
+      try {
+        mockSearchEngineStream.mockImplementation(async (_params, onPartial) => {
+          onPartial([MOCK_FLIGHT]);
+          return new Promise(() => {});
+        });
+        const response = await POST(new Request("http://localhost:3000/api/search/stream", {
+          method: "POST",
+          body: JSON.stringify({ from: "SIN", to: "LAX", date: FUTURE_DATE }),
+        }));
+        const read = jest.fn();
+        void response.text().then(read);
+        await jest.advanceTimersByTimeAsync(9_000);
+
+        expect(read).toHaveBeenCalledWith(expect.stringContaining('"type":"final"'));
+        expect(read.mock.calls[0][0]).toContain('"id":"flight-1"');
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("sends partial and final events even while forex and metrics are pending", async () => {
+      let resolveForex!: (rate: number) => void;
+      mockGetForexRate.mockReturnValue(new Promise(resolve => { resolveForex = resolve; }));
+      mockTrackSearchPerformance.mockReturnValue(new Promise(() => {}));
+      mockSearchEngineStream.mockImplementation(async (_params, onPartial) => {
+        onPartial([MOCK_FLIGHT]);
+        return [MOCK_FLIGHT];
+      });
+      const response = await POST(new Request("http://localhost:3000/api/search/stream", {
+        method: "POST",
+        body: JSON.stringify({ from: "SIN", to: "LAX", date: FUTURE_DATE }),
+      }));
+      const read = jest.fn();
+      const body = response.text().then(read);
+      await new Promise(resolve => setImmediate(resolve));
+      const beforeForex = read.mock.calls[0]?.[0];
+      resolveForex(625);
+      await body;
+
+      expect(beforeForex).toContain('"type":"partial"');
+      expect(beforeForex).toContain('"type":"final"');
+    });
+
     it("should send partial event (Duffel only) then final event (merged)", async () => {
       let onPartialCallback: ((results: unknown[]) => void) | null = null;
 
@@ -189,12 +239,10 @@ describe("POST /api/search/stream", () => {
       expect(partial).toBeDefined();
       expect(partial?.type).toBe("partial");
       expect(Array.isArray(partial?.results)).toBe(true);
-      expect(partial?.forexRate).toBe(600);
 
       expect(final).toBeDefined();
       expect(final?.type).toBe("final");
       expect(Array.isArray(final?.results)).toBe(true);
-      expect(final?.forexRate).toBe(600);
       expect((final?.results as Array<unknown>).length).toBe(2);
     });
 
@@ -293,7 +341,8 @@ describe("POST /api/search/stream", () => {
           stops: "direct",
         }),
         expect.any(Function),
-        expect.any(String)
+        expect.any(String),
+        expect.any(Number)
       );
     });
   });
@@ -740,42 +789,6 @@ describe("POST /api/search/stream", () => {
       expect(Array.isArray(final?.results)).toBe(true);
     });
 
-    it("should include forexRate in all success events", async () => {
-      mockSearchEngineStream.mockImplementation(
-        async (
-          _params: unknown,
-          onPartial: (results: unknown[]) => void,
-          _requestId: unknown
-        ) => {
-          onPartial([MOCK_FLIGHT]);
-          return [MOCK_FLIGHT];
-        }
-      );
-
-      mockGetForexRate.mockResolvedValue(625);
-
-      const request = new Request("http://localhost:3000/api/search/stream", {
-        method: "POST",
-        body: JSON.stringify({
-          from: "SIN",
-          to: "LAX",
-          date: FUTURE_DATE,
-        }),
-        headers: { "Content-Type": "application/json" },
-      });
-
-      const response = await POST(request);
-      const body = await consumeResponse(response);
-      const events = parseSSEEvents(body);
-
-      const successEvents = events.filter(
-        (e) => e.type === "partial" || e.type === "final"
-      );
-      successEvents.forEach((event) => {
-        expect(event.forexRate).toBe(625);
-      });
-    });
-
     it("should handle empty results gracefully", async () => {
       mockSearchEngineStream.mockResolvedValue([]);
 
@@ -1098,7 +1111,8 @@ describe("POST /api/search/stream", () => {
       expect(mockSearchEngineStream).toHaveBeenCalledWith(
         expect.objectContaining({ tripType: "roundtrip", returnDate }),
         expect.any(Function),
-        expect.any(String)
+        expect.any(String),
+        expect.any(Number)
       );
     });
 
@@ -1121,7 +1135,8 @@ describe("POST /api/search/stream", () => {
       expect(mockSearchEngineStream).toHaveBeenCalledWith(
         expect.objectContaining({ tripType: "oneway" }),
         expect.any(Function),
-        expect.any(String)
+        expect.any(String),
+        expect.any(Number)
       );
     });
   });

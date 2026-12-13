@@ -3,8 +3,8 @@ import { MilesAlertsClient } from "./MilesAlertsClient";
 import { SITE_URL } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Alertes Miles — Xalifly",
-  description: "Gérez vos alertes miles et recevez une notification quand une excellente affaire est disponible.",
+  title: "Alertes de valorisation des miles — Xalifly",
+  description: "Recevez une notification quand la valeur de référence du mile atteint votre seuil ou passe en dessous.",
   alternates: {
     canonical: `${SITE_URL}/miles-alerts`,
     languages: {

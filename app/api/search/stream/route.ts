@@ -1,8 +1,9 @@
 import { randomUUID } from "crypto";
+import { after } from "next/server";
 import { searchEngineStream } from "@/lib/engine/stream";
 import { CACHE_VERSION, CACHE_VERSION_FALLBACKS } from "@/lib/engine";
 import type { SearchParams, FlightResult } from "@/lib/engine";
-import { getForexRate } from "@/lib/autoCalibrate";
+import { TRAVELPAYOUTS_SEARCH_BUDGET_MS } from "@/lib/engine/constants";
 import { rateLimitResponse } from "@/lib/ratelimit";
 import { logError, logWarn } from "@/lib/logger";
 import { redis } from "@/lib/redis";
@@ -12,15 +13,16 @@ import { resolveCardMarket } from "@/lib/cardMarket";
 import { buildSearchCacheKey } from "@/lib/searchCacheKey";
 import { countStreamSearch } from "@/lib/streamSearchCounters";
 
-// Vercel Hobby hard-kills at 10s. SSE partial arrives in ~2-3s, final in ~5-8s — fits.
+// Leave time to deliver the final event before the platform stops the function.
 export const maxDuration = 10;
+const STREAM_BUDGET_MS = 9_000;
 
 /**
  * SSE streaming search endpoint.
  *
  * Sends Server-Sent Events:
- *   data: {"type":"partial","results":[...],"forexRate":600}\n\n   — Duffel results only (~2-3s)
- *   data: {"type":"final","results":[...],"forexRate":600}\n\n     — merged Duffel+TP (~5-8s)
+ *   data: {"type":"partial","results":[...]}\n\n
+ *   data: {"type":"final","results":[...]}\n\n
  *
  * Falls back to {"type":"error","message":"..."} on failure.
  * If only a partial was sent before an error, the client keeps the partial.
@@ -62,7 +64,14 @@ export async function POST(request: Request) {
   const { from, to, date, passengers } = searchParams;
 
   const encoder = new TextEncoder();
-  let partialSent = false;
+  let finished = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let latestPartial: FlightResult[] = [];
+
+  const stop = () => {
+    finished = true;
+    clearTimeout(timer);
+  };
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -70,49 +79,61 @@ export async function POST(request: Request) {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
       };
 
-      // Fetch forex rate in background — attach to both partial and final
-      const forexPromise = getForexRate().catch(() => 600);
+      const finish = (event: Record<string, unknown>) => {
+        if (finished) return;
+        stop();
+        send(event);
+        controller.close();
+      };
+
+      timer = setTimeout(() => finish({
+        type: "final",
+        results: latestPartial,
+        partial: true,
+      }), Math.max(0, _t0 + STREAM_BUDGET_MS - Date.now()));
+
       try {
         const finalResults = await searchEngineStream(
           searchParams,
-          async (partial: FlightResult[]) => {
-            partialSent = true;
-            const forexRate = await forexPromise;
-            send({ type: "partial", results: partial, forexRate });
+          (partial: FlightResult[]) => {
+            if (finished) return;
+            latestPartial = partial;
+            send({ type: "partial", results: partial });
           },
           requestId,
+          _t0 + TRAVELPAYOUTS_SEARCH_BUDGET_MS,
         );
+        if (finished) return;
+        finish({ type: "final", results: finalResults });
         const totalTime = Date.now() - _t0;
 
-        // Track only measured timing and provider provenance from final results.
-        await trackSearchPerformance(`${from}-${to}`, {
-          totalTime,
-          providerSources: finalResults.map((result) => result.source),
-          partial: !partialSent,
-          fromCache: false,
-          totalResultCount: finalResults.length,
+        after(async () => {
+          await Promise.all([
+            trackSearchPerformance(`${from}-${to}`, {
+              totalTime,
+              providerSources: finalResults.map((result) => result.source),
+              partial: false,
+              fromCache: false,
+              totalResultCount: finalResults.length,
+            }),
+            countStreamSearch(from, to),
+          ]);
         });
 
-        // Log performance warning if unacceptable
         if (!isPerformanceAcceptable(totalTime)) {
-          logWarn(
-            `[api/search/stream] slow search`,
-            undefined,
-            {
-              route: `${from}-${to}`,
-              totalTime,
-              totalResults: finalResults.length,
-              passengers,
-              cabin: searchParams.cabin,
-            },
-          );
+          logWarn("[api/search/stream] slow search", undefined, {
+            route: `${from}-${to}`,
+            totalTime,
+            totalResults: finalResults.length,
+            passengers,
+            cabin: searchParams.cabin,
+          });
         }
-
-        const forexRate = await forexPromise;
-        send({ type: "final", results: finalResults, forexRate });
-        await countStreamSearch(from, to);
       } catch (err) {
         logError("[api/search/stream]", err, { requestId });
+
+        if (finished) return;
+        const partialSent = latestPartial.length > 0;
 
         // Older unscoped caches cannot safely serve personalized results.
         if (!partialSent) {
@@ -124,7 +145,7 @@ export async function POST(request: Request) {
             cabin: searchParams.cabin!,
             passengers,
             userPrograms: searchParams.userPrograms,
-        cardMarket: searchParams.cardMarket,
+            cardMarket: searchParams.cardMarket,
           };
           const versions = [CACHE_VERSION, ...CACHE_VERSION_FALLBACKS];
           let fallbackResults: FlightResult[] = [];
@@ -132,6 +153,7 @@ export async function POST(request: Request) {
             const cached = await redis
               .get<FlightResult[]>(buildSearchCacheKey(ver, keyParams))
               .catch(() => null);
+            if (finished) return;
             if (cached && cached.length > 0) {
               fallbackResults = cached;
               logWarn(
@@ -148,17 +170,15 @@ export async function POST(request: Request) {
           }
 
           if (fallbackResults.length > 0) {
-            const forexRate = await forexPromise;
-            send({
+            finish({
               type: "final",
               results: fallbackResults,
-              forexRate,
               fromCache: true,
             });
-            await countStreamSearch(from, to);
+            after(() => countStreamSearch(from, to));
           } else {
             // No cache, send error
-            send({
+            finish({
               type: "error",
               message: "Search failed and no cached results available",
               partialSent,
@@ -166,16 +186,15 @@ export async function POST(request: Request) {
           }
         } else {
           // Partial already sent, just notify of error
-          send({
+          finish({
             type: "error",
             message: "Search failed",
             partialSent: true,
           });
         }
-      } finally {
-        controller.close();
       }
     },
+    cancel: stop,
   });
 
   const responseTime = Date.now() - _t0;

@@ -140,14 +140,14 @@ describe("Header", () => {
     fireEvent.click(screen.getByRole("button", { name: /menu/i }));
 
     expect(screen.getByText("Tools")).toBeInTheDocument();
-    expect(container.querySelector('a[href="/en/miles-alerts"]')).toHaveTextContent("Miles alerts");
+    expect(container.querySelector('a[href="/en/miles-alerts"]')).toHaveTextContent("Miles valuation alerts");
     expect(container.querySelector('a[href="/en/prix"]')).toHaveTextContent("Monthly prices");
     expect(screen.getByText("My profile")).toBeInTheDocument();
 
     rerender(<Header {...defaultProps} lang="fr" />);
 
     expect(screen.getByText("Outils")).toBeInTheDocument();
-    expect(container.querySelector('a[href="/miles-alerts"]')).toHaveTextContent("Alertes miles");
+    expect(container.querySelector('a[href="/miles-alerts"]')).toHaveTextContent("Alertes de valorisation des miles");
     expect(container.querySelector('a[href="/compte"]')).toHaveTextContent("Mon compte");
   });
 

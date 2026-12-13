@@ -4,18 +4,20 @@ import { useState } from "react";
 import { CabinType } from "@/lib/seatAlerts";
 
 export interface SeatAlertFormProps {
+  lang?: "fr" | "en";
   onSuccess?: () => void;
   onError?: (error: string) => void;
 }
 
-const CABINS: { label: string; value: CabinType }[] = [
-  { label: "Economy", value: "ECONOMY" },
-  { label: "Premium Economy", value: "PREMIUM_ECONOMY" },
-  { label: "Business Class", value: "BUSINESS" },
-  { label: "First Class", value: "FIRST" },
+const CABINS: { value: CabinType; fr: string; en: string }[] = [
+  { value: "ECONOMY", fr: "Économie", en: "Economy" },
+  { value: "PREMIUM_ECONOMY", fr: "Économie premium", en: "Premium Economy" },
+  { value: "BUSINESS", fr: "Affaires", en: "Business Class" },
+  { value: "FIRST", fr: "Première", en: "First Class" },
 ];
 
-export function SeatAlertForm({ onSuccess, onError }: SeatAlertFormProps) {
+export function SeatAlertForm({ lang = "en", onSuccess, onError }: SeatAlertFormProps) {
+  const fr = lang === "fr";
   const [route, setRoute] = useState("");
   const [cabin, setCabin] = useState<CabinType>("BUSINESS");
   const [minPrice, setMinPrice] = useState("");
@@ -36,7 +38,7 @@ export function SeatAlertForm({ onSuccess, onError }: SeatAlertFormProps) {
         }),
       });
 
-      if (!res.ok) throw new Error("Failed to save alert");
+      if (!res.ok) throw new Error(fr ? "Impossible d’enregistrer votre alerte" : "Failed to save alert");
 
       setRoute("");
       setMinPrice("");
@@ -50,10 +52,10 @@ export function SeatAlertForm({ onSuccess, onError }: SeatAlertFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 p-4 bg-white rounded-lg border">
-      <h3 className="font-bold text-lg">Create Seat Preference Alert</h3>
+      <h3 className="font-bold text-lg">{fr ? "Créez une alerte de tarif estimé par cabine" : "Create a fare estimate alert by cabin"}</h3>
 
       <div>
-        <label className="block text-sm font-medium mb-1">Route (e.g., SIN-LAX)</label>
+        <label className="block text-sm font-medium mb-1">{fr ? "Trajet (ex. SIN-LAX)" : "Route (e.g., SIN-LAX)"}</label>
         <input
           type="text"
           value={route}
@@ -65,7 +67,7 @@ export function SeatAlertForm({ onSuccess, onError }: SeatAlertFormProps) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium mb-1">Cabin Class</label>
+        <label className="block text-sm font-medium mb-1">{fr ? "Cabine" : "Cabin Class"}</label>
         <select
           value={cabin}
           onChange={(e) => setCabin(e.target.value as CabinType)}
@@ -73,14 +75,14 @@ export function SeatAlertForm({ onSuccess, onError }: SeatAlertFormProps) {
         >
           {CABINS.map((c) => (
             <option key={c.value} value={c.value}>
-              {c.label}
+              {c[lang]}
             </option>
           ))}
         </select>
       </div>
 
       <div>
-        <label className="block text-sm font-medium mb-1">Max Price (USD)</label>
+        <label className="block text-sm font-medium mb-1">{fr ? "Tarif estimé maximal (USD)" : "Max estimated fare (USD)"}</label>
         <input
           type="number"
           value={minPrice}
@@ -96,7 +98,7 @@ export function SeatAlertForm({ onSuccess, onError }: SeatAlertFormProps) {
         disabled={loading}
         className="w-full bg-blue-600 text-white py-2 rounded font-medium hover:bg-blue-700 disabled:opacity-50"
       >
-        {loading ? "Creating..." : "Create Alert"}
+        {fr ? (loading ? "Création…" : "Créer l’alerte") : (loading ? "Creating..." : "Create Alert")}
       </button>
     </form>
   );

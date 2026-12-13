@@ -16,7 +16,10 @@
  * (Playwright config default is 45 s).
  */
 
-import { test, expect, type APIResponse } from "@playwright/test";
+import { test, expect, type APIResponse, type Page } from "@playwright/test";
+
+// The app service worker forwards API requests outside page.route().
+test.use({ serviceWorkers: "block" });
 
 // ── Shared fixtures ──────────────────────────────────────────────────────────
 
@@ -285,12 +288,15 @@ const MOCK_SEARCH_RESULTS = {
  * consuming a stream of `data: {...}\n\n` events. A single "final" event with
  * the mock results is enough to drive the UI the same way a real search would.
  */
-async function mockSearch(page: import("@playwright/test").Page) {
-  await page.route("**/api/search/stream", (route) => {
-    const event = `data: ${JSON.stringify({ type: "final", ...MOCK_SEARCH_RESULTS, forexRate: 1 })}\n\n`;
-    route.fulfill({
+async function mockSearch(page: Page, holdResponse?: Promise<void>) {
+  await page.route(url => url.pathname === "/api/search/stream", async route => {
+    expect(route.request().method()).toBe("POST");
+    await holdResponse;
+    const event = `data: ${JSON.stringify({ type: "final", ...MOCK_SEARCH_RESULTS })}\n\n`;
+    await route.fulfill({
       status: 200,
       contentType: "text/event-stream",
+      headers: { "x-e2e-search": "mocked" },
       body: event,
     });
   });
@@ -302,13 +308,24 @@ async function mockSearch(page: import("@playwright/test").Page) {
  * top-0 z-50` header, which then intercepts the click — so scroll with extra
  * clearance for the header height instead of relying on the default scroll.
  */
-async function clickSubmit(page: import("@playwright/test").Page) {
+async function clickSubmit(page: Page) {
   const submitBtn = page.getByRole("button", { name: /optimiser mon vol|optimize my flight/i });
+  await expect(submitBtn).toBeEnabled();
   await submitBtn.evaluate((el) => {
     const top = el.getBoundingClientRect().top + window.scrollY - 100;
     window.scrollTo({ top });
   });
   await submitBtn.click();
+}
+
+async function submitMockedSearch(page: Page) {
+  await Promise.all([
+    page.waitForResponse(response =>
+      new URL(response.url()).pathname === "/api/search/stream" &&
+      response.headers()["x-e2e-search"] === "mocked"
+    ),
+    clickSubmit(page),
+  ]);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -333,72 +350,63 @@ test.describe("Search form → results (UI flow, mocked API)", () => {
   });
 
   test("pre-filled form shows DSS and CDG in the form", async ({ page }) => {
-    await mockSearch(page);
     await page.goto(`/?from=DSS&to=CDG&date=${SEARCH_DATE}&tripType=oneway`);
-    await page.waitForLoadState("networkidle");
     await expect(page.getByText("DSS").first()).toBeVisible();
     await expect(page.getByText("CDG").first()).toBeVisible();
   });
 
-  test("clicking search shows loading spinner momentarily", async ({ page }) => {
-    await mockSearch(page);
+  test("clicking search shows a loading indicator until the response arrives", async ({ page }) => {
+    let releaseResponse!: () => void;
+    await mockSearch(page, new Promise(resolve => { releaseResponse = resolve; }));
     await page.goto(`/?from=DSS&to=CDG&date=${SEARCH_DATE}&tripType=oneway`);
-    await page.waitForLoadState("networkidle");
 
-    const submitBtn = page.getByRole("button", { name: /optimiser mon vol|optimize my flight/i });
-    await expect(submitBtn).toBeEnabled();
-    await clickSubmit(page);
-    // Once a search completes, HomeClient swaps the form out for the results
-    // view entirely — the "Optimiser mon vol" button doesn't just re-enable,
-    // it's unmounted. So completion is signaled by a result price appearing,
-    // not by the (now-gone) button's disabled state.
-    await expect(page.getByText(/\$\d+|\€\d+|FCFA|\d+\s*\$|\d+\s*€/i).first()).toBeVisible({ timeout: 10_000 });
+    const search = submitMockedSearch(page);
+    try {
+      await expect(page.getByRole("button", { name: /recherche en cours|searching/i })).toBeDisabled();
+    } finally {
+      releaseResponse();
+      await search;
+    }
+    await expect(page.getByRole("tabpanel")).toContainText("Air France");
   });
 
   test("search returns at least one price after completion", async ({ page }) => {
     await mockSearch(page);
     await page.goto(`/?from=DSS&to=CDG&date=${SEARCH_DATE}&tripType=oneway`);
-    await page.waitForLoadState("networkidle");
+    await submitMockedSearch(page);
 
-    await clickSubmit(page);
-
-    // Wait for results to appear — mock returns instantly, so 5 s is plenty
-    await expect(page.getByText(/\$\d+|\€\d+|FCFA|\d+\s*\$|\d+\s*€/i).first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("tabpanel").getByText(/\$|€|FCFA|XOF/i).first()).toBeVisible();
   });
 
   test("USE_MILES card shows savings badge", async ({ page }) => {
     await mockSearch(page);
     await page.goto(`/?from=DSS&to=CDG&date=${SEARCH_DATE}&tripType=oneway`);
-    await page.waitForLoadState("networkidle");
 
-    await clickSubmit(page);
+    await submitMockedSearch(page);
 
     // The USE_MILES result should render the "Vous économisez" headline
     await expect(
-      page.getByText(/économisez|you save/i).first()
+      page.getByRole("tabpanel").getByText(/vous économisez|you save/i).first()
     ).toBeVisible({ timeout: 10_000 });
   });
 
   test("Flying Blue appears in results for DSS→CDG", async ({ page }) => {
     await mockSearch(page);
     await page.goto(`/?from=DSS&to=CDG&date=${SEARCH_DATE}&tripType=oneway`);
-    await page.waitForLoadState("networkidle");
 
-    await clickSubmit(page);
+    await submitMockedSearch(page);
 
-    await expect(page.getByText("Flying Blue").first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("tabpanel").getByText("Flying Blue").first()).toBeVisible({ timeout: 10_000 });
   });
 
   test("USE_CASH result shows cash badge", async ({ page }) => {
     await mockSearch(page);
     await page.goto(`/?from=DSS&to=CDG&date=${SEARCH_DATE}&tripType=oneway`);
-    await page.waitForLoadState("networkidle");
 
-    await clickSubmit(page);
+    await submitMockedSearch(page);
 
-    // The USE_CASH mock result should show "💵 Cash" badge
     await expect(
-      page.getByText(/cash moins cher|pay cash|paiement cash|billet le moins cher/i).first()
+      page.getByRole("tabpanel").getByText(/cash moins cher|pay cash|paiement cash|billet le moins cher|cash only/i).first()
     ).toBeVisible({ timeout: 10_000 });
   });
 });
@@ -431,8 +439,8 @@ test.describe("Search from /flights/[route] page", () => {
     await mockSearch(page);
     await page.goto("/flights/DSS-CDG", { waitUntil: "domcontentloaded" });
 
-    await clickSubmit(page);
+    await submitMockedSearch(page);
 
-    await expect(page.getByText("Flying Blue").first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("tabpanel").getByText("Flying Blue").first()).toBeVisible({ timeout: 10_000 });
   });
 });

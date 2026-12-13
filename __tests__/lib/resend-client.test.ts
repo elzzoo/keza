@@ -49,15 +49,15 @@ describe("Resend Email Client - Miles Alert", () => {
     // Verify email headers
     expect(callArgs.from).toBe("alerts@keza.app");
     expect(callArgs.to).toBe("user@example.com");
-    expect(callArgs.subject).toContain("Great deal!");
+    expect(callArgs.subject).toContain("Miles valuation alert");
     expect(callArgs.subject).toContain("SIN");
     expect(callArgs.subject).toContain("LAX");
     expect(callArgs.subject).toContain("Singapore KrisFlyer");
     expect(callArgs.subject).toContain("0.77cpp");
 
     // Verify HTML content
-    expect(callArgs.html).toContain("🎉");
-    expect(callArgs.html).toContain("Miles Deal Alert");
+    expect(callArgs.html).toContain("The program’s reference value per mile is at or below your alert threshold.");
+    expect(callArgs.html).toContain("Miles valuation alert");
     expect(callArgs.html).toContain("Singapore KrisFlyer");
     expect(callArgs.html).toContain("0.77");
     expect(callArgs.html).toContain("65,000"); // formatted with comma

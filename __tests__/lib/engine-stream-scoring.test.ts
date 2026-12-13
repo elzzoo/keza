@@ -91,6 +91,78 @@ describe("searchEngineStream P5.2 scoring", () => {
     );
   });
 
+  it("emits usable Duffel results while Amadeus is still pending", async () => {
+    const duffel = { from: "CDG", to: "JFK", price: 900, airlines: ["Air France"], stops: 0 };
+    const amadeus = { from: "CDG", to: "JFK", price: 950, airlines: ["Delta"], stops: 0 };
+    mockFetchFromDuffel.mockResolvedValue([duffel]);
+    let resolveAmadeus!: (flights: typeof amadeus[]) => void;
+    mockFetchFromAmadeus.mockReturnValue(new Promise(resolve => { resolveAmadeus = resolve; }));
+    const onPartial = jest.fn();
+    const final = searchEngineStream({ from: "CDG", to: "JFK", date: "2030-10-01" }, onPartial);
+
+    await new Promise(resolve => setImmediate(resolve));
+    const firstBatch = onPartial.mock.calls[0]?.[0];
+    resolveAmadeus([amadeus]);
+
+    expect(await final).toEqual(expect.arrayContaining([
+      expect.objectContaining({ airlines: ["Air France"] }),
+      expect.objectContaining({ airlines: ["Delta"] }),
+    ]));
+    expect(firstBatch).toEqual(expect.arrayContaining([
+      expect.objectContaining({ airlines: ["Air France"] }),
+    ]));
+  });
+
+  it("returns both legs received by the deadline, without caching an unfinished search", async () => {
+    jest.useFakeTimers();
+    try {
+      const outbound = { from: "CDG", to: "JFK", price: 900, airlines: ["Air France"], stops: 0 };
+      const inbound = { from: "JFK", to: "CDG", price: 600, airlines: ["Air France"], stops: 0 };
+      let resolveReturn!: (flights: typeof inbound[]) => void;
+      mockFetchFromDuffel.mockResolvedValueOnce([outbound]).mockResolvedValueOnce([]);
+      mockFetchFromAmadeus.mockReturnValue(new Promise(() => {}));
+      mockFetchFromTravelpayouts.mockResolvedValueOnce([])
+        .mockReturnValueOnce(new Promise(resolve => { resolveReturn = resolve; }));
+      const onPartial = jest.fn();
+      const deadline = Date.now() + 8000;
+      const final = searchEngineStream({
+        from: "CDG", to: "JFK", date: "2030-10-01", tripType: "roundtrip", returnDate: "2030-10-10",
+      }, onPartial, undefined, deadline);
+      await jest.advanceTimersByTimeAsync(100);
+
+      expect(onPartial).not.toHaveBeenCalled();
+      resolveReturn([inbound]);
+      await jest.advanceTimersByTimeAsync(100);
+      expect(onPartial).toHaveBeenCalledWith([
+        expect.objectContaining({ totalPrice: 1500, tripType: "roundtrip" }),
+      ]);
+
+      await jest.advanceTimersByTimeAsync(8500);
+      expect(await final).toEqual([
+        expect.objectContaining({ totalPrice: 1500, tripType: "roundtrip" }),
+      ]);
+      expect(mockFetchFromTravelpayouts).toHaveBeenNthCalledWith(1, "CDG", "JFK", "2030-10-01", false, deadline);
+      expect(mockFetchFromTravelpayouts).toHaveBeenNthCalledWith(2, "JFK", "CDG", "2030-10-10", false, deadline);
+      expect(mockRedisSet).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("serves a usable cache entry without fetching enrichment inputs", async () => {
+    const cached = {
+      from: "CDG", to: "JFK", milesOptions: [], searchId: "cached",
+      airlines: ["Air France"], outboundPriceEvidence: { source: "DUFFEL" },
+    };
+    mockRedisGet.mockResolvedValue([cached]);
+    const results = await searchEngineStream({ from: "CDG", to: "JFK", date: "2030-10-01" }, jest.fn());
+
+    expect(results[0]).toMatchObject({ airlines: ["Air France"], searchId: expect.any(String) });
+    expect(results[0].searchId).not.toBe("cached");
+    expect(mockGetEffectivePrices).not.toHaveBeenCalled();
+    expect(mockFetchFromDuffel).not.toHaveBeenCalled();
+  });
+
   it("applies P5.2 scoring and sorts final stream results when baseline mode is off", async () => {
     const results = await searchEngineStream(
       {

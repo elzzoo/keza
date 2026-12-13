@@ -217,12 +217,12 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
         for (const chunk of chunks) {
           if (!isCurrent()) return;
           if (!chunk.startsWith("data: ")) continue;
-          let event: { type: string; results?: FlightResult[]; forexRate?: number; message?: string };
+          let event: { type: string; results?: FlightResult[]; partial?: boolean; message?: string };
           try { event = JSON.parse(chunk.slice(6)); } catch { continue; }
 
           if (event.type === "partial" && event.results && event.results.length > 0) {
             partialReceived = true;
-            // Show Duffel results immediately — hide the loading spinner
+            // Show the provisional results while other providers are still running.
             onLoading(false);
             setBusy(false);
             onResults(event.results, false);
@@ -230,9 +230,9 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
             onLiveRefreshing?.(true);
 
           } else if (event.type === "final" && event.results) {
-            // Merge in full Duffel+TP results — update silently (no loader)
+            // Replace the provisional batch with the final batch.
             onLiveRefreshing?.(false);
-            onResults(event.results, false);
+            onResults(event.results, event.partial ?? false);
 
           } else if (event.type === "error") {
             // Server error after stream started — if we already have partial, keep them

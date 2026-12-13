@@ -31,28 +31,28 @@ async function sendManageMilesAlertsEmail(email: string, alertCount: number): Pr
     const { data, error } = await resend.emails.send({
       from: FROM_EMAIL,
       to: email,
-      subject: "Gerer tes alertes miles | Xalifly",
+      subject: "Gérez vos alertes de valorisation des miles | Xalifly",
       text: [
-        "Xalifly - Acceder a tes alertes miles",
+        "Xalifly – Vos alertes de valorisation des miles",
         "",
-        `Tu as ${alertCount} alerte${alertCount > 1 ? "s" : ""} miles active${alertCount > 1 ? "s" : ""}.`,
+        `Alertes de valorisation des miles actives : ${alertCount}.`,
         "",
-        "Gerer mes alertes miles (lien valable 7 jours) :",
+        "Gérer mes alertes de valorisation des miles (lien valable 7 jours) :",
         manageUrl,
       ].join("\n"),
       html: `
         <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:500px;margin:0 auto;background:#0a0a0f;color:#e2e8f0;border-radius:16px;overflow:hidden;">
           <div style="background:linear-gradient(135deg,#1e3a5f,#0a0a1a);padding:24px;text-align:center;">
             <h1 style="margin:0;font-size:24px;"><span style="color:#3b82f6;">Xali</span><span style="color:#e2e8f0;">fly</span></h1>
-            <p style="margin:4px 0 0;color:#94a3b8;font-size:12px;">Gestion des alertes miles</p>
+            <p style="margin:4px 0 0;color:#94a3b8;font-size:12px;">Gestion des alertes de valorisation des miles</p>
           </div>
           <div style="padding:24px;">
             <p style="margin:0 0 16px;font-size:15px;color:#e2e8f0;font-weight:600;">
-              Accede a tes ${alertCount} alerte${alertCount > 1 ? "s" : ""} miles active${alertCount > 1 ? "s" : ""}
+              Alertes de valorisation des miles actives : ${alertCount}
             </p>
             <a href="${manageUrl}"
                style="display:block;text-align:center;background:#3b82f6;color:white;text-decoration:none;padding:14px;border-radius:12px;font-weight:600;font-size:14px;">
-              Gerer mes alertes miles
+              Gérer mes alertes de valorisation des miles
             </a>
             <p style="margin:16px 0 0;font-size:11px;color:#64748b;text-align:center;">
               Ce lien expire dans 7 jours.

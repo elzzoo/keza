@@ -17,12 +17,12 @@ interface Props {
 
 const L = {
   fr: {
-    cta: "Alerte miles",
-    tooltip: "Recevoir un email quand ce programme vaut autant ou plus",
+    cta: "Alerte de valorisation des miles",
+    tooltip: "Recevez un e-mail quand la valeur de référence du mile atteint votre seuil ou passe en dessous.",
   },
   en: {
-    cta: "Miles alert",
-    tooltip: "Get notified when this program reaches this value or better",
+    cta: "Miles valuation alert",
+    tooltip: "Get an email when the reference value per mile reaches or falls below your threshold.",
   },
 };
 

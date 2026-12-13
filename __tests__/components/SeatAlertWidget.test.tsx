@@ -43,7 +43,7 @@ describe("SeatAlertWidget", () => {
     render(<SeatAlertWidget />);
 
     await waitFor(() => {
-      expect(screen.getByText("Active Seat Alerts")).toBeInTheDocument();
+      expect(screen.getByText("Active fare estimate alerts by cabin")).toBeInTheDocument();
       expect(screen.getByText("SIN-LAX")).toBeInTheDocument();
       expect(screen.getByText("LAX-NRT")).toBeInTheDocument();
     });
@@ -58,7 +58,7 @@ describe("SeatAlertWidget", () => {
     render(<SeatAlertWidget />);
 
     await waitFor(() => {
-      expect(screen.getByText("No seat preference alerts yet.")).toBeInTheDocument();
+      expect(screen.getByText("You have no fare estimate alerts by cabin.")).toBeInTheDocument();
     });
   });
 

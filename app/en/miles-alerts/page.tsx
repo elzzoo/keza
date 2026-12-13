@@ -3,20 +3,20 @@ import { MilesAlertsClient } from "@/app/miles-alerts/MilesAlertsClient";
 import { SITE_URL } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Miles Alerts — Manage Rewards Deals | Xalifly",
+  title: "Miles valuation alerts | Xalifly",
   description:
-    "Set alerts for great miles deals. Get notified when excellent redemption values are available for your favorite programs.",
+    "Get notified when a program’s reference value per mile reaches or falls below your threshold.",
   openGraph: {
-    title: "Miles Alerts — Manage Rewards Deals | Xalifly",
+    title: "Miles valuation alerts | Xalifly",
     description:
-      "Set alerts for great miles deals. Get notified when excellent redemption values are available for your favorite programs.",
+      "Get notified when a program’s reference value per mile reaches or falls below your threshold.",
     url: `${SITE_URL}/en/miles-alerts`,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Miles Alerts — Manage Rewards Deals | Xalifly",
+    title: "Miles valuation alerts | Xalifly",
     description:
-      "Set alerts for great miles deals. Get notified when excellent redemption values are available for your favorite programs.",
+      "Get notified when a program’s reference value per mile reaches or falls below your threshold.",
   },
   alternates: {
     canonical: `${SITE_URL}/en/miles-alerts`,

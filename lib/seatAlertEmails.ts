@@ -29,13 +29,13 @@ export function renderSeatAlertEmail(props: SeatAlertEmailProps): string {
   return `
     <html>
       <body style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-        <h1 style="color: #0066cc;">Great Deal on ${cabinLabel}!</h1>
-        <p>Hi there! We found an amazing deal matching your preferences.</p>
+        <h1 style="color: #0066cc;">Fare estimate for ${cabinLabel}</h1>
+        <p>The estimated fare matched your alert threshold.</p>
 
         <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
           <h2>${routeDisplay}</h2>
           <p><strong>Class:</strong> ${cabinLabel}</p>
-          <p><strong>Price:</strong> $${props.currentPrice.toLocaleString()}</p>
+          <p><strong>Estimated fare:</strong> $${props.currentPrice.toLocaleString()}</p>
           <p><strong>Usually:</strong> $${props.historicalAvg.toLocaleString()}</p>
           <p style="font-size: 18px; color: #00aa00;">
             <strong>Save ${props.discount.toFixed(1)}%!</strong>
@@ -51,7 +51,7 @@ export function renderSeatAlertEmail(props: SeatAlertEmailProps): string {
             text-decoration: none;
             border-radius: 4px;
             font-weight: bold;
-          ">Book Now</a>
+          ">Check flight prices</a>
         </p>
 
         <hr style="margin: 40px 0;" />
@@ -91,7 +91,7 @@ export async function sendSeatAlertEmail(
     await resend.emails.send({
       from: process.env.RESEND_FROM_EMAIL ?? `Xalifly Alerts <alerts@${EMAIL_DOMAIN}>`,
       to: subscriberEmail,
-      subject: `Deal Alert: ${cabin} Class on ${route} - Save ${discount.toFixed(1)}%`,
+      subject: `Fare estimate alert: ${cabin} Class on ${route} - Save ${discount.toFixed(1)}%`,
       html,
     });
 

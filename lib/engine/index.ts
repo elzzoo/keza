@@ -15,7 +15,7 @@ import { searchMultiLegRoutes } from "../multiLeg";
 import type { FlightLeg, Cabin } from "../multiLeg";
 import { buildSearchCacheKey } from "../searchCacheKey";
 import { isUsableSearchCache, searchCacheTtl } from "./searchCache";
-import { CONFIDENCE_PENALTY } from "./constants";
+import { CONFIDENCE_PENALTY, TRAVELPAYOUTS_SEARCH_BUDGET_MS } from "./constants";
 import { applyP52Scoring } from "./scoring";
 import { applyHomeCarrierGuarantees } from "./homeCarrierGuarantees";
 import { recordHighConfidenceObservations } from "./observations";
@@ -59,6 +59,7 @@ export async function searchEngine(
   requestId?: string,
   stats?: SearchEngineStats
 ): Promise<FlightResult[]> {
+  const travelpayoutsDeadline = Date.now() + TRAVELPAYOUTS_SEARCH_BUDGET_MS;
   try {
   // Initialize bonus transfers from Redis on first call (cached afterward)
   const { initializeBonusTransfers } = await import("../costEngine");
@@ -119,11 +120,11 @@ export async function searchEngine(
   // This reduces p99 latency by 2-3s and lowers timeout partial rate from 8-10% to <2%.
 
   const fetchPromises = [
-    fetchFromTravelpayouts(from, to, date, directOnly),
+    fetchFromTravelpayouts(from, to, date, directOnly, travelpayoutsDeadline),
     fetchFromDuffel(from, to, date, cabin, passengers).catch((): NormalizedFlight[] => []),
     fetchFromAmadeus(from, to, date, cabin, passengers).catch((): NormalizedFlight[] => []),
     isRoundtrip
-      ? fetchFromTravelpayouts(to, from, returnDate!, directOnly)
+      ? fetchFromTravelpayouts(to, from, returnDate!, directOnly, travelpayoutsDeadline)
       : Promise.resolve([] as NormalizedFlight[]),
     isRoundtrip
       ? fetchFromDuffel(to, from, returnDate!, cabin, passengers).catch((): NormalizedFlight[] => [])
@@ -205,7 +206,7 @@ export async function searchEngine(
 
   rawOutbound = await prependDirectTravelpayoutsFallback(rawOutbound, {
     enabled: !directOnly,
-    fetchDirectFlights: () => fetchFromTravelpayouts(from, to, date, true),
+    fetchDirectFlights: () => fetchFromTravelpayouts(from, to, date, true, travelpayoutsDeadline),
   });
 
   const outbound = filterByStops(rawOutbound, stops);
@@ -218,7 +219,7 @@ export async function searchEngine(
     // Same direct-flight recovery for return leg (TP only — Duffel already included all)
     rawReturn = await prependDirectTravelpayoutsFallback(rawReturn, {
       enabled: !directOnly,
-      fetchDirectFlights: () => fetchFromTravelpayouts(to, from, returnDate!, true),
+      fetchDirectFlights: () => fetchFromTravelpayouts(to, from, returnDate!, true, travelpayoutsDeadline),
     });
 
     returnFlights = filterByStops(rawReturn, stops);

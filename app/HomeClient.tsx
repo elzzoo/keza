@@ -1,7 +1,7 @@
 "use client";
 
 import { tripDateKey } from "@/lib/awardSeenStore";
-import { useState, useCallback, useRef, useEffect, Suspense } from "react";
+import { useState, useCallback, useRef, useEffect, lazy, Suspense } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import type { FlightResult } from "@/lib/engine";
@@ -10,7 +10,8 @@ import { Footer }        from "@/components/Footer";
 import { TrustBar }      from "@/components/TrustBar";
 import { SearchForm, type SearchFormHandle } from "@/components/SearchForm";
 import { SearchSkeleton } from "@/components/SearchSkeleton";
-import { Results }       from "@/components/Results";
+
+const Results = lazy(() => import("@/components/Results").then(module => ({ default: module.Results })));
 
 // Below-the-fold homepage components — lazy loaded
 const OnboardingWizard     = dynamic(() => import("@/components/OnboardingWizard").then(m => m.OnboardingWizard), { ssr: false });

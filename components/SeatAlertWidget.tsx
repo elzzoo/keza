@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { SeatAlertSubscription } from "@/lib/seatAlerts";
 
-export function SeatAlertWidget() {
+export function SeatAlertWidget({ lang = "en" }: { lang?: "fr" | "en" }) {
+  const fr = lang === "fr";
   const [alerts, setAlerts] = useState<SeatAlertSubscription[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -24,7 +25,7 @@ export function SeatAlertWidget() {
   }, []);
 
   const handleDelete = async (alert: SeatAlertSubscription) => {
-    if (!confirm(`Delete alert for ${alert.route}?`)) return;
+    if (!confirm(fr ? `Supprimer votre alerte pour ${alert.route} ?` : `Delete alert for ${alert.route}?`)) return;
 
     try {
       const res = await fetch("/api/alerts/seat", {
@@ -44,15 +45,15 @@ export function SeatAlertWidget() {
     }
   };
 
-  if (loading) return <div className="p-4">Loading alerts...</div>;
+  if (loading) return <div className="p-4">{fr ? "Chargement de vos alertes…" : "Loading alerts..."}</div>;
 
   if (alerts.length === 0) {
-    return <div className="p-4 text-gray-600">No seat preference alerts yet.</div>;
+    return <div className="p-4 text-gray-600">{fr ? "Vous n’avez aucune alerte de tarif estimé par cabine." : "You have no fare estimate alerts by cabin."}</div>;
   }
 
   return (
     <div className="space-y-2">
-      <h3 className="font-bold text-lg">Active Seat Alerts</h3>
+      <h3 className="font-bold text-lg">{fr ? "Alertes actives de tarif estimé par cabine" : "Active fare estimate alerts by cabin"}</h3>
       {alerts.map((alert) => (
         <div
           key={`${alert.route}-${alert.cabin}`}
@@ -69,7 +70,7 @@ export function SeatAlertWidget() {
               onClick={() => handleDelete(alert)}
               className="text-red-600 text-sm hover:underline"
             >
-              Delete
+              {fr ? "Supprimer" : "Delete"}
             </button>
           </div>
         </div>

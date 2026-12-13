@@ -381,7 +381,7 @@ export async function sendSeatAlertEmail(
     const savings = subscribedPrice - currentPrice;
     const savingsPercent = Math.round((savings / subscribedPrice) * 100);
 
-    const subject = `🎯 Alert: ${from} → ${to} ${cabinLabel} now $${currentPrice}`;
+    const subject = `Fare estimate alert: ${from} → ${to} ${cabinLabel} $${currentPrice}`;
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || SITE_URL;
 
     const htmlContent = `
@@ -402,18 +402,18 @@ export async function sendSeatAlertEmail(
 <body>
   <div class="container">
     <div class="header">
-      <h1>✈️ Great Deal Found!</h1>
+      <h1>Fare estimate by cabin</h1>
       <div class="price">$${currentPrice}</div>
       <p>${fromCity} → ${toCity} • ${cabinLabel}</p>
       <div class="savings">Save $${savings} (${savingsPercent}%)</div>
     </div>
 
-    <p style="margin-top: 20px;">Your alert for ${fromCity} to ${toCity} found a great deal!</p>
-    <p>You set your alert at <strong>$${subscribedPrice}</strong> and flights are now available at <strong>$${currentPrice}</strong>.</p>
+    <p style="margin-top: 20px;">Your fare estimate alert matched for ${fromCity} to ${toCity}.</p>
+    <p>Your threshold is <strong>$${subscribedPrice}</strong>. The estimated fare for this cabin is <strong>$${currentPrice}</strong>.</p>
 
     <center>
       <a href="${baseUrl}/flights/${route}" class="cta">
-        View Flights →
+        Check flight prices →
       </a>
     </center>
 

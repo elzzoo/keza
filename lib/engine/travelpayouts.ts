@@ -1,3 +1,4 @@
+import { TRAVELPAYOUTS_SEARCH_BUDGET_MS } from "./constants";
 import "server-only";
 import type { NormalizedFlight } from "../promotions/engine";
 import { iataToAirline } from "../iataAirlines";
@@ -106,38 +107,23 @@ export function buildAviasalesUrl(
 
 // ─── Retry helper ────────────────────────────────────────────────────────────
 /**
- * Retry an async function up to `maxAttempts` times.
- * Only retries on network errors or 5xx responses (not 4xx — those are permanent).
- * Uses exponential backoff: attempt 1 → 500ms wait, attempt 2 → 1000ms wait.
+ * Retry network failures within a shared deadline. Every attempt receives a
+ * signal bounded by both the per-attempt limit and the remaining budget.
  */
-export async function withRetry<T>(
-  fn: () => Promise<T>,
-  maxAttempts = 3,
-  backoffMs: number[] = [500, 1000],
-  totalTimeoutMs = 9000 // Total timeout to avoid Vercel maxDuration (10s limit)
-): Promise<T> {
-  let lastErr: unknown;
-  const startTime = Date.now();
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    // Check if we've exceeded total timeout budget
-    if (Date.now() - startTime > totalTimeoutMs) {
-      throw lastErr || new Error("Total retry timeout exceeded");
-    }
+async function withRetry<T>(fn: (signal: AbortSignal) => Promise<T>, deadline: number): Promise<T> {
+  const backoffs = [500, 1000];
+  for (let attempt = 0; ; attempt++) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error("Travelpayouts search deadline reached");
 
     try {
-      return await fn();
+      return await fn(AbortSignal.timeout(Math.min(3500, remaining)));
     } catch (err) {
-      lastErr = err;
-      const wait = backoffMs[attempt] ?? backoffMs[backoffMs.length - 1];
-      if (attempt < maxAttempts - 1) {
-        // Only wait if we won't exceed timeout
-        if (Date.now() - startTime + wait <= totalTimeoutMs) {
-          await new Promise(r => setTimeout(r, wait));
-        }
-      }
+      const wait = backoffs[attempt];
+      if (wait === undefined || Date.now() + wait >= deadline) throw err;
+      await new Promise(resolve => setTimeout(resolve, wait));
     }
   }
-  throw lastErr;
 }
 
 export async function fetchV3(
@@ -145,7 +131,8 @@ export async function fetchV3(
   to: string,
   date: string,
   direct: boolean,
-  token: string
+  token: string,
+  deadline = Date.now() + TRAVELPAYOUTS_SEARCH_BUDGET_MS,
 ): Promise<NormalizedFlight[]> {
   const url = new URL(`${TP_BASE}/aviasales/v3/prices_for_dates`);
   url.searchParams.set("origin", from.toUpperCase());
@@ -159,14 +146,14 @@ export async function fetchV3(
 
   let res: Response;
   try {
-    res = await withRetry(() => fetch(url.toString(), {
+    res = await withRetry(signal => fetch(url.toString(), {
       next: { revalidate: 3600 },
       headers: {
         Accept: "application/json",
         "X-Access-Token": token,
       },
-      signal: AbortSignal.timeout(3500),
-    }));
+      signal,
+    }), deadline);
   } catch (err) {
     logError(`[engine] aviasales v3 network error for ${from}→${to}:`, err);
     return [];
@@ -224,7 +211,8 @@ export async function fetchMonthMatrix(
   to: string,
   date: string,
   direct: boolean,
-  token: string
+  token: string,
+  deadline = Date.now() + TRAVELPAYOUTS_SEARCH_BUDGET_MS,
 ): Promise<NormalizedFlight[]> {
   const [year, month] = date.split("-");
   const monthParam = `${year}-${month}`;
@@ -239,14 +227,14 @@ export async function fetchMonthMatrix(
 
   let res: Response;
   try {
-    res = await withRetry(() => fetch(url.toString(), {
+    res = await withRetry(signal => fetch(url.toString(), {
       next: { revalidate: 3600 },
       headers: {
         Accept: "application/json",
         "X-Access-Token": token,
       },
-      signal: AbortSignal.timeout(3500),
-    }));
+      signal,
+    }), deadline);
   } catch (err) {
     logError(`[engine] month-matrix network error for ${from}→${to}:`, err);
     return [];
@@ -495,7 +483,8 @@ export async function fetchFromTravelpayouts(
   from: string,
   to: string,
   date: string,
-  direct: boolean
+  direct: boolean,
+  deadline = Date.now() + TRAVELPAYOUTS_SEARCH_BUDGET_MS,
 ): Promise<NormalizedFlight[]> {
   const token = process.env.TRAVELPAYOUTS_TOKEN;
   if (!token || token === "xxx") {
@@ -509,7 +498,8 @@ export async function fetchFromTravelpayouts(
   try {
     // ── Pass 1: v3 with exact month — best data (airline + deep links + price) ──
     for (const [o, d] of attempts) {
-      const v3 = await fetchV3(o, d, date, direct, token);
+      if (Date.now() >= deadline) return [];
+      const v3 = await fetchV3(o, d, date, direct, token, deadline);
       if (v3.length > 0) {
         logWarn(`[engine] fetchFromTP: v3 returned ${v3.length} results for ${from}→${to}`);
         return rebrandRoute(v3, from, to);
@@ -523,7 +513,8 @@ export async function fetchFromTravelpayouts(
     // so the cost engine can compare cash vs miles.
     let mmFlights: NormalizedFlight[] = [];
     for (const [o, d] of attempts) {
-      const mm = await fetchMonthMatrix(o, d, date, direct, token);
+      if (Date.now() >= deadline) return [];
+      const mm = await fetchMonthMatrix(o, d, date, direct, token, deadline);
       if (mm.length > 0) {
         logWarn(`[engine] fetchFromTP: month-matrix returned ${mm.length} results for ${from}→${to}`);
         mmFlights = rebrandRoute(mm, from, to);
@@ -538,7 +529,7 @@ export async function fetchFromTravelpayouts(
 
     // Discover airlines operating this route (any date)
     const { discoverRouteAirlines } = await import("./supplements");
-    const routeAirlines = await discoverRouteAirlines(attempts, token);
+    const routeAirlines = await discoverRouteAirlines(attempts, token, deadline);
 
     if (routeAirlines.length > 0) {
       logWarn(`[engine] fetchFromTP: Discovered ${routeAirlines.length} airlines for ${from}→${to}`);

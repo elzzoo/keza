@@ -12,7 +12,7 @@ describe("SeatAlertForm", () => {
 
   it("renders form with all fields", () => {
     render(<SeatAlertForm />);
-    expect(screen.getByText("Create Seat Preference Alert")).toBeInTheDocument();
+    expect(screen.getByText("Create a fare estimate alert by cabin")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("SIN-LAX")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("5000")).toBeInTheDocument();
   });

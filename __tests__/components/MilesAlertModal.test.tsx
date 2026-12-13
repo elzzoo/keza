@@ -33,14 +33,14 @@ describe("MilesAlertModal", () => {
 
   it("renders modal with title and route info", () => {
     render(<MilesAlertModal {...defaultProps} />);
-    expect(screen.getByText(/Miles alert/i)).toBeInTheDocument();
+    expect(screen.getByText(/Miles valuation alert/i)).toBeInTheDocument();
     expect(screen.getByText("SIN-LAX")).toBeInTheDocument();
     expect(screen.getByText("Singapore KrisFlyer")).toBeInTheDocument();
   });
 
   it("renders French labels when lang is 'fr'", () => {
     render(<MilesAlertModal {...defaultProps} lang="fr" />);
-    expect(screen.getByText(/Alerte miles/i)).toBeInTheDocument();
+    expect(screen.getByText(/Alerte de valorisation des miles/i)).toBeInTheDocument();
   });
 
   it("displays CPP slider and updates value on change", async () => {

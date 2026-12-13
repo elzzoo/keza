@@ -13,3 +13,5 @@ export const CABIN_FALLBACK_PRICE: Record<string, number> = {
   business: 2800,
   first: 5500,
 };
+
+export const TRAVELPAYOUTS_SEARCH_BUDGET_MS = 8_000;

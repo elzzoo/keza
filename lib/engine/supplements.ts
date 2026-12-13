@@ -749,7 +749,8 @@ export const ROUTE_AIRLINE_SUPPLEMENTS: Record<string, string[]> = {
  */
 export async function discoverRouteAirlines(
   attempts: Array<[string, string]>,
-  token: string
+  token: string,
+  deadline = Infinity,
 ): Promise<string[]> {
   // Check static supplements first (keyed by first attempt = canonical code pair)
   const [primaryFrom, primaryTo] = attempts[0] ?? ["", ""];
@@ -757,6 +758,8 @@ export async function discoverRouteAirlines(
   const supplements = ROUTE_AIRLINE_SUPPLEMENTS[supplementKey] ?? [];
 
   for (const [o, d] of attempts) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
     const url = new URL(`${TP_BASE}/aviasales/v3/prices_for_dates`);
     url.searchParams.set("origin", o.toUpperCase());
     url.searchParams.set("destination", d.toUpperCase());
@@ -770,7 +773,7 @@ export async function discoverRouteAirlines(
       const res = await fetch(url.toString(), {
         next: { revalidate: 86400 },          // cache 24h — airline roster changes slowly
         headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(3500),
+        signal: AbortSignal.timeout(Math.min(3500, remaining)),
       });
       if (!res.ok) continue;
       const json = (await res.json()) as { data?: Array<{ airline: string }> };
