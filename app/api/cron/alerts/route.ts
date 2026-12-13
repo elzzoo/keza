@@ -150,7 +150,7 @@ export async function GET(req: NextRequest) {
             sendPushToEmail(alert.email, {
               title: `✈ Prix atteint — ${alert.from} → ${alert.to}`,
               body: `$${adjustedPrice} — votre cible de $${alert.targetPrice} est atteinte !`,
-              url: `${BASE_URL}/alertes?email=${encodeURIComponent(alert.email)}&token=${encodeURIComponent(manageToken ?? "")}`,
+              url: `${BASE_URL}/alertes?token=${encodeURIComponent(manageToken ?? "")}`,
             }).catch((err: unknown) => logError("[cron/alerts] push failed:", err));
           }
         } else {

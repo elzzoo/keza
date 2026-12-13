@@ -53,7 +53,7 @@ describe("MilesAlertsClient", () => {
     );
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ alerts: [] }),
+      json: async () => ({ alerts: [], email: TEST_EMAIL }),
     });
 
     render(<MilesAlertsClient />);
@@ -63,11 +63,11 @@ describe("MilesAlertsClient", () => {
     );
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        "/api/miles-alerts?email=test%40example.com",
+        "/api/miles-alerts",
         { headers: { Authorization: "Bearer fresh-token" } }
       );
+      expect(localStorage.getItem("keza:miles-alerts:token:test@example.com")).toBe("fresh-token");
     });
-    expect(localStorage.getItem("keza:miles-alerts:token:test@example.com")).toBe("fresh-token");
   });
 
   it("forgets an old emailed token rejected by the server", async () => {
@@ -134,7 +134,7 @@ describe("MilesAlertsClient", () => {
 
       await waitFor(() => {
         expect(global.fetch).toHaveBeenCalledWith(
-          "/api/miles-alerts?email=test%40example.com",
+          "/api/miles-alerts",
           { headers: { Authorization: `Bearer ${TEST_TOKEN}` } }
         );
       });

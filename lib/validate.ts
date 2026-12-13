@@ -63,9 +63,28 @@ export function isValidStops(stops: unknown): boolean {
 export function isValidHttpsUrl(url: unknown): url is string {
   if (typeof url !== "string") return false;
   try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:";
+    return new URL(url).protocol === "https:";
   } catch {
     return false;
+  }
+}
+
+const PUSH_ORIGINS = new Set([
+  "https://fcm.googleapis.com",
+  "https://updates.push.services.mozilla.com",
+  "https://web.push.apple.com",
+]);
+
+export function getAllowedPushEndpoint(url: unknown): string | null {
+  if (typeof url !== "string") return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port || parsed.hash) {
+      return null;
+    }
+    const allowed = PUSH_ORIGINS.has(parsed.origin) || /^[a-z0-9-]+\.notify\.windows\.com$/.test(parsed.hostname);
+    return allowed ? parsed.href : null;
+  } catch {
+    return null;
   }
 }

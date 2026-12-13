@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 const mockGetMilesAlertsByEmail = jest.fn();
 const mockRateLimitResponse = jest.fn<Promise<null>, [Request, unknown]>(async () => null);
 const mockCreateManageAlertsToken = jest.fn<string, [string]>(() => "manage-token");
-const mockSend = jest.fn(async (_payload: unknown) => ({ id: "email_123" }));
+const mockSend = jest.fn(async (_payload: unknown) => ({ data: { id: "email_123" }, error: null }));
 
 jest.mock("server-only", () => ({}));
 jest.mock("@/lib/miles-alerts", () => ({
@@ -53,7 +53,7 @@ describe("POST /api/miles-alerts/manage-link", () => {
     expect(mockSend).toHaveBeenCalledTimes(1);
     const sent = mockSend.mock.calls[0]?.[0] as { to: string; text: string };
     expect(sent.to).toBe("test@example.com");
-    expect(sent.text).toContain("/miles-alerts?email=test%40example.com&token=manage-token");
+    expect(sent.text).toContain("/miles-alerts?token=manage-token");
   });
 
   it("returns generic ok without emailing when no alerts exist", async () => {

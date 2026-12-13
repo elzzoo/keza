@@ -3,6 +3,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
+import { redactSentryEmail } from "./lib/sentryPrivacy";
 
 function parseSampleRate(value: string | undefined, fallback: number) {
   if (value === undefined) return fallback;
@@ -25,6 +26,9 @@ const tracesSampleRate = parseSampleRate(
 );
 
 Sentry.init({
+  beforeSend: redactSentryEmail,
+  beforeSendTransaction: redactSentryEmail,
+  beforeBreadcrumb: redactSentryEmail,
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
 
   // Keep trace volume cheap by default. Raise NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE
@@ -67,7 +71,7 @@ export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
 // replaysOnErrorSampleRate above still apply once it's registered.
 if (typeof window !== "undefined" && (replaySessionSampleRate > 0 || replayOnErrorSampleRate > 0)) {
   const loadReplay = () => {
-    Sentry.addIntegration(Sentry.replayIntegration());
+    Sentry.addIntegration(Sentry.replayIntegration({ beforeAddRecordingEvent: redactSentryEmail }));
   };
   if ("requestIdleCallback" in window) {
     requestIdleCallback(loadReplay, { timeout: 4000 });

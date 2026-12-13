@@ -218,6 +218,7 @@ describe("sendDigestEmail", () => {
 
     const callArgs = mockEmailsSend.mock.calls[0][0];
     expect(callArgs.html).toContain("api/track/open");
+    expect(callArgs.html).not.toContain("email=user%40example.com");
     expect(callArgs.html).toContain("digest");
   });
 

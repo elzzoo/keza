@@ -66,7 +66,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockVerify.mockReturnValue(true);
   mockGrantPro.mockResolvedValue(undefined);
-  mockRevokePro.mockResolvedValue(undefined);
+  mockRevokePro.mockResolvedValue(true);
   mockDiscord.mockResolvedValue(undefined);
   mockTrack.mockResolvedValue(undefined);
   mockRedisSet.mockResolvedValue("OK");
@@ -87,6 +87,13 @@ describe("POST /api/webhooks/lemonsqueezy", () => {
     expect(mockGrantPro).toHaveBeenCalledWith("user@example.com", "sub_123");
   });
 
+  it("returns a retryable response when persisting a grant fails", async () => {
+    mockGrantPro.mockRejectedValue(new Error("Write failed"));
+    const res = await POST(makeRequest(BASE_PAYLOAD));
+    expect(res.status).toBe(503);
+    expect(mockDiscord).not.toHaveBeenCalled();
+  });
+
   it("grants Pro on subscription_resumed", async () => {
     const payload = { ...BASE_PAYLOAD, meta: { ...BASE_PAYLOAD.meta, event_name: "subscription_resumed" } };
     const res = await POST(makeRequest(payload));
@@ -98,14 +105,22 @@ describe("POST /api/webhooks/lemonsqueezy", () => {
     const payload = { ...BASE_PAYLOAD, meta: { ...BASE_PAYLOAD.meta, event_name: "subscription_cancelled" } };
     const res = await POST(makeRequest(payload));
     expect(res.status).toBe(200);
-    expect(mockRevokePro).toHaveBeenCalledWith("user@example.com");
+    expect(mockRevokePro).toHaveBeenCalledWith("user@example.com", "sub_123");
+  });
+
+  it("acknowledges a stale cancellation without sending cancellation notifications", async () => {
+    mockRevokePro.mockResolvedValue(false);
+    const payload = { ...BASE_PAYLOAD, meta: { event_name: "subscription_cancelled" } };
+    expect((await POST(makeRequest(payload))).status).toBe(200);
+    expect(mockDiscord).not.toHaveBeenCalled();
+    expect(mockTrack).not.toHaveBeenCalled();
   });
 
   it("revokes Pro on subscription_expired", async () => {
     const payload = { ...BASE_PAYLOAD, meta: { ...BASE_PAYLOAD.meta, event_name: "subscription_expired" } };
     const res = await POST(makeRequest(payload));
     expect(res.status).toBe(200);
-    expect(mockRevokePro).toHaveBeenCalledWith("user@example.com");
+    expect(mockRevokePro).toHaveBeenCalledWith("user@example.com", "sub_123");
   });
 
   it("uses user_email when custom_data has no keza_email", async () => {

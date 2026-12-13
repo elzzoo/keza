@@ -3,7 +3,7 @@ import path from "path";
 
 // Load .env.local for integration tests
 const envPath = path.resolve(__dirname, ".env.local");
-if (fs.existsSync(envPath)) {
+if (process.env.RUN_LIVE_TESTS === "1" && fs.existsSync(envPath)) {
   const envContent = fs.readFileSync(envPath, "utf-8");
   envContent.split("\n").forEach((line) => {
     const trimmed = line.trim();

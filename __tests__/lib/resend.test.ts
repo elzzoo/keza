@@ -13,6 +13,7 @@ import { sendTrialReminderEmail } from "@/lib/resend";
 describe("sendTrialReminderEmail", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSend.mockResolvedValue({ data: { id: "email_123" }, error: null });
   });
 
   it("uses the configured site URL for the Pro CTA", async () => {

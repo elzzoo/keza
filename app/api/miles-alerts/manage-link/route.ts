@@ -23,12 +23,12 @@ async function sendManageMilesAlertsEmail(email: string, alertCount: number): Pr
   if (!token) return false;
 
   const manageUrl = withUtm(
-    `${SITE_URL}/miles-alerts?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`
+    `${SITE_URL}/miles-alerts?token=${encodeURIComponent(token)}`
   );
 
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
-    await resend.emails.send({
+    const { data, error } = await resend.emails.send({
       from: FROM_EMAIL,
       to: email,
       subject: "Gerer tes alertes miles | Xalifly",
@@ -61,6 +61,7 @@ async function sendManageMilesAlertsEmail(email: string, alertCount: number): Pr
         </div>
       `,
     });
+    if (error || !data?.id) throw new Error("Resend did not confirm the miles alerts management email");
     return true;
   } catch (err) {
     logError("[api/miles-alerts/manage-link] email failed:", err);

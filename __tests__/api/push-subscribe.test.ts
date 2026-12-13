@@ -16,7 +16,7 @@ import { NextRequest } from "next/server";
 import { POST } from "@/app/api/push/subscribe/route";
 
 const VALID_SUB = {
-  endpoint: "https://push.example.com/sub/a",
+  endpoint: "https://fcm.googleapis.com/fcm/send/a",
   keys: { p256dh: "key-p256dh", auth: "key-auth" },
 };
 const VALID_EMAIL = "user@example.com";
@@ -55,6 +55,20 @@ describe("POST /api/push/subscribe", () => {
     mockVerify.mockReturnValue(true);
     const res = await POST(makeRequest({ subscription: { keys: VALID_SUB.keys }, email: VALID_EMAIL, token: VALID_TOKEN }));
     expect(res.status).toBe(400);
+  });
+
+  it.each([
+    "https://push.example.com/sub/a",
+    "https://fcm.googleapis.com.example.com/sub/a",
+    "https://fcm.googleapis.com:8443/sub/a",
+    "https://user@fcm.googleapis.com/sub/a",
+  ])("rejects an unapproved endpoint %s", async (endpoint) => {
+    mockVerify.mockReturnValue(true);
+    const res = await POST(makeRequest({
+      subscription: { ...VALID_SUB, endpoint }, email: VALID_EMAIL, token: VALID_TOKEN,
+    }));
+    expect(res.status).toBe(400);
+    expect(mockSaveForEmail).not.toHaveBeenCalled();
   });
 
   it("returns 201 and saves subscription for valid request", async () => {

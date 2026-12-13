@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { maybeSendDailyCronHealthAlert } from "@/lib/cronAlerting";
 import { getDailyCronStatus } from "@/lib/cronStatus";
-import { logWarn } from "@/lib/logger";
 import { redis } from "@/lib/redis";
-import { rateLimitResponse } from "@/lib/ratelimit";
 
 /**
  * GET /api/health
@@ -15,22 +12,24 @@ import { rateLimitResponse } from "@/lib/ratelimit";
  * Response shape:
  *   { status: "ok" | "degraded", redis: "ok" | "error", cron: "ok" | "running" | "stale" | "degraded" | "unknown" }
  */
-export async function GET(req: NextRequest): Promise<NextResponse> {
-  const limited = await rateLimitResponse(req, { namespace: "api:health", limit: 60, windowSeconds: 60 });
-  if (limited) return limited;
-
+export async function GET(_req: NextRequest): Promise<NextResponse> {
   const start = Date.now();
 
   // Ping Redis with a short timeout
   let redisStatus: "ok" | "error" = "error";
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     const pong = await Promise.race([
       redis.ping(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 3000)),
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error("timeout")), 3000);
+      }),
     ]);
     if (pong === "PONG") redisStatus = "ok";
   } catch {
     redisStatus = "error";
+  } finally {
+    clearTimeout(timeout);
   }
 
   let cronStatus: "ok" | "running" | "stale" | "degraded" | "unknown" = "unknown";
@@ -39,17 +38,12 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     try {
       const dailyCron = await getDailyCronStatus();
       cronStatus = dailyCron.health;
-      await maybeSendDailyCronHealthAlert(dailyCron, "api:health");
-    } catch (err) {
+    } catch {
       cronCheckFailed = true;
-      logWarn("[api/health] failed to read cron health", err instanceof Error ? err.message : String(err));
     }
   }
 
   const cronDegraded = cronStatus === "stale" || cronStatus === "degraded" || cronCheckFailed;
-  if (cronStatus === "stale" || cronStatus === "degraded") {
-    logWarn("[api/health] cron health degraded", undefined, { cronStatus });
-  }
 
   const healthy = redisStatus === "ok" && !cronDegraded;
   const latencyMs = Date.now() - start;

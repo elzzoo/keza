@@ -685,7 +685,7 @@ test.describe("CI smoke", () => {
       let waitlistCalls = 0;
       await page.route("**/api/pro/checkout", async (route) => {
         checkoutCalls += 1;
-        expect(route.request().postDataJSON()).toEqual({ email });
+        expect(route.request().postData()).toBeNull();
         await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Payments unavailable" }) });
       });
       await page.route("**/api/pro/waitlist", async (route) => {
@@ -713,12 +713,12 @@ test.describe("CI smoke", () => {
       const token = await encode({ token: { email, sub: "pro-smoke-user" }, secret, maxAge: 3600 });
       await context.addCookies([{ name: "next-auth.session-token", value: token, url: site.origin, sameSite: "Lax" }]);
 
-      const checkoutUrl = `${site.origin}/__checkout_smoke__`;
+      const checkoutUrl = "https://checkout.lemonsqueezy.com/__checkout_smoke__";
       let checkoutCalls = 0;
       let waitlistCalls = 0;
       await page.route("**/api/pro/checkout", async (route) => {
         checkoutCalls += 1;
-        expect(route.request().postDataJSON()).toEqual({ email });
+        expect(route.request().postData()).toBeNull();
         await route.fulfill({ status: 200, json: { url: checkoutUrl } });
       });
       await page.route("**/api/pro/waitlist", (route) => {

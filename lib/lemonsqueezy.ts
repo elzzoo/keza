@@ -5,7 +5,7 @@
 
 import crypto from "crypto";
 import { z } from "zod";
-import { redis } from "@/lib/redis";
+import { redis, strictRedisSetIfValue } from "@/lib/redis";
 import * as Sentry from "@sentry/nextjs";
 import { SITE_URL } from "@/lib/siteConfig";
 
@@ -47,12 +47,14 @@ export async function isProUser(email: string): Promise<boolean> {
 
 /** Persist Pro status after successful payment. */
 export async function grantPro(email: string, subscriptionId: string): Promise<void> {
-  await redis.set(PRO_KEY(email), subscriptionId);
+  if (await redis.set(PRO_KEY(email), subscriptionId) !== "OK") {
+    throw new Error("Redis did not confirm Pro subscription write");
+  }
 }
 
 /** Remove Pro status on cancellation / expiry. */
-export async function revokePro(email: string): Promise<void> {
-  await redis.set(PRO_KEY(email), "cancelled");
+export async function revokePro(email: string, subscriptionId: string): Promise<boolean> {
+  return strictRedisSetIfValue(PRO_KEY(email), subscriptionId, "cancelled");
 }
 
 // ── Trial management (7-day free trial) ────────────────────────────────────────
@@ -193,15 +195,10 @@ export async function createCheckoutUrl(email: string): Promise<string> {
   });
 
   if (!res.ok) {
-    const text = await res.text();
-
-    // Capture full context in Sentry
     Sentry.withScope((scope) => {
       scope.setTag("api", "lemonsqueezy");
       scope.setContext("lemon_squeezy_error", {
-        email,
         status: res.status,
-        body: text,
       });
       Sentry.captureMessage(
         `Lemon Squeezy checkout failed: ${res.status}`,
@@ -209,7 +206,7 @@ export async function createCheckoutUrl(email: string): Promise<string> {
       );
     });
 
-    throw new Error(`Lemon Squeezy checkout failed: ${res.status} ${text}`);
+    throw new Error(`Lemon Squeezy checkout failed: ${res.status}`);
   }
 
   const json = await res.json() as { data: { attributes: { url: string } } };
@@ -284,11 +281,10 @@ export const lemonWebhookPayloadSchema = z.object({
  */
 export function logSubscriptionEvent(
   event: "created" | "updated" | "cancelled" | "expired",
-  email: string,
-  _details?: Record<string, unknown>
+  details?: Record<string, unknown>
 ): void {
-  const message = `Pro subscription event: ${event} (${email})`;
+  const message = `Pro subscription event: ${event}`;
 
   // Log to Sentry as INFO level (not an error)
-  Sentry.captureMessage(message, "info");
+  Sentry.captureMessage(message, { level: "info", extra: details });
 }

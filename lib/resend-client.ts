@@ -1,3 +1,4 @@
+import { createManageAlertsToken } from "@/lib/alertTokens";
 import "server-only";
 import { Resend } from "resend";
 import { EMAIL_DOMAIN } from "@/lib/brand";
@@ -46,6 +47,9 @@ export async function sendMilesAlertEmail(
   // Generate email subject
   const subject = `Great deal! ${from}→${to} via ${program} — ${cpp}cpp`;
 
+  const token = createManageAlertsToken(email);
+  const manageUrl = `${SITE_URL}/miles-alerts${token ? `?token=${encodeURIComponent(token)}` : ""}`;
+
   // Generate HTML email template
   const html = generateMilesAlertEmailHTML({
     from,
@@ -55,7 +59,7 @@ export async function sendMilesAlertEmail(
     threshold,
     miles,
     cost,
-    email,
+    manageUrl,
   });
 
   try {
@@ -97,7 +101,7 @@ function generateMilesAlertEmailHTML({
   threshold,
   miles,
   cost,
-  email,
+  manageUrl,
 }: {
   from: string;
   to: string;
@@ -106,7 +110,7 @@ function generateMilesAlertEmailHTML({
   threshold: number;
   miles?: number;
   cost?: number;
-  email: string;
+  manageUrl: string;
 }): string {
   return `
 <!DOCTYPE html>
@@ -283,9 +287,7 @@ function generateMilesAlertEmailHTML({
     <div class="footer">
       <p style="margin: 0 0 10px 0;">Questions? We're here to help.</p>
       <div class="footer-links">
-        <a href="${SITE_URL}/miles-alerts?email=${encodeURIComponent(email)}">Manage alerts</a>
-        <span style="color: #ebebeb;">•</span>
-        <a href="${SITE_URL}/miles-alerts?email=${encodeURIComponent(email)}&unsubscribe=true">Unsubscribe</a>
+        <a href="${manageUrl}">Manage or unsubscribe from alerts</a>
       </div>
       <p style="margin: 15px 0 0 0; color: #bbb;">
         © 2026 <span class="keza-logo">Xalifly</span> • Your miles, optimized.

@@ -6,6 +6,12 @@ const mockSmembers = jest.fn();
 const mockSrem = jest.fn();
 const mockScard = jest.fn();
 const mockExpire = jest.fn();
+const mockSendNotification = jest.fn();
+
+jest.mock("web-push", () => ({
+  setVapidDetails: jest.fn(),
+  sendNotification: (...args: unknown[]) => mockSendNotification(...args),
+}));
 
 jest.mock("@/lib/redis", () => ({
   redis: {
@@ -24,16 +30,17 @@ import {
   savePushSubscriptionForEmail,
   getPushSubscriptionsForEmail,
   removePushSubscriptionForEmail,
+  sendPushToEmail,
   type PushSubscriptionRecord,
 } from "@/lib/push";
 
 const SUB_A: PushSubscriptionRecord = {
-  endpoint: "https://push.example.com/sub/a",
+  endpoint: "https://fcm.googleapis.com/fcm/send/a",
   keys: { p256dh: "key-a", auth: "auth-a" },
 };
 
 const SUB_B: PushSubscriptionRecord = {
-  endpoint: "https://push.example.com/sub/b",
+  endpoint: "https://fcm.googleapis.com/fcm/send/b",
   keys: { p256dh: "key-b", auth: "auth-b" },
 };
 
@@ -148,4 +155,22 @@ describe("removePushSubscriptionForEmail", () => {
     await removePushSubscriptionForEmail("user@example.com", "https://not.found");
     expect(mockSrem).not.toHaveBeenCalled();
   });
+});
+
+it("skips unsupported endpoints already stored in Redis", async () => {
+  const env = process.env;
+  process.env = { ...env, NEXT_PUBLIC_VAPID_PUBLIC_KEY: "fake-public", VAPID_PRIVATE_KEY: "fake-private" };
+  mockSmembers.mockResolvedValue([
+    JSON.stringify({ ...SUB_A, endpoint: "https://push.example.com/sub/a" }),
+    JSON.stringify(SUB_B),
+  ]);
+  mockSendNotification.mockResolvedValue({ statusCode: 201 });
+
+  try {
+    await expect(sendPushToEmail("user@example.com", { title: "Test", body: "Test", url: "/alertes" })).resolves.toBe(1);
+    expect(mockSendNotification).toHaveBeenCalledTimes(1);
+    expect(mockSendNotification.mock.calls[0][0].endpoint).toBe(SUB_B.endpoint);
+  } finally {
+    process.env = env;
+  }
 });

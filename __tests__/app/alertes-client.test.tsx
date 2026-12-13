@@ -70,11 +70,14 @@ describe("AlertesClient", () => {
     });
   });
 
-  it("removes management credentials from the URL after reading a link", async () => {
+  it.each([
+    "/alertes?email=Solo%40Example.com&token=manage-token&renew=a1#alerts",
+    "/alertes?token=manage-token&renew=a1#alerts",
+  ])("removes management credentials after reading %s", async (url) => {
     window.history.replaceState(
       {},
       "",
-      "/alertes?email=Solo%40Example.com&token=manage-token&renew=a1#alerts"
+      url
     );
 
     render(<AlertesClient />);
@@ -84,7 +87,7 @@ describe("AlertesClient", () => {
     );
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        "/api/alerts?email=solo%40example.com",
+        "/api/alerts",
         { headers: { Authorization: "Bearer manage-token" } }
       );
     });

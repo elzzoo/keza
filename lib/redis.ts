@@ -129,18 +129,22 @@ export async function strictRedisSetIfValue(
   key: string,
   expectedValue: string,
   newValue: string,
-  ttlSeconds: number,
+  ttlSeconds?: number,
 ): Promise<boolean> {
   const script = `
     if redis.call('GET', KEYS[1]) == ARGV[1] then
-      return redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+      if ARGV[3] then
+        return redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+      end
+      return redis.call('SET', KEYS[1], ARGV[2])
     end
     return nil
   `;
-  const result = await getRedis().eval<[string, string, number], string | null>(
-    script, [prefixRedisKey(key)], [expectedValue, newValue, ttlSeconds],
-  );
-  return result === "OK";
+  const args = ttlSeconds === undefined ? [expectedValue, newValue] : [expectedValue, newValue, ttlSeconds];
+  const result = await getRedis().eval<typeof args, string | null>(script, [prefixRedisKey(key)], args);
+  if (result === null) return false;
+  if (result !== "OK") throw new Error("Redis did not confirm conditional write");
+  return true;
 }
 
 async function safeSadd(key: string, ...members: unknown[]): Promise<number> {

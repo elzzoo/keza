@@ -1,5 +1,7 @@
 import { POST } from "@/app/api/alerts/route";
 import { NextRequest } from "next/server";
+import { getAlertsByEmail } from "@/lib/alerts";
+import { getTrialStatus } from "@/lib/lemonsqueezy";
 
 // Mock dependencies
 jest.mock("@/lib/alerts", () => ({
@@ -25,6 +27,7 @@ jest.mock("@/lib/alerts", () => ({
 
 jest.mock("@/lib/lemonsqueezy", () => ({
   isProUser: jest.fn(async () => false),
+  getTrialStatus: jest.fn(async () => null),
 }));
 
 jest.mock("@/lib/referral", () => ({
@@ -43,6 +46,21 @@ jest.mock("@/lib/analytics", () => ({
 describe("POST /api/alerts with milesAlert", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it.each([true, false])("applies the paid quota only while the trial is active (%s)", async (active) => {
+    jest.mocked(getAlertsByEmail).mockResolvedValueOnce(
+      Array.from({ length: 3 }, () => ({ active: true, from: "CDG", to: "JFK" })) as Awaited<ReturnType<typeof getAlertsByEmail>>,
+    );
+    jest.mocked(getTrialStatus).mockResolvedValueOnce({
+      createdAt: new Date(0).toISOString(),
+      expiresAt: new Date(Date.now() + (active ? 60000 : -60000)).toISOString(),
+    });
+    const response = await POST(new NextRequest("http://localhost/api/alerts", {
+      method: "POST",
+      body: JSON.stringify({ email: "user@example.com", from: "SIN", to: "LAX", currentPrice: 500 }),
+    }));
+    expect(response.status).toBe(active ? 201 : 429);
   });
 
   it("should accept milesAlert payload", async () => {

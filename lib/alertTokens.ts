@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac } from "crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "crypto";
 import { safeCompare } from "@/lib/auth";
 import * as Sentry from "@sentry/nextjs";
 
@@ -14,7 +14,7 @@ interface AlertTokenPayload {
 
 const MANAGE_TTL_SECONDS = 7 * 24 * 60 * 60;
 const UNSUBSCRIBE_TTL_SECONDS = 180 * 24 * 60 * 60;
-const MANAGE_TOKEN_VERSION = 2;
+const SEALED_MANAGE_PREFIX = "v3.";
 
 function getTokenSecret(): string | undefined {
   // ALERT_TOKEN_SECRET is required. Never fall back to ADMIN_SECRET or CRON_SECRET —
@@ -45,8 +45,8 @@ function readToken(token: string | null | undefined): AlertTokenPayload | null {
   const secret = getTokenSecret();
   if (!secret || !token) return null;
 
-  const [encodedPayload, signature] = token.split(".");
-  if (!encodedPayload || !signature) return null;
+  const [encodedPayload, signature, trailing] = token.split(".");
+  if (!encodedPayload || !signature || trailing !== undefined) return null;
 
   const expected = sign(encodedPayload, secret);
   if (!safeCompare(signature, expected)) return null;
@@ -63,22 +63,49 @@ function readToken(token: string | null | undefined): AlertTokenPayload | null {
   }
 }
 
+function manageEncryptionKey(secret: string): Buffer {
+  return createHmac("sha256", secret).update("keza:alert-manage:v3").digest();
+}
+
 export function createManageAlertsToken(email: string): string | null {
-  return createToken({
+  const secret = getTokenSecret();
+  if (!secret) return null;
+
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", manageEncryptionKey(secret), iv);
+  const payload = {
     sub: email.trim().toLowerCase(),
-    action: "manage",
     exp: Math.floor(Date.now() / 1000) + MANAGE_TTL_SECONDS,
-    v: MANAGE_TOKEN_VERSION,
-  });
+  };
+  const ciphertext = Buffer.concat([cipher.update(JSON.stringify(payload), "utf8"), cipher.final()]);
+  return SEALED_MANAGE_PREFIX + Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString("base64url");
+}
+
+export function getManageAlertsEmail(token: string | null | undefined): string | null {
+  if (!token) return null;
+  if (!token.startsWith(SEALED_MANAGE_PREFIX)) {
+    const legacy = readToken(token);
+    return legacy?.action === "manage" && legacy.v === 2 ? legacy.sub : null;
+  }
+
+  const secret = getTokenSecret();
+  if (!secret) return null;
+  const encoded = token.slice(SEALED_MANAGE_PREFIX.length);
+  if (!/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
+  try {
+    const sealed = Buffer.from(encoded, "base64url");
+    if (sealed.toString("base64url") !== encoded) return null;
+    const decipher = createDecipheriv("aes-256-gcm", manageEncryptionKey(secret), sealed.subarray(0, 12));
+    decipher.setAuthTag(sealed.subarray(12, 28));
+    const { sub, exp } = JSON.parse(Buffer.concat([decipher.update(sealed.subarray(28)), decipher.final()]).toString("utf8"));
+    return typeof sub === "string" && sub && Number.isInteger(exp) && exp > Math.floor(Date.now() / 1000) ? sub : null;
+  } catch {
+    return null;
+  }
 }
 
 export function verifyManageAlertsToken(email: string, token: string | null | undefined): boolean {
-  const payload = readToken(token);
-  return (
-    payload?.action === "manage" &&
-    payload.v === MANAGE_TOKEN_VERSION &&
-    safeCompare(payload.sub, email.trim().toLowerCase())
-  );
+  return getManageAlertsEmail(token) === email.trim().toLowerCase();
 }
 
 export function createUnsubscribeAlertToken(alertId: string): string | null {

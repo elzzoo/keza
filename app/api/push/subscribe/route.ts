@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { savePushSubscriptionForEmail, type PushSubscriptionRecord } from "@/lib/push";
 import { rateLimitResponse } from "@/lib/ratelimit";
-import { isValidHttpsUrl, isValidEmail } from "@/lib/validate";
+import { getAllowedPushEndpoint, isValidEmail } from "@/lib/validate";
 import { verifyManageAlertsToken } from "@/lib/alertTokens";
 import { getAlertById } from "@/lib/alerts";
 import { logError } from "@/lib/logger";
@@ -68,15 +68,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!isValidHttpsUrl(subscription.endpoint)) {
+    const endpoint = getAllowedPushEndpoint(subscription.endpoint);
+    if (!endpoint) {
       return NextResponse.json(
-        { error: "endpoint must be a valid HTTPS URL" },
+        { error: "Unsupported Web Push endpoint" },
         { status: 400 }
       );
     }
 
     const sub: PushSubscriptionRecord = {
-      endpoint: subscription.endpoint,
+      endpoint,
       keys: {
         p256dh: subscription.keys.p256dh,
         auth: subscription.keys.auth,

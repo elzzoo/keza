@@ -6,6 +6,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import Link from "next/link";
 import type { ProAccessStatus } from "@/lib/proAccess";
+import { isAllowedCheckoutUrl } from "@/lib/checkoutUrl";
 import { EMAIL_DOMAIN } from "@/lib/brand";
 
 const COPY = {
@@ -278,6 +279,11 @@ export function ProClient({
   async function handleCheckout(e: React.FormEvent) {
     e.preventDefault();
 
+    if (!isLoggedIn) {
+      router.push(`${connexionPath}?callbackUrl=${encodeURIComponent(proPath)}`);
+      return;
+    }
+
     const trimmed = email.trim();
 
     // Validate email before proceeding
@@ -287,15 +293,6 @@ export function ProClient({
     }
     if (!EMAIL_REGEX.test(trimmed)) {
       setEmailError(t.emailInvalid);
-      return;
-    }
-
-    // If not logged in, redirect to sign in with return URL + email
-    if (!isLoggedIn) {
-      const callbackUrl = trimmed
-        ? `${proPath}?email=${encodeURIComponent(trimmed)}`
-        : proPath;
-      router.push(`${connexionPath}?callbackUrl=${encodeURIComponent(callbackUrl)}`);
       return;
     }
 
@@ -310,14 +307,10 @@ export function ProClient({
     }
 
     try {
-      const res = await fetch("/api/pro/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: trimmed }),
-      });
+      const res = await fetch("/api/pro/checkout", { method: "POST" });
       const data = await res.json() as { url?: string | undefined; checkoutUrl?: string; error?: string };
       const checkoutUrl = data.url || data.checkoutUrl;
-      if (res.ok && checkoutUrl) {
+      if (res.ok && isAllowedCheckoutUrl(checkoutUrl)) {
         window.location.href = checkoutUrl;
         return;
       }
@@ -433,6 +426,7 @@ export function ProClient({
                   type="email"
                   value={email}
                   onChange={(e) => handleEmailChange(e.target.value)}
+                  readOnly={isLoggedIn && paymentsAvailable && !!userEmail}
                   placeholder={t.emailPlaceholder}
                   className={`w-full rounded-xl border bg-bg px-4 py-3 text-sm text-fg placeholder:text-muted focus:outline-none transition-all ${
                     emailError
@@ -446,7 +440,7 @@ export function ProClient({
               </div>
               <button
                 type="submit"
-                disabled={checkoutStatus === "loading" || !email.trim() || !!emailError}
+                disabled={checkoutStatus === "loading" || (isLoggedIn && (!email.trim() || !!emailError))}
                 className="w-full rounded-xl bg-amber-500 text-black text-sm font-black py-3 hover:bg-amber-400 transition-colors disabled:opacity-50"
               >
                 {checkoutStatus === "loading"

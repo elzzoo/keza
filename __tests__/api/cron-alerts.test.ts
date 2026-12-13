@@ -2,7 +2,7 @@ const mockGetAllActiveRoutes = jest.fn();
 const mockGetAlertsByRoute = jest.fn();
 const mockUpdateAlertAfterCheck = jest.fn();
 const mockSendPriceDropEmail = jest.fn();
-const mockSendPushToAll = jest.fn();
+const mockSendPushToEmail = jest.fn();
 const mockFetchCalendarPrices = jest.fn();
 const mockRedisSet = jest.fn();
 const mockRedisIncr = jest.fn();
@@ -16,7 +16,11 @@ jest.mock("@/lib/alerts", () => ({
 }));
 
 jest.mock("@/lib/push", () => ({
-  sendPushToAll: (...args: unknown[]) => mockSendPushToAll(...args),
+  sendPushToEmail: (...args: unknown[]) => mockSendPushToEmail(...args),
+}));
+
+jest.mock("@/lib/analytics", () => ({
+  trackServerEvent: jest.fn(async () => {}),
 }));
 
 jest.mock("@/lib/engine", () => ({
@@ -46,7 +50,7 @@ function makeRequest(secret?: string): NextRequest {
 describe("GET /api/cron/alerts", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    process.env = { ...OLD_ENV, CRON_SECRET: "test-cron-secret" };
+    process.env = { ...OLD_ENV, CRON_SECRET: "test-cron-secret", ALERT_TOKEN_SECRET: "test-alert-token-secret" };
     mockRedisSet.mockResolvedValue("OK");
     mockRedisIncr.mockResolvedValue(1);
     mockRedisTtl.mockResolvedValue(300);
@@ -87,7 +91,7 @@ describe("GET /api/cron/alerts", () => {
       .mockResolvedValueOnce([{ date: "2026-05-10", price: 550, stops: 0 }]);
     mockSendPriceDropEmail.mockResolvedValue(true);
     mockUpdateAlertAfterCheck.mockResolvedValue(undefined);
-    mockSendPushToAll.mockResolvedValue(1);
+    mockSendPushToEmail.mockResolvedValue(1);
 
     const res = await GET(makeRequest("test-cron-secret"));
     const body = await res.json();
@@ -100,5 +104,9 @@ describe("GET /api/cron/alerts", () => {
       400
     );
     expect(mockUpdateAlertAfterCheck).toHaveBeenCalledWith("alt_test", 400, true);
+    expect(mockSendPushToEmail).toHaveBeenCalledWith("user@example.com", expect.objectContaining({
+      url: expect.stringContaining("/alertes?token=v3."),
+    }));
+    expect(mockSendPushToEmail.mock.calls[0][1].url).not.toContain("user%40example.com");
   });
 });

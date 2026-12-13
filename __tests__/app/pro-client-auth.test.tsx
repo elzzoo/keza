@@ -36,7 +36,7 @@ describe("ProClient auth redirect", () => {
     fireEvent.click(screen.getByRole("button", { name: /Upgrade to Pro/i }));
 
     expect(push).toHaveBeenCalledWith(
-      "/en/connexion?callbackUrl=%2Fen%2Fpro%3Femail%3Dtest%2540example.com"
+      "/en/connexion?callbackUrl=%2Fen%2Fpro"
     );
   });
 

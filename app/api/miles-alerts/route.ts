@@ -1,7 +1,7 @@
 import "server-only";
 import { NextRequest, NextResponse } from "next/server";
 import { createMilesAlert, getMilesAlertsByEmail, deactivateMilesAlert } from "@/lib/miles-alerts";
-import { verifyManageAlertsToken } from "@/lib/alertTokens";
+import { getManageAlertsEmail, verifyManageAlertsToken } from "@/lib/alertTokens";
 import { rateLimitResponse } from "@/lib/ratelimit";
 import { isValidEmail, isValidIata } from "@/lib/validate";
 
@@ -115,14 +115,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-/**
- * GET /api/miles-alerts?email=...
- * Retrieve alerts by email — requires proof of ownership via manage token.
- *
- * Query param: email (required)
- * Header: Authorization: Bearer <manageToken>
- * Response: 200 with { alerts: [] } on success, 400 if email missing, 401 if unauthorized, 500 on error
- */
+// GET /api/miles-alerts — retrieve alerts for the email verified by the bearer token.
 export async function GET(request: NextRequest) {
   const limited = await rateLimitResponse(request, {
     namespace: "api:miles-alerts:get",
@@ -133,23 +126,18 @@ export async function GET(request: NextRequest) {
 
   try {
     const { searchParams } = new URL(request.url);
-    const email = searchParams.get("email");
-
-    // Validate email is provided
-    if (!email) {
-      return NextResponse.json({ error: "email query parameter is required" }, { status: 400 });
-    }
-
+    const requestedEmail = searchParams.get("email");
     const authHeader = request.headers.get("authorization") ?? "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
-    if (!verifyManageAlertsToken(email, token)) {
+    const email = requestedEmail === null ? getManageAlertsEmail(token) : requestedEmail.trim().toLowerCase();
+    if (!email || (requestedEmail !== null && !verifyManageAlertsToken(email, token))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Get alerts
     const alerts = await getMilesAlertsByEmail(email);
 
-    return NextResponse.json({ alerts }, { status: 200 });
+    return NextResponse.json({ alerts, email }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[miles-alerts GET]", error);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });

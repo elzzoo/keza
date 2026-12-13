@@ -64,8 +64,8 @@ describe("Resend Email Client - Miles Alert", () => {
     expect(callArgs.html).toContain("$50.25");
     expect(callArgs.html).toContain("Search Now");
     expect(callArgs.html).toContain("https://keza-taupe.vercel.app/flights?from=SIN&to=LAX");
-    expect(callArgs.html).toContain("Manage alerts");
-    expect(callArgs.html).toContain("user%40example.com");
+    expect(callArgs.html).toContain("Manage or unsubscribe from alerts");
+    expect(callArgs.html).not.toContain("user%40example.com");
 
     // Verify result
     expect(result.success).toBe(true);
@@ -122,7 +122,7 @@ describe("Resend Email Client - Miles Alert", () => {
     expect(mockSend).toHaveBeenCalledTimes(1);
   });
 
-  it("should include footer with unsubscribe link", async () => {
+  it("links to alert management without putting the address in the URL", async () => {
     mockSend.mockResolvedValue({ data: { id: "footer-test" }, error: null });
 
     const params = {
@@ -136,9 +136,8 @@ describe("Resend Email Client - Miles Alert", () => {
     await sendMilesAlertEmail(params);
 
     const callArgs = mockSend.mock.calls[0][0];
-    expect(callArgs.html).toContain("unsubscribe=true");
-    // The email is URL-encoded in the href attributes
-    expect(callArgs.html).toContain("footer%40example.com");
+    expect(callArgs.html).toContain("/miles-alerts");
+    expect(callArgs.html).not.toContain("footer%40example.com");
   });
 
   it("should format CPP values correctly in subject and body", async () => {

@@ -6,6 +6,11 @@ const mockRedisGet = jest.fn();
 const mockRedisSet = jest.fn();
 const mockRateLimitResponse = jest.fn();
 const mockLogWarn = jest.fn();
+const mockSend = jest.fn();
+
+jest.mock("resend", () => ({
+  Resend: jest.fn(() => ({ emails: { send: mockSend } })),
+}));
 
 jest.mock("@/lib/redis", () => ({
   redis: {
@@ -95,14 +100,9 @@ describe("GET /api/health", () => {
     expect(data.status).toBe("degraded");
     expect(data.redis).toBe("ok");
     expect(data.cron).toBe("stale");
-    expect(mockLogWarn).toHaveBeenCalledWith("[api/health] cron health degraded", undefined, {
-      cronStatus: "stale",
-    });
-    expect(mockRedisSet).toHaveBeenCalledWith(
-      "cron:daily:alerts:stale:run-1",
-      expect.any(String),
-      { ex: 12 * 60 * 60, nx: true },
-    );
+    expect(mockRateLimitResponse).not.toHaveBeenCalled();
+    expect(mockRedisSet).not.toHaveBeenCalled();
+    expect(mockSend).not.toHaveBeenCalled();
   });
 
   it("returns degraded when Redis is unreachable", async () => {

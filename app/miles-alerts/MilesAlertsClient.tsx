@@ -81,14 +81,18 @@ export function MilesAlertsClient({ initialLang = "fr" }: MilesAlertsClientProps
     localStorage.removeItem(`keza:miles-alerts:token:${forEmail.toLowerCase().trim()}`);
   };
 
-  const loadAlerts = async (forEmail: string, token: string) => {
-    const normalizedEmail = forEmail.toLowerCase().trim();
-    const res = await fetch(`/api/miles-alerts?email=${encodeURIComponent(normalizedEmail)}`, {
+  const loadAlerts = async (token: string) => {
+    const res = await fetch("/api/miles-alerts", {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (res.status === 401) throw new AlertAccessDenied();
     if (!res.ok) throw new Error("Failed to fetch");
     const data = await res.json();
+    const verifiedEmail = data.email ?? data.alerts?.[0]?.email;
+    if (verifiedEmail) {
+      setEmail(verifiedEmail);
+      storeToken(verifiedEmail, token);
+    }
     setAlerts(data.alerts || []);
     setSearched(true);
   };
@@ -97,16 +101,15 @@ export function MilesAlertsClient({ initialLang = "fr" }: MilesAlertsClientProps
     const params = new URLSearchParams(window.location.search);
     const emailParam = params.get("email");
     const tokenParam = params.get("token");
-    if (!emailParam || !tokenParam) return;
+    if (!tokenParam) return;
 
-    const normalizedEmail = emailParam.toLowerCase().trim();
-    setEmail(normalizedEmail);
-    storeToken(normalizedEmail, tokenParam);
+    const normalizedEmail = emailParam?.toLowerCase().trim();
+    if (normalizedEmail) setEmail(normalizedEmail);
     setLoading(true);
-    loadAlerts(normalizedEmail, tokenParam)
+    loadAlerts(tokenParam)
       .catch((error) => {
         if (error instanceof AlertAccessDenied) {
-          clearStoredToken(normalizedEmail);
+          if (normalizedEmail) clearStoredToken(normalizedEmail);
           toast.error(t.expiredLink);
         } else {
           toast.error(t.errorLoading);
@@ -159,7 +162,7 @@ export function MilesAlertsClient({ initialLang = "fr" }: MilesAlertsClientProps
 
     setLoading(true);
     try {
-      await loadAlerts(email, token);
+      await loadAlerts(token);
     } catch (error) {
       if (error instanceof AlertAccessDenied) {
         clearStoredToken(email);

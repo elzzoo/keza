@@ -2,8 +2,10 @@
 
 const mockGet = jest.fn();
 const mockSet = jest.fn();
+const mockCompareSet = jest.fn();
 
 jest.mock("@/lib/redis", () => ({
+  strictRedisSetIfValue: (...args: unknown[]) => mockCompareSet(...args),
   redis: {
     get: (...args: unknown[]) => mockGet(...args),
     set: (...args: unknown[]) => mockSet(...args),
@@ -16,8 +18,7 @@ const mockConsoleLog = jest.fn();
 
 jest.mock("@sentry/nextjs", () => ({
   withScope: (cb: (scope: Record<string, unknown>) => void) => mockSentryWithScope(cb),
-  captureMessage: (msg: string, level: string) =>
-    mockSentryCaptureMessage(msg, level),
+  captureMessage: (...args: unknown[]) => mockSentryCaptureMessage(...args),
 }));
 
 // Mock console.log
@@ -70,6 +71,11 @@ describe("isProUser", () => {
 });
 
 describe("grantPro", () => {
+  it.each(["ERROR", null])("rejects an unconfirmed write (%s)", async (result) => {
+    mockSet.mockResolvedValue(result);
+    await expect(grantPro("user@example.com", "sub_xyz")).rejects.toThrow();
+  });
+
   it("sets the subscription ID in Redis", async () => {
     mockSet.mockResolvedValue("OK");
     await grantPro("user@example.com", "sub_xyz");
@@ -78,10 +84,19 @@ describe("grantPro", () => {
 });
 
 describe("revokePro", () => {
-  it("sets value to 'cancelled' in Redis", async () => {
-    mockSet.mockResolvedValue("OK");
-    await revokePro("user@example.com");
-    expect(mockSet).toHaveBeenCalledWith("keza:pro:user@example.com", "cancelled");
+  it("atomically cancels only the matching subscription", async () => {
+    let stored = "sub_new";
+    mockCompareSet.mockImplementation(async (_key, expected, value) => {
+      if (stored !== expected) return false;
+      stored = value;
+      return true;
+    });
+    await expect(revokePro("user@example.com", "sub_old")).resolves.toBe(false);
+    expect(stored).toBe("sub_new");
+    await expect(revokePro("user@example.com", "sub_new")).resolves.toBe(true);
+    expect(stored).toBe("cancelled");
+    expect(mockCompareSet).toHaveBeenCalledWith("keza:pro:user@example.com", "sub_old", "cancelled");
+    expect(mockSet).not.toHaveBeenCalled();
   });
 });
 
@@ -135,103 +150,16 @@ describe("createCheckoutUrl", () => {
     expect(mockSentryCaptureMessage).not.toHaveBeenCalled();
   });
 
-  it("captures email in Sentry on checkout failure", async () => {
-    const email = "user@example.com";
-    mockFetch.mockResolvedValue({
-      ok: false,
-      status: 400,
-      text: async () => '{"error": "invalid email"}',
-    });
+  it("reports only the HTTP status on provider failure", async () => {
+    const setContext = jest.fn();
+    const text = jest.fn().mockResolvedValue("Invalid user@example.com");
+    mockFetch.mockResolvedValue({ ok: false, status: 422, text });
+    mockSentryWithScope.mockImplementation((callback) => callback({ setTag: jest.fn(), setContext }));
 
-    // Mock Sentry's withScope to call the callback
-    mockSentryWithScope.mockImplementation((cb: (scope: Record<string, unknown>) => void) => {
-      const mockScope = {
-        setTag: jest.fn(),
-        setContext: jest.fn(),
-      };
-      cb(mockScope);
-      return mockScope;
-    });
-
-    try {
-      await createCheckoutUrl(email);
-    } catch {
-      // Expected to throw
-    }
-
-    expect(mockSentryWithScope).toHaveBeenCalled();
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      "Lemon Squeezy checkout failed: 400",
-      "error"
-    );
-  });
-
-  it("captures HTTP status in Sentry on checkout failure", async () => {
-    const email = "user@example.com";
-    const status = 500;
-    mockFetch.mockResolvedValue({
-      ok: false,
-      status,
-      text: async () => "Internal Server Error",
-    });
-
-    mockSentryWithScope.mockImplementation((cb: (scope: Record<string, unknown>) => void) => {
-      const mockScope = {
-        setTag: jest.fn(),
-        setContext: jest.fn(),
-      };
-      cb(mockScope);
-      // Capture the setContext call to verify status is included
-      expect(mockScope.setContext).toHaveBeenCalledWith(
-        "lemon_squeezy_error",
-        expect.objectContaining({
-          status,
-        })
-      );
-      return mockScope;
-    });
-
-    try {
-      await createCheckoutUrl(email);
-    } catch {
-      // Expected to throw
-    }
-
-    expect(mockSentryWithScope).toHaveBeenCalled();
-  });
-
-  it("captures response body in Sentry on checkout failure", async () => {
-    const email = "user@example.com";
-    const errorBody = '{"errors": [{"detail": "Invalid variant"}]}';
-    mockFetch.mockResolvedValue({
-      ok: false,
-      status: 422,
-      text: async () => errorBody,
-    });
-
-    mockSentryWithScope.mockImplementation((cb: (scope: Record<string, unknown>) => void) => {
-      const mockScope = {
-        setTag: jest.fn(),
-        setContext: jest.fn(),
-      };
-      cb(mockScope);
-      // Capture the setContext call to verify body is included
-      expect(mockScope.setContext).toHaveBeenCalledWith(
-        "lemon_squeezy_error",
-        expect.objectContaining({
-          body: errorBody,
-        })
-      );
-      return mockScope;
-    });
-
-    try {
-      await createCheckoutUrl(email);
-    } catch {
-      // Expected to throw
-    }
-
-    expect(mockSentryWithScope).toHaveBeenCalled();
+    await expect(createCheckoutUrl("user@example.com")).rejects.toThrow(/^Lemon Squeezy checkout failed: 422$/);
+    expect(setContext).toHaveBeenCalledWith("lemon_squeezy_error", { status: 422 });
+    expect(mockSentryCaptureMessage).toHaveBeenCalledWith("Lemon Squeezy checkout failed: 422", "error");
+    expect(text).not.toHaveBeenCalled();
   });
 
   it("sets 'api' tag to 'lemonsqueezy' on checkout failure", async () => {
@@ -261,88 +189,15 @@ describe("createCheckoutUrl", () => {
     expect(mockSentryWithScope).toHaveBeenCalled();
   });
 
-  it("throws error with full message on checkout failure", async () => {
-    const status = 403;
-    const errorBody = "Forbidden";
-    mockFetch.mockResolvedValue({
-      ok: false,
-      status,
-      text: async () => errorBody,
-    });
-
-    mockSentryWithScope.mockImplementation((cb: (scope: Record<string, unknown>) => void) => {
-      cb({ setTag: jest.fn(), setContext: jest.fn() });
-    });
-
-    await expect(createCheckoutUrl("user@example.com")).rejects.toThrow(
-      `Lemon Squeezy checkout failed: ${status} ${errorBody}`
-    );
-  });
 });
 
 describe("logSubscriptionEvent", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it("logs subscription created event to Sentry as INFO", () => {
-    logSubscriptionEvent("created", "user@example.com", { subscriptionId: "sub_123" });
-
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      "Pro subscription event: created (user@example.com)",
-      "info"
-    );
-  });
-
-  it("logs subscription cancelled event to Sentry as INFO", () => {
-    logSubscriptionEvent("cancelled", "user@example.com");
-
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      "Pro subscription event: cancelled (user@example.com)",
-      "info"
-    );
-  });
-
-  it("logs subscription updated event to Sentry as INFO", () => {
-    logSubscriptionEvent("updated", "user@example.com", { status: "active" });
-
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      "Pro subscription event: updated (user@example.com)",
-      "info"
-    );
-  });
-
-  it("logs subscription expired event to Sentry as INFO", () => {
-    logSubscriptionEvent("expired", "user@example.com");
-
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      "Pro subscription event: expired (user@example.com)",
-      "info"
-    );
-  });
-
-  it("includes email in Sentry log", () => {
-    logSubscriptionEvent("created", "user@example.com");
-
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      "Pro subscription event: created (user@example.com)",
-      "info"
-    );
-  });
-
-  it("includes details in Sentry log when provided", () => {
+  it("includes subscription details without an email in its Sentry event", () => {
     const details = { subscriptionId: "sub_456", status: "active" };
-    logSubscriptionEvent("updated", "user@example.com", details);
-
+    logSubscriptionEvent("updated", details);
     expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      "Pro subscription event: updated (user@example.com)",
-      "info"
+      "Pro subscription event: updated",
+      { level: "info", extra: details },
     );
-  });
-
-  it("does not fail when details are not provided", () => {
-    logSubscriptionEvent("created", "user@example.com");
-
-    expect(mockSentryCaptureMessage).toHaveBeenCalled();
   });
 });

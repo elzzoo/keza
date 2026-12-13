@@ -6,10 +6,10 @@ import {
   sendAlertConfirmationEmail,
   updateAlertFrequency,
 } from "@/lib/alerts";
-import { verifyManageAlertsToken } from "@/lib/alertTokens";
+import { getManageAlertsEmail, verifyManageAlertsToken } from "@/lib/alertTokens";
 import { rateLimitResponse } from "@/lib/ratelimit";
 import { isValidEmail, isValidIata, isValidCabin, isValidPrice } from "@/lib/validate";
-import { isProUser } from "@/lib/lemonsqueezy";
+import { checkProAccess } from "@/lib/proAccess";
 import { getReferralCredits, processReferralConversion } from "@/lib/referral";
 import { logError } from "@/lib/logger";
 
@@ -80,14 +80,14 @@ export async function POST(req: NextRequest) {
     const FREE_ALERT_LIMIT = 3;
 
     // Freemium gate: max (3 + referral credits) active alerts on free plan (Pro skips)
-    const [existing, isPro, referralCredits] = await Promise.all([
+    const [existing, proAccess, referralCredits] = await Promise.all([
       getAlertsByEmail(email),
-      isProUser(email),
+      checkProAccess(email),
       getReferralCredits(email),
     ]);
     const activeExisting = existing.filter((a) => a.active);
     const effectiveLimit = FREE_ALERT_LIMIT + referralCredits;
-    if (!isPro && activeExisting.length >= effectiveLimit) {
+    if (!proAccess.isActive && activeExisting.length >= effectiveLimit) {
       return NextResponse.json(
         {
           error: `Limite atteinte (${effectiveLimit} alertes maximum). Parrainez des amis ou passez en Pro pour débloquer plus d'alertes.`,
@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// GET /api/alerts?email=xxx — list active alerts for a verified email (token in Authorization header)
+// GET /api/alerts — list active alerts for the email verified by the bearer token
 export async function GET(req: NextRequest) {
   const limited = await rateLimitResponse(req, {
     namespace: "api:alerts:get",
@@ -157,11 +157,6 @@ export async function GET(req: NextRequest) {
   if (limited) return limited;
 
   try {
-    const email = req.nextUrl.searchParams.get("email");
-    if (!email) {
-      return NextResponse.json({ error: "Missing email param" }, { status: 400 });
-    }
-
     // Extract token from Authorization header (Bearer scheme)
     const authHeader = req.headers.get("Authorization") ?? "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
@@ -172,11 +167,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (!verifyManageAlertsToken(email, token)) {
+    const requestedEmail = req.nextUrl.searchParams.get("email");
+    const email = requestedEmail === null ? getManageAlertsEmail(token) : requestedEmail.trim().toLowerCase();
+    if (!email || (requestedEmail !== null && !verifyManageAlertsToken(email, token))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const alerts = await getAlertsByEmail(email);
-    return NextResponse.json({ alerts });
+    return NextResponse.json({ alerts, email }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     logError("[api/alerts] GET", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
@@ -247,7 +244,7 @@ export async function PATCH(req: NextRequest) {
   }
 }
 
-// DELETE /api/alerts?id=xxx&email=xxx — deactivate an alert for a verified email (token in Authorization header)
+// DELETE /api/alerts?id=xxx — deactivate an alert owned by the bearer token holder
 export async function DELETE(req: NextRequest) {
   const limited = await rateLimitResponse(req, {
     namespace: "api:alerts:delete",
@@ -257,12 +254,8 @@ export async function DELETE(req: NextRequest) {
   if (limited) return limited;
 
   const id = req.nextUrl.searchParams.get("id");
-  const email = req.nextUrl.searchParams.get("email");
   if (!id) {
     return NextResponse.json({ error: "Missing id param" }, { status: 400 });
-  }
-  if (!email) {
-    return NextResponse.json({ error: "Missing email param" }, { status: 400 });
   }
 
   // Extract token from Authorization header (Bearer scheme)
@@ -275,13 +268,15 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!verifyManageAlertsToken(email, token)) {
+  const requestedEmail = req.nextUrl.searchParams.get("email");
+  const email = requestedEmail === null ? getManageAlertsEmail(token) : requestedEmail.trim().toLowerCase();
+  if (!email || (requestedEmail !== null && !verifyManageAlertsToken(email, token))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
     const { deactivateAlert } = await import("@/lib/alerts");
     const alert = await getAlertById(id);
-    if (!alert || alert.email !== email.trim().toLowerCase()) {
+    if (!alert || alert.email !== email) {
       return NextResponse.json({ error: "Alert not found" }, { status: 404 });
     }
     const ok = await deactivateAlert(id);

@@ -74,12 +74,14 @@ export async function maybeSendDailyCronHealthAlert(
 
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
-    await resend.emails.send({
+    const { data, error } = await resend.emails.send({
       from: FROM_EMAIL,
       to,
       subject,
       text,
     });
+
+    if (error || !data?.id) throw new Error("Resend did not confirm the cron health alert");
 
     Sentry.captureMessage("[cron] Daily cron health alert sent", {
       level: "warning",

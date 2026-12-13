@@ -26,7 +26,7 @@ async function handleTrialReminder() {
           // Remove from pending set after reminding
           await redis.srem("keza:trial:pending_reminders", email);
         } catch (err) {
-          logWarn(`[cron] Failed to send trial reminder to ${email}`, String(err));
+          logWarn("[cron] Failed to send trial reminder", String(err));
         }
       }
     }

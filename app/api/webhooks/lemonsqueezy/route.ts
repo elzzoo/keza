@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
         case "subscription_created":
         case "subscription_resumed":
           await grantPro(email, subscriptionId);
-          logSubscriptionEvent("created", email, { subscriptionId });
+          logSubscriptionEvent("created", { subscriptionId });
           trackServerEvent("Pro Subscription Created", {
             subscription_id: subscriptionId,
             email,
@@ -76,7 +76,6 @@ export async function POST(req: NextRequest) {
             // Don't let conversion tracking errors block subscription grant
             Sentry.captureException(err, {
               tags: { stage: "trial-conversion-tracking" },
-              extra: { email },
             });
           }
 
@@ -95,17 +94,17 @@ export async function POST(req: NextRequest) {
           // Active stays Pro, cancelled/expired lose Pro
           if (status === "active") {
             await grantPro(email, subscriptionId);
-            logSubscriptionEvent("updated", email, { subscriptionId, status });
+            logSubscriptionEvent("updated", { subscriptionId, status });
           } else if (status === "cancelled" || status === "expired") {
-            await revokePro(email);
-            logSubscriptionEvent("updated", email, { subscriptionId, status });
+            if (!await revokePro(email, subscriptionId)) break;
+            logSubscriptionEvent("updated", { subscriptionId, status });
           }
           break;
 
         case "subscription_cancelled":
         case "subscription_expired":
-          await revokePro(email);
-          logSubscriptionEvent("cancelled", email, { subscriptionId, eventName });
+          if (!await revokePro(email, subscriptionId)) break;
+          logSubscriptionEvent("cancelled", { subscriptionId, eventName });
           trackServerEvent("Pro Subscription Cancelled", {
             subscription_id: subscriptionId,
             email,
@@ -122,8 +121,8 @@ export async function POST(req: NextRequest) {
           break;
 
         case "subscription_paused":
-          await revokePro(email);
-          logSubscriptionEvent("cancelled", email, { subscriptionId, eventName });
+          if (!await revokePro(email, subscriptionId)) break;
+          logSubscriptionEvent("cancelled", { subscriptionId, eventName });
           break;
 
         default:
@@ -133,9 +132,9 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       Sentry.captureException(err, {
         tags: { route: "lemonsqueezy-webhook", eventName },
-        extra: { subscriptionId, email },
+        extra: { subscriptionId },
       });
-      throw err;
+      return NextResponse.json({ error: "Unable to persist subscription state" }, { status: 503 });
     }
 
     return NextResponse.json({ ok: true });

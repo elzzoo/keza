@@ -106,6 +106,15 @@ describe("maybeSendDailyCronHealthAlert", () => {
     );
   });
 
+  it("does not report success when Resend returns an error", async () => {
+    mockResendSend.mockResolvedValue({ data: null, error: { name: "validation_error" } });
+    await expect(maybeSendDailyCronHealthAlert(makeStatus("degraded"))).resolves.toMatchObject({
+      sent: false,
+      reason: "send_failed",
+    });
+    expect(mockCaptureMessage).not.toHaveBeenCalled();
+  });
+
   it("logs when no alert recipient is configured", async () => {
     delete process.env.CRON_ALERT_EMAIL;
     delete process.env.ADMIN_ALERT_EMAIL;

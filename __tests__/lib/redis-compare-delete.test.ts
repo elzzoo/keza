@@ -86,6 +86,16 @@ describe("strictRedisSetIfValue", () => {
     );
   });
 
+  it("can atomically update a matching value without adding an expiry", async () => {
+    mockRedisEval.mockResolvedValueOnce("OK");
+    await expect(strictRedisSetIfValue("pro:user", "sub_123", "cancelled")).resolves.toBe(true);
+    expect(mockRedisEval).toHaveBeenCalledWith(
+      expect.stringMatching(/redis\.call\('GET', KEYS\[1\]\) == ARGV\[1\][\s\S]*redis\.call\('SET', KEYS\[1\], ARGV\[2\]\)/),
+      expect.arrayContaining([expect.stringContaining("pro:user")]),
+      ["sub_123", "cancelled"],
+    );
+  });
+
   it("does not confirm a successor claim owned by another attempt", async () => {
     mockRedisEval.mockResolvedValueOnce(null);
     await expect(strictRedisSetIfValue("claim:123", "pending:stale", "1", 300))

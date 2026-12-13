@@ -57,24 +57,14 @@ describe("P0-3: Alert Token Leakage - Authorization Header", () => {
     expect(body.error).toContain("Unauthorized");
   });
 
-  test("GET /api/alerts accepts token in Authorization header", async () => {
+  test("GET /api/alerts resolves the email from the Authorization header alone", async () => {
     const token = createManageAlertsToken(testEmail);
-
-    const req = new NextRequest(
-      `http://localhost:3000/api/alerts?email=${testEmail}`,
-      {
-        method: "GET",
-        headers: new Headers({
-          "Authorization": `Bearer ${token}`,
-        }),
-      }
-    );
-
+    const req = new NextRequest("http://localhost:3000/api/alerts", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     const response = await GET(req);
-    // Should succeed (mock returns empty alerts)
     expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.alerts).toBeDefined();
+    expect(await response.json()).toEqual({ alerts: [], email: testEmail });
   });
 
   test("PATCH /api/alerts requires Authorization header, not form body", async () => {

@@ -186,9 +186,8 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
   const proHref = fr ? "/pro" : "/en/pro";
   const dealsHref = fr ? "/deals" : "/en/deals";
 
-  const fetchAlerts = useCallback(async (emailArg: string, tokenArg: string) => {
-    const normalizedEmail = emailArg.trim().toLowerCase();
-    if (!normalizedEmail || !tokenArg) return;
+  const fetchAlerts = useCallback(async (tokenArg: string) => {
+    if (!tokenArg) return;
     setLoading(true);
     setFetchError(false);
     setNotice(null);
@@ -196,7 +195,7 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
     setAlerts(null);
     try {
       const res = await fetch(
-        `/api/alerts?email=${encodeURIComponent(normalizedEmail)}`,
+        "/api/alerts",
         {
           headers: {
             "Authorization": `Bearer ${tokenArg}`
@@ -215,10 +214,14 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
         console.error(`[AlertesClient] fetchAlerts failed with status ${res.status}`);
         throw new Error(`HTTP ${res.status}`);
       }
-      const data: { alerts: PriceAlert[] } = await res.json();
+      const data: { alerts: PriceAlert[]; email?: string } = await res.json();
       if (!Array.isArray(data.alerts)) throw new Error("Unexpected payload");
       setAlerts(data.alerts.filter((a) => a.active));
-      localStorage.setItem(EMAIL_STORAGE_KEY, normalizedEmail);
+      const verifiedEmail = data.email ?? data.alerts[0]?.email;
+      if (verifiedEmail) {
+        setEmail(verifiedEmail);
+        localStorage.setItem(EMAIL_STORAGE_KEY, verifiedEmail);
+      }
       localStorage.setItem(TOKEN_STORAGE_KEY, tokenArg);
     } catch (err) {
       console.error("[AlertesClient] fetchAlerts error:", err);
@@ -233,8 +236,7 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
     const params = new URLSearchParams(window.location.search);
     const urlEmail = params.get("email");
     const urlToken = params.get("token");
-    if (urlEmail && urlToken) {
-      const normalizedEmail = urlEmail.trim().toLowerCase();
+    if (urlToken) {
       params.delete("email");
       params.delete("token");
       const nextQuery = params.toString();
@@ -243,9 +245,9 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
         "",
         `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`
       );
-      setEmail(normalizedEmail);
+      if (urlEmail) setEmail(urlEmail.trim().toLowerCase());
       setManageToken(urlToken);
-      fetchAlerts(normalizedEmail, urlToken);
+      fetchAlerts(urlToken);
       return;
     }
 
@@ -254,7 +256,7 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
     if (saved && savedToken) {
       setEmail(saved);
       setManageToken(savedToken);
-      fetchAlerts(saved, savedToken);
+      fetchAlerts(savedToken);
     }
   }, [fetchAlerts]);
 
@@ -292,9 +294,8 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
     setDeletingId(id);
     try {
       setDeleteError(null);
-      const normalizedEmail = email.trim().toLowerCase();
       const res = await fetch(
-        `/api/alerts?id=${encodeURIComponent(id)}&email=${encodeURIComponent(normalizedEmail)}`,
+        `/api/alerts?id=${encodeURIComponent(id)}`,
         {
           method: "DELETE",
           headers: {

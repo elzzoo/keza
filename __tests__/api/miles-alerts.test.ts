@@ -22,6 +22,7 @@ jest.mock("@/lib/miles-alerts", () => ({
 const VALID_TOKEN = "test-manage-token";
 const TOKEN_OWNER_EMAIL = "test@example.com";
 jest.mock("@/lib/alertTokens", () => ({
+  getManageAlertsEmail: jest.fn((token) => token === VALID_TOKEN ? TOKEN_OWNER_EMAIL : null),
   verifyManageAlertsToken: jest.fn(
     (email: string, token: string | null | undefined) =>
       token === VALID_TOKEN && email.toLowerCase().trim() === TOKEN_OWNER_EMAIL
@@ -295,12 +296,12 @@ describe("GET /api/miles-alerts", () => {
     expect(data.alerts).toEqual([]);
   });
 
-  // Validation error - missing email
-  it("returns 400 when email is missing", async () => {
+  it("gets the account email from the bearer token when the URL omits it", async () => {
+    mockGetMilesAlertsByEmail.mockResolvedValueOnce([]);
     const res = await GET(makeReq("GET", undefined, {}, AUTH_HEADER));
-    expect(res.status).toBe(400);
-    const data = await res.json();
-    expect(data.error).toBeDefined();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ alerts: [], email: TOKEN_OWNER_EMAIL });
+    expect(mockGetMilesAlertsByEmail).toHaveBeenCalledWith(TOKEN_OWNER_EMAIL);
   });
 
   // Auth errors — the actual point of this route's fix

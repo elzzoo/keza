@@ -3,6 +3,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
+import { redactSentryEmail } from "./lib/sentryPrivacy";
 
 function parseSampleRate(value: string | undefined, fallback: number) {
   if (value === undefined) return fallback;
@@ -17,6 +18,9 @@ const tracesSampleRate = parseSampleRate(
 );
 
 Sentry.init({
+  beforeSend: redactSentryEmail,
+  beforeSendTransaction: redactSentryEmail,
+  beforeBreadcrumb: redactSentryEmail,
   dsn: process.env.SENTRY_DSN ?? process.env.NEXT_PUBLIC_SENTRY_DSN,
 
   // Low sample rate for edge by default; configurable for short investigations.

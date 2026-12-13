@@ -1,4 +1,5 @@
 import "server-only";
+import { getAllowedPushEndpoint } from "@/lib/validate";
 import { redis } from "./redis";
 import webpush from "web-push";
 import { logError, logWarn } from "@/lib/logger";
@@ -125,9 +126,11 @@ export async function sendPushToEmail(email: string, payload: PushPayload): Prom
 
   let sent = 0;
   for (const sub of subs) {
+    const endpoint = getAllowedPushEndpoint(sub.endpoint);
+    if (!endpoint) continue;
     try {
       await webpush.sendNotification(
-        sub as Parameters<typeof webpush.sendNotification>[0],
+        { ...sub, endpoint },
         JSON.stringify(payload),
         { TTL: 86400 }
       );
@@ -160,9 +163,11 @@ export async function sendPushToAll(payload: PushPayload): Promise<number> {
 
   let sent = 0;
   for (const sub of subs) {
+    const endpoint = getAllowedPushEndpoint(sub.endpoint);
+    if (!endpoint) continue;
     try {
       await webpush.sendNotification(
-        sub as Parameters<typeof webpush.sendNotification>[0],
+        { ...sub, endpoint },
         JSON.stringify(payload),
         { TTL: 86400 }
       );

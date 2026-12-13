@@ -377,8 +377,8 @@ const FROM_EMAIL =
 // Base URL for links in emails. See lib/siteConfig.ts for the domain fallback.
 const BASE_URL = SITE_URL;
 
-function emailOpenPixelUrl(type: string, email: string): string {
-  return `${BASE_URL}/api/track/open?type=${encodeURIComponent(type)}&email=${encodeURIComponent(email)}`;
+function emailOpenPixelUrl(type: string): string {
+  return `${BASE_URL}/api/track/open?type=${encodeURIComponent(type)}`;
 }
 
 function withUtm(url: string, source: string, campaign: string): string {
@@ -425,7 +425,7 @@ export async function sendDigestEmail(
 
   const manageToken = createManageAlertsToken(email);
   const manageUrl = withUtm(
-    `${BASE_URL}/alertes?email=${encodeURIComponent(email)}&token=${encodeURIComponent(manageToken ?? "")}`,
+    `${BASE_URL}/alertes?token=${encodeURIComponent(manageToken ?? "")}`,
     "keza",
     "digest"
   );
@@ -615,7 +615,7 @@ export async function sendDigestEmail(
 
 </table>
 </td></tr></table>
-<img src="${emailOpenPixelUrl("digest", email)}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
+<img src="${emailOpenPixelUrl("digest")}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
 </body></html>`;
 
   try {
@@ -690,7 +690,7 @@ export async function sendPriceDropEmail(alert: PriceAlert, newPrice: number): P
           <div style="padding:16px 24px;border-top:1px solid #1e293b;text-align:center;">
             <a href="${unsubUrl}" style="color:#475569;font-size:11px;text-decoration:underline;">Unsubscribe from this alert</a>
           </div>
-          <img src="${emailOpenPixelUrl("price-drop", alert.email)}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
+          <img src="${emailOpenPixelUrl("price-drop")}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
         </div>
       `,
     });
@@ -776,7 +776,7 @@ export async function sendMilesAlertEmail(
 export async function sendAlertPreDeactivationEmail(alert: PriceAlert): Promise<boolean> {
   const manageToken = createManageAlertsToken(alert.email);
   const renewUrl = manageToken
-    ? `${BASE_URL}/alertes?email=${encodeURIComponent(alert.email)}&token=${encodeURIComponent(manageToken)}&renew=${encodeURIComponent(alert.id)}`
+    ? `${BASE_URL}/alertes?token=${encodeURIComponent(manageToken)}&renew=${encodeURIComponent(alert.id)}`
     : `${BASE_URL}/alertes`;
 
   try {
@@ -825,7 +825,7 @@ export async function sendAlertConfirmationEmail(alert: PriceAlert): Promise<boo
   const manageToken = createManageAlertsToken(alert.email);
   const unsubToken = createUnsubscribeAlertToken(alert.id);
   const manageUrl = withUtm(
-    `${BASE_URL}/alertes?email=${encodeURIComponent(alert.email)}&token=${encodeURIComponent(manageToken ?? "")}`,
+    `${BASE_URL}/alertes?token=${encodeURIComponent(manageToken ?? "")}`,
     "keza",
     "confirmation"
   );
@@ -885,7 +885,7 @@ export async function sendAlertConfirmationEmail(alert: PriceAlert): Promise<boo
               Se désabonner de cette alerte
             </a>
           </div>
-          <img src="${emailOpenPixelUrl("confirmation", alert.email)}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
+          <img src="${emailOpenPixelUrl("confirmation")}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
         </div>
       `,
     });
@@ -903,7 +903,7 @@ export async function sendOnboardingJ3Email(
 ): Promise<boolean> {
   const manageToken = createManageAlertsToken(alert.email);
   const manageUrl = withUtm(
-    `${SITE_URL}/alertes?email=${encodeURIComponent(alert.email)}&token=${encodeURIComponent(manageToken ?? "")}`,
+    `${SITE_URL}/alertes?token=${encodeURIComponent(manageToken ?? "")}`,
     "keza",
     "onboarding-j3"
   );
@@ -991,7 +991,7 @@ export async function sendOnboardingJ3Email(
               Tu reçois cet email car tu as une alerte active sur Xalifly.
             </p>
           </div>
-          <img src="${emailOpenPixelUrl("onboarding-j3", alert.email)}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
+          <img src="${emailOpenPixelUrl("onboarding-j3")}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
         </div>
       `,
     }, idempotencyKey);
@@ -1006,7 +1006,7 @@ export async function sendOnboardingJ3Email(
 export async function sendOnboardingJ7Email(alert: PriceAlert, idempotencyKey?: string): Promise<boolean> {
   const manageToken = createManageAlertsToken(alert.email);
   const manageUrl = withUtm(
-    `${SITE_URL}/alertes?email=${encodeURIComponent(alert.email)}&token=${encodeURIComponent(manageToken ?? "")}`,
+    `${SITE_URL}/alertes?token=${encodeURIComponent(manageToken ?? "")}`,
     "keza",
     "onboarding-j7"
   );
@@ -1072,7 +1072,7 @@ export async function sendOnboardingJ7Email(alert: PriceAlert, idempotencyKey?: 
               Tu reçois cet email car tu as une alerte active sur Xalifly.
             </p>
           </div>
-          <img src="${emailOpenPixelUrl("onboarding-j7", alert.email)}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
+          <img src="${emailOpenPixelUrl("onboarding-j7")}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
         </div>
       `,
     }, idempotencyKey);
@@ -1090,7 +1090,7 @@ export async function sendManageAlertsEmail(email: string, alerts: PriceAlert[])
   if (!manageToken) return false;
 
   const manageUrl = withUtm(
-    `${BASE_URL}/alertes?email=${encodeURIComponent(normalizedEmail)}&token=${encodeURIComponent(manageToken)}`,
+    `${BASE_URL}/alertes?token=${encodeURIComponent(manageToken)}`,
     "keza",
     "manage-alerts"
   );

@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { isAllowedCheckoutUrl } from "@/lib/checkoutUrl";
 import * as Sentry from "@sentry/nextjs";
 import { createCheckoutUrl } from "@/lib/lemonsqueezy";
 import { rateLimitResponse } from "@/lib/ratelimit";
@@ -16,14 +19,16 @@ export async function POST(req: NextRequest) {
     if (limited) return limited;
 
     try {
-      const body = await req.json();
-      const { email } = body as { email?: string };
-
-      if (!email || !isValidEmail(email)) {
-        return NextResponse.json({ error: "Valid email required" }, { status: 400 });
+      const session = await getServerSession(authOptions);
+      const email = session?.user?.email;
+      if (!isValidEmail(email)) {
+        return NextResponse.json({ error: "Authentication required" }, { status: 401 });
       }
 
       const url = await createCheckoutUrl(email.trim().toLowerCase());
+      if (!isAllowedCheckoutUrl(url)) {
+        return NextResponse.json({ error: "Invalid payment URL" }, { status: 502 });
+      }
       return NextResponse.json({ url });
     } catch (err) {
       logError("[api/pro/checkout] Failed to create checkout", err);
