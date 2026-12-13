@@ -3,6 +3,7 @@ import { DefinitiveEmailRejectionError } from "@/lib/emailDeliveryError";
 import {
   sendAlertConfirmationEmail,
   sendDigestEmail,
+  sendPriceAlertVerificationEmail,
   type PriceAlert,
 } from "@/lib/alerts";
 
@@ -111,4 +112,26 @@ it("passes the digest idempotency key to Resend", async () => {
     expect.objectContaining({ to: alert.email }),
     { idempotencyKey: "digest/2026-11-05/user" },
   );
+});
+
+it.each([
+  ["fr", "/alertes/confirmer", "Confirmez votre alerte prix"],
+  ["en", "/en/alertes/confirmer", "Confirm your price alert"],
+] as const)("sends one localized verification message in %s", async (lang, path, subject) => {
+  mockSend.mockResolvedValueOnce({ data: { id: "email_123" }, error: null });
+  const token = "a".repeat(64);
+  const hash = "b".repeat(64);
+  await sendPriceAlertVerificationEmail({ ...alert, currentPrice: 800 }, lang, token, hash);
+  expect(mockSend).toHaveBeenCalledTimes(1);
+  expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({
+    to: alert.email,
+    subject: expect.stringContaining(subject),
+    text: expect.stringContaining(`${path}#token=${token}`),
+  }), { idempotencyKey: `price-alert-verification/${hash}` });
+});
+
+it("propagates a failed verification send so the pending request can be removed", async () => {
+  mockSend.mockResolvedValueOnce({ data: null, error: { name: "validation_error", statusCode: 422 } });
+  await expect(sendPriceAlertVerificationEmail({ ...alert, currentPrice: 800 }, "fr", "token", "hash"))
+    .rejects.toBeInstanceOf(DefinitiveEmailRejectionError);
 });

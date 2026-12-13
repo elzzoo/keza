@@ -1,11 +1,12 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { redis } from "@/lib/redis";
+import { redis, strictRedisEval } from "@/lib/redis";
 
 export interface RateLimitOptions {
   namespace: string;
   limit: number;
   windowSeconds: number;
+  strict?: boolean;
 }
 
 export interface RateLimitResult {
@@ -46,6 +47,21 @@ export async function checkRateLimit(
   const ip = safeKeyPart(clientIp(request));
   const namespace = safeKeyPart(options.namespace);
   const key = `keza:ratelimit:${namespace}:${ip}`;
+
+  if (options.strict) {
+    const [count, ttl] = await strictRedisEval<[number, number]>(
+      `redis.call('SET', KEYS[1], '0', 'NX', 'EX', ARGV[1])
+       return {redis.call('INCR', KEYS[1]), redis.call('TTL', KEYS[1])}`,
+      [key],
+      [options.windowSeconds],
+    );
+    return {
+      limited: count > options.limit,
+      count,
+      remaining: Math.max(options.limit - count, 0),
+      resetSeconds: ttl > 0 ? ttl : options.windowSeconds,
+    };
+  }
 
   // Fix: SET NX EX creates the key with its TTL in a single atomic command,
   // so the expiry is always set when the key is first created.  The old

@@ -483,7 +483,7 @@ test.describe("CI smoke", () => {
       await expect(page.getByRole("tab", { name: /Utilisez miles/i })).toHaveAttribute("aria-selected", "false");
     });
 
-    test("FR search result creates a price alert at a 10% lower target", async ({ page }) => {
+    test("FR search result requests a price alert at a 10% lower target", async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 812 });
       await page.addInitScript(() => {
         localStorage.setItem("keza:visited", "true");
@@ -505,7 +505,7 @@ test.describe("CI smoke", () => {
       let alertBody: Record<string, unknown> | undefined;
       await page.route("**/api/alerts", async (route) => {
         alertBody = route.request().postDataJSON();
-        await route.fulfill({ status: 201, contentType: "application/json", body: '{"alert":{"id":"test-alert"}}' });
+        await route.fulfill({ status: 202, contentType: "application/json", body: '{"ok":true,"pending":true}' });
       });
 
       await page.goto(`/?from=CDG&to=JFK&date=${date}&tripType=oneway`);
@@ -519,10 +519,11 @@ test.describe("CI smoke", () => {
       await page.getByPlaceholder("Votre email").fill("alex@example.com");
       await page.getByRole("button", { name: "Créer l'alerte" }).click();
 
-      await expect(page.getByRole("main").getByText(/Alerte créée !/)).toBeVisible();
+      await expect(page.getByRole("main").getByText("Vérifiez votre boîte mail pour activer l’alerte")).toBeVisible();
+      await expect(page.getByRole("main").getByText(/Alerte créée !/)).toHaveCount(0);
       expect(alertBody).toMatchObject({
         email: "alex@example.com", from: "CDG", to: "JFK", cabin: "economy",
-        currentPrice: 650, targetPrice: 585, notifFrequency: "instant",
+        currentPrice: 650, targetPrice: 585, notifFrequency: "instant", lang: "fr",
       });
     });
   });

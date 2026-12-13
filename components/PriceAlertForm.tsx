@@ -23,6 +23,7 @@ const L = {
     email: "Votre email",
     btn: "Créer l'alerte",
     sending: "Création…",
+    pending: "Vérifiez votre boîte mail pour activer l’alerte",
     success: "Alerte créée ! Vous recevrez un email quand le prix baisse.",
     duplicate: "Alerte déjà active pour cette route.",
     maxed: "Limite d'alertes atteinte.",
@@ -36,6 +37,7 @@ const L = {
     email: "Your email",
     btn: "Create alert",
     sending: "Creating…",
+    pending: "Check your inbox to activate your alert",
     success: "Alert created! We'll email you when the price drops.",
     duplicate: "Alert already active for this route.",
     maxed: "Maximum alerts reached.",
@@ -99,7 +101,7 @@ export function PriceAlertForm({ from, to, cabin, currentPrice, lang, formatPric
   const fmt = formatPrice ?? ((usd: number) => `$${Math.round(usd)}`);
   const alertsHref = lang === "fr" ? "/alertes" : "/en/alertes";
   const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error" | "duplicate" | "maxed" | "limitReached">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "pending" | "success" | "error" | "duplicate" | "maxed" | "limitReached">("idle");
   const [frequency, setFrequency] = useState<"instant" | "daily" | "weekly">("instant");
   const [createdAlertId, setCreatedAlertId] = useState<string | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -126,14 +128,16 @@ export function PriceAlertForm({ from, to, cabin, currentPrice, lang, formatPric
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email, from, to, cabin, currentPrice,
+          email, from, to, cabin, currentPrice, lang,
           targetPrice,
           ref: sessionStorage.getItem("keza_ref") ?? undefined,
           notifFrequency: frequency,
         }),
       });
 
-      if (res.status === 201) {
+      if (res.status === 202) {
+        setStatus("pending");
+      } else if (res.status === 201) {
         setStatus("success");
         toast.success(t.success);
         trackAlertCreated({ from, to, cabin, currentPrice });
@@ -225,6 +229,10 @@ export function PriceAlertForm({ from, to, cabin, currentPrice, lang, formatPric
       console.error("[PriceAlertForm] push subscribe failed:", err);
       setPushState("idle");
     }
+  }
+
+  if (status === "pending") {
+    return <p role="status" className="rounded-2xl border border-primary/20 bg-surface p-4 text-sm font-medium text-fg">{t.pending}</p>;
   }
 
   if (status === "success") {

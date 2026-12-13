@@ -2,6 +2,13 @@
 
 Updated: 2026-12-13 (Africa/Dakar)
 
+## Double opt-in des alertes prix
+
+- V-05 vérifié localement dans `codex/batch-i` à partir de `4b5e07b`. Création immédiate avec session correspondante. Pour les autres demandes, lien FR/EN à usage unique (24 h), trois réservations d’envoi par heure glissante et par adresse, et activation sur POST explicite. Une tentative d’envoi échouée conserve sa place dans le compteur car le fournisseur peut avoir accepté le message. Le jeton est transmis dans le fragment du lien et filtré par Sentry. La création Redis consomme le jeton dans la même opération que la décision de quota et de doublon.
+- Tests écrits et constatés en échec avant implémentation. Jest hors ligne avec clé Resend factice : 2 734 tests réussis, 13 ignorés, code de sortie 0 en série après le SIGSEGV d’un processus de la passe parallèle. TypeScript, lint, scripts Lua exécutés sur des commandes Redis simulées, liste des tests Playwright et `git diff --check` vérifiés. Cache Jest supprimé. Chromium, build, Redis et livraison réels non exécutés, conformément au périmètre local.
+- `/api/alerts/seat` exige une session NextAuth et prend l’adresse de la session Google. La route ne permet pas de saisir l’adresse d’un tiers et n’applique pas de double opt-in propre aux sièges.
+- Aucun commit, déploiement, accès réseau réel, e-mail réel, fichier .env lu ou paquet installé. Aucun worker. Reprise master ou Claude : relire le diff local, puis vérifier le parcours complet dans un environnement isolé si ce périmètre est autorisé.
+
 ## Checkpoint local du 2026-12-13
 
 - Lot demandé terminé dans le checkout `codex/batch-h` à partir de `d8fee28`. Vouvoiement de l’interface, des métadonnées et des images OpenGraph. Relecture des objets et gabarits des e-mails d’alertes, de parrainage, de newsletter et de liste d’attente Pro. Formulaire `/miles-alerts` empilé sur mobile et titre H1 visible sur `/compte` hors connexion.

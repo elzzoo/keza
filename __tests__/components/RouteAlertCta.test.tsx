@@ -63,3 +63,16 @@ describe("RouteAlertCta", () => {
     expect(source).not.toMatch(/[🔔✅]/u);
   });
 });
+
+it.each([
+  ["fr", "vous@exemple.com", "Prix cible", "Créer l’alerte", "Vérifiez votre boîte mail pour activer l’alerte"],
+  ["en", "your@email.com", "Target price", "Create alert", "Check your inbox to activate your alert"],
+] as const)("shows a pending confirmation in %s for a 202", async (lang, emailLabel, priceLabel, button, pending) => {
+  (global.fetch as jest.Mock).mockResolvedValueOnce({ status: 202, ok: true });
+  render(<RouteAlertCta from="CDG" to="JFK" fromCity="Paris" toCity="New York" lang={lang} />);
+  fireEvent.change(screen.getByPlaceholderText(emailLabel), { target: { value: "user@example.com" } });
+  fireEvent.change(screen.getByPlaceholderText(priceLabel), { target: { value: "500" } });
+  fireEvent.click(screen.getByRole("button", { name: button }));
+  expect(await screen.findByText(pending)).toBeInTheDocument();
+  expect(screen.queryByText(/alerte créée|alert created/i)).not.toBeInTheDocument();
+});

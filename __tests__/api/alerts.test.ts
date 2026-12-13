@@ -3,8 +3,12 @@ import { NextRequest } from "next/server";
 import type { PriceAlert } from "@/lib/alerts";
 import { sendAlertConfirmationEmail } from "@/lib/alerts";
 import { strictRedisEval } from "@/lib/redis";
+import { rateLimitResponse } from "@/lib/ratelimit";
+import { requestPriceAlertConfirmation } from "@/lib/priceAlertConfirmation";
 import { getReferralCredits } from "@/lib/referral";
 import { getTrialStatus } from "@/lib/lemonsqueezy";
+
+jest.mock("@/lib/priceAlertConfirmation", () => ({ requestPriceAlertConfirmation: jest.fn() }));
 
 // Mock dependencies
 jest.mock("@/lib/alerts", () => ({
@@ -28,6 +32,7 @@ function seedAlerts(email: string, count: number) {
 beforeEach(() => {
   jest.clearAllMocks();
   stored.clear();
+  mockSession.mockResolvedValue({ user: { email: "user@example.com" } });
   jest.mocked(strictRedisEval).mockImplementation(async <T>(_script: string, keys: string[], args: (string | number)[]) => {
     const alert: PriceAlert = JSON.parse(String(args[0]));
     expect(keys).toEqual([
@@ -75,12 +80,16 @@ describe("POST /api/alerts with milesAlert", () => {
   it("does not lift the quota for a visitor who typed someone else's address", async () => {
     mockSession.mockResolvedValue({ user: { email: "attacker@example.com" } });
     seedAlerts("user@example.com", 3);
-    jest.mocked(getTrialStatus).mockResolvedValueOnce({ createdAt: new Date(0).toISOString(), expiresAt: new Date(Date.now() + 60000).toISOString() });
     const response = await POST(new NextRequest("http://localhost/api/alerts", {
       method: "POST",
       body: JSON.stringify({ email: "user@example.com", from: "SIN", to: "LAX", currentPrice: 500 }),
     }));
-    expect(response.status).toBe(429);
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ ok: true, pending: true });
+    expect(requestPriceAlertConfirmation).toHaveBeenCalledTimes(1);
+    expect(getReferralCredits).not.toHaveBeenCalled();
+    expect(sendAlertConfirmationEmail).not.toHaveBeenCalled();
+    expect(strictRedisEval).not.toHaveBeenCalled();
   });
 
   it.each([true, false])("applies the paid quota only while the trial is active (%s)", async (active) => {
@@ -213,6 +222,7 @@ describe("POST /api/alerts with milesAlert", () => {
     const validRanges = [0.1, 1.0, 1.5, 5.0, 10.0, 20.0];
 
     for (const cpp of validRanges) {
+      mockSession.mockResolvedValue({ user: { email: `range-${cpp}@example.com` } });
       const mockRequest = new Request("http://localhost:3000/api/alerts", {
         method: "POST",
         headers: {
@@ -308,6 +318,7 @@ describe("POST /api/alerts with milesAlert", () => {
 });
 
 it("allows only one concurrent creation when one free slot remains", async () => {
+  mockSession.mockResolvedValue({ user: { email: "quota@example.com" } });
   const secondRequest = (to: string) => new NextRequest("http://localhost/api/alerts", {
     method: "POST",
     body: JSON.stringify({ email: "quota@example.com", from: "SIN", to, currentPrice: 500 }),
@@ -320,6 +331,7 @@ it("allows only one concurrent creation when one free slot remains", async () =>
 });
 
 it("rejects concurrent duplicate routes even when the cabin was omitted", async () => {
+  mockSession.mockResolvedValue({ user: { email: "duplicate@example.com" } });
   const request = () => new NextRequest("http://localhost/api/alerts", {
     method: "POST",
     body: JSON.stringify({ email: "duplicate@example.com", from: "SIN", to: "LAX", currentPrice: 500 }),
@@ -329,6 +341,7 @@ it("rejects concurrent duplicate routes even when the cabin was omitted", async 
 });
 
 it("passes referral credits to the atomic quota and fails closed when the store is unavailable", async () => {
+  mockSession.mockResolvedValue({ user: { email: "new@example.com" } });
   jest.mocked(getReferralCredits).mockResolvedValueOnce(2);
   jest.mocked(strictRedisEval).mockRejectedValueOnce(new Error("offline storage unavailable"));
   const response = await POST(new NextRequest("http://localhost/api/alerts", {
@@ -336,6 +349,28 @@ it("passes referral credits to the atomic quota and fails closed when the store 
     body: JSON.stringify({ email: "NEW@example.com", from: "SIN", to: "LAX", currentPrice: 500 }),
   }));
   expect(jest.mocked(strictRedisEval).mock.calls[0][2][4]).toBe(5);
-  expect(response.status).toBe(500);
+  expect(response.status).toBe(503);
   expect(sendAlertConfirmationEmail).not.toHaveBeenCalled();
+});
+
+it.each(["Redis offline", "Provider rejected email"])("returns 503 when issuing a link fails (%s)", async (message) => {
+  mockSession.mockResolvedValue(null);
+  jest.mocked(requestPriceAlertConfirmation).mockRejectedValueOnce(new Error(message));
+  const response = await POST(new NextRequest("http://localhost/api/alerts", {
+    method: "POST",
+    body: JSON.stringify({ email: "user@example.com", from: "SIN", to: "LAX", currentPrice: 500 }),
+  }));
+  expect(response.status).toBe(503);
+  expect(strictRedisEval).not.toHaveBeenCalled();
+});
+
+it("fails closed when the IP limiter cannot reach Redis", async () => {
+  jest.mocked(rateLimitResponse).mockRejectedValueOnce(new Error("offline"));
+  const response = await POST(new NextRequest("http://localhost/api/alerts", {
+    method: "POST",
+    body: JSON.stringify({ email: "user@example.com", from: "SIN", to: "LAX", currentPrice: 500 }),
+  }));
+  expect(response.status).toBe(503);
+  expect(requestPriceAlertConfirmation).not.toHaveBeenCalled();
+  expect(strictRedisEval).not.toHaveBeenCalled();
 });

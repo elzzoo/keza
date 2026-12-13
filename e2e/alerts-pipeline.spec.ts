@@ -281,3 +281,29 @@ test.describe("PriceAlertForm — notification frequency", () => {
     await expect(freqButtons).toHaveCount(3, { timeout: 5_000 });
   });
 });
+
+for (const [path, button, success] of [
+  ["/alertes/confirmer", "Activer l’alerte", "Votre alerte est active."],
+  ["/en/alertes/confirmer", "Activate alert", "Your alert is active."],
+]) {
+  test(`confirms only on click at ${path}`, async ({ page }) => {
+    const token = "a".repeat(64);
+    let confirmations = 0;
+    await page.route("**/api/alerts/confirm", async (route) => {
+      confirmations++;
+      expect(route.request().method()).toBe("POST");
+      expect(route.request().postDataJSON()).toEqual({ token });
+      await route.fulfill({ status: 201, json: { ok: true } });
+    });
+
+    await page.goto(`${path}#token=${token}`);
+    const activate = page.getByRole("button", { name: button });
+    await expect(activate).toBeEnabled();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    expect(confirmations).toBe(0);
+    await activate.click();
+    await expect(page.getByRole("status")).toHaveText(success);
+    expect(confirmations).toBe(1);
+  });
+}

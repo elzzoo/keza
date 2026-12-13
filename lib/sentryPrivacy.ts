@@ -1,10 +1,14 @@
 const SENSITIVE_FIELDS = /^(?:email|user_email|keza_email|authorization|cookie|set-cookie|token)$/i;
-const SENSITIVE_QUERY_VALUE = /((?:[?&]|%3[fF]|%26)(?:email|token)(?:=|%3[dD]))[^&#\s]*/gi;
+const SENSITIVE_QUERY_VALUE = /((?:^|[?&#]|%3f|%26|%23)(?:email|token)(?:=|%3d))(?:(?!%26|%23)[^&#\s])*/gi;
+const JSON_TOKEN = /("token"\s*:\s*")[^"]*(")/gi;
 const EMAIL_ADDRESS = /[a-z0-9.!#$%&'*+/=?^`{|}~-]+(?:@|%40|%2540)[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
 
 function redact(value: unknown, seen: WeakMap<object, unknown>): unknown {
   if (typeof value === "string") {
-    return value.replace(SENSITIVE_QUERY_VALUE, "$1[Filtered]").replace(EMAIL_ADDRESS, "[Filtered]");
+    return value
+      .replace(SENSITIVE_QUERY_VALUE, "$1[Filtered]")
+      .replace(JSON_TOKEN, "$1[Filtered]$2")
+      .replace(EMAIL_ADDRESS, "[Filtered]");
   }
   if (value === null || typeof value !== "object") return value;
   if (seen.has(value)) return seen.get(value);

@@ -21,6 +21,21 @@ local function readIndex(key)
   return ids, true
 end
 
+local pendingKey = KEYS[5]
+if pendingKey then
+  local pending = redis.call('GET', pendingKey)
+  if not pending or cjson.decode(pending).ready ~= true then
+    -- A transport retry reuses the same alert ID and serialized alert.
+    -- A second POST gets a different ID and cannot pass this check.
+    if redis.call('GET', KEYS[1]) ~= ARGV[1] then return {'unavailable'} end
+  end
+end
+
+local function finish(status, detail)
+  if pendingKey then redis.call('DEL', pendingKey) end
+  return {status, detail}
+end
+
 local alert = cjson.decode(ARGV[1])
 local limit = tonumber(ARGV[5])
 local ids, legacyEmail = readIndex(KEYS[2])
@@ -49,9 +64,9 @@ for id, mirror in pairs(active) do
   end
 end
 
-if alreadyWritten then return {'created', count} end
-if limit >= 0 and count >= limit then return {'limit', count} end
-if ARGV[6] == '1' and duplicate then return {'duplicate', duplicate} end
+if alreadyWritten then return finish('created', count) end
+if limit >= 0 and count >= limit then return finish('limit', count) end
+if ARGV[6] == '1' and duplicate then return finish('duplicate', duplicate) end
 if redis.call('EXISTS', KEYS[1]) == 1 then error('Alert ID already exists') end
 
 local routeIds, legacyRoute = readIndex(KEYS[3])
@@ -89,5 +104,5 @@ if legacyAll then
 else
   redis.call('SADD', KEYS[4], ARGV[4])
 end
-return {'created', count}
+return finish('created', count)
 `;

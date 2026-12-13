@@ -12,7 +12,7 @@ interface Props {
   lang: "fr" | "en";
 }
 
-type Step = "idle" | "loading" | "done" | "error";
+type Step = "idle" | "loading" | "pending" | "done" | "error";
 
 type RouteAlertIconName = "bell" | "check";
 
@@ -65,6 +65,7 @@ export function RouteAlertCta({ from, to, fromCity, toCity, lang }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: email.trim().toLowerCase(),
+          lang,
           from,
           to,
           currentPrice: price,
@@ -74,7 +75,9 @@ export function RouteAlertCta({ from, to, fromCity, toCity, lang }: Props) {
         }),
       });
 
-      if (res.ok || res.status === 201) {
+      if (res.status === 202) {
+        setStep("pending");
+      } else if (res.status === 201) {
         setStep("done");
       } else if (res.status === 409) {
         setErrorMsg(fr ? "Une alerte existe déjà pour ce vol." : "An alert already exists for this flight.");
@@ -96,6 +99,16 @@ export function RouteAlertCta({ from, to, fromCity, toCity, lang }: Props) {
       setErrorMsg(fr ? "Erreur réseau — réessayez plus tard." : "Network error — try again later.");
       setStep("error");
     }
+  }
+
+  if (step === "pending") {
+    return (
+      <Card padding="lg">
+        <p role="status" className="text-center text-sm font-medium text-fg">
+          {fr ? "Vérifiez votre boîte mail pour activer l’alerte" : "Check your inbox to activate your alert"}
+        </p>
+      </Card>
+    );
   }
 
   if (step === "done") {

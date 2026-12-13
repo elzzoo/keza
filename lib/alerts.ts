@@ -107,7 +107,7 @@ async function readFromPostgresOrRedis<T>(
 
 // ─── Create alert ───────────────────────────────────────────────────────────
 
-interface CreatePriceAlertParams {
+export interface CreatePriceAlertParams {
   email: string;
   from: string;
   to: string;
@@ -120,6 +120,7 @@ interface CreatePriceAlertParams {
 
 type CreatePriceAlertResult =
   | { status: "created"; alert: PriceAlert; first: boolean }
+  | { status: "unavailable" }
   | { status: "limit"; current: number }
   | { status: "duplicate"; existingId: string };
 
@@ -132,14 +133,16 @@ export async function createAlert(params: CreatePriceAlertParams): Promise<Price
 export async function createAlertWithinQuota(
   params: CreatePriceAlertParams,
   limit: number | null,
+  pendingKey?: string,
 ): Promise<CreatePriceAlertResult> {
-  return persistPriceAlert(params, limit, true);
+  return persistPriceAlert(params, limit, true, pendingKey);
 }
 
 async function persistPriceAlert(
   params: CreatePriceAlertParams,
   limit: number | null,
   enforceUniqueness: boolean,
+  pendingKey?: string,
 ): Promise<CreatePriceAlertResult> {
   const id = generateId();
   // Use provided targetPrice if valid (> 0 and < currentPrice), else 90% default.
@@ -174,7 +177,10 @@ async function persistPriceAlert(
   const route = `${alert.from}:${alert.to}`;
   const [status, detail] = await strictRedisEval<[string, number | string | undefined]>(
     CREATE_PRICE_ALERT_SCRIPT,
-    [ALERT_KEY(id), ALERTS_BY_EMAIL(alert.email), ALERTS_BY_ROUTE(alert.from, alert.to), ALL_ROUTES_KEY],
+    [
+      ALERT_KEY(id), ALERTS_BY_EMAIL(alert.email), ALERTS_BY_ROUTE(alert.from, alert.to), ALL_ROUTES_KEY,
+      ...(pendingKey ? [pendingKey] : []),
+    ],
     [
       JSON.stringify(alert),
       prefixRedisKey(ALERT_KEY("")),
@@ -185,6 +191,7 @@ async function persistPriceAlert(
       JSON.stringify(mirrored.map(({ id, from, to, cabin }) => ({ id, from, to, cabin, active: true }))),
     ],
   );
+  if (status === "unavailable") return { status };
   if (status === "limit" && typeof detail === "number") return { status, current: detail };
   if (status === "duplicate" && typeof detail === "string") return { status, existingId: detail };
   if (status !== "created" || typeof detail !== "number") throw new Error("Redis did not confirm alert creation");
@@ -832,6 +839,30 @@ export async function sendAlertPreDeactivationEmail(alert: PriceAlert): Promise<
     logError("[alerts] pre-deactivation email failed:", err);
     return false;
   }
+}
+
+export async function sendPriceAlertVerificationEmail(
+  { email, from, to }: CreatePriceAlertParams,
+  lang: "fr" | "en",
+  token: string,
+  tokenHash: string,
+): Promise<void> {
+  const fr = lang === "fr";
+  const path = fr ? "/alertes/confirmer" : "/en/alertes/confirmer";
+  const link = `${BASE_URL}${path}#token=${token}`;
+  await sendAlertEmail({
+    from: FROM_EMAIL,
+    to: email,
+    subject: fr ? "Confirmez votre alerte prix | Xalifly" : "Confirm your price alert | Xalifly",
+    text: [
+      fr ? `Vous avez demandé une alerte prix pour ${from} → ${to}.` : `You requested a price alert for ${from} → ${to}.`,
+      fr ? "Ouvrez ce lien et cliquez sur « Activer l’alerte »." : "Open this link and select “Activate alert”.",
+      link,
+      fr
+        ? "Ce lien expire dans 24 heures. Si vous n’avez pas demandé cette alerte, ignorez ce message."
+        : "This link expires in 24 hours. If you did not request this alert, you can ignore this email.",
+    ].join("\n\n"),
+  }, `price-alert-verification/${tokenHash}`);
 }
 
 /** Send a confirmation email when a price alert is created. Fire-and-forget — caller should not await if it doesn't need to block. */
