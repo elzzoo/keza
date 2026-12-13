@@ -94,6 +94,7 @@ export function ProgramsWidget({ lang }: Props) {
                 <span className="flex-1 text-xs text-fg truncate">{prog}</span>
                 <input
                   type="number"
+                  aria-label={`${prog} (${t.miles})`}
                   min="0"
                   step="1000"
                   defaultValue={profile.balances[prog] || ""}
@@ -115,6 +116,7 @@ export function ProgramsWidget({ lang }: Props) {
                   <span className="flex-1 text-xs text-fg truncate">{bank.label}</span>
                   <input
                     type="number"
+                    aria-label={`${bank.label} (${t.pts})`}
                     min="0"
                     step="1000"
                     defaultValue={profile.bankPoints[bank.key] || ""}

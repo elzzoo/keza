@@ -160,7 +160,7 @@ export function Header({ lang, onLangChange }: Props) {
                 className={clsx(
                   "px-2.5 py-1 rounded-md text-xs font-bold uppercase transition-all duration-150",
                   lang === l
-                    ? "bg-primary text-white shadow-sm"
+                    ? "bg-blue-600 text-white shadow-sm"
                     : "text-muted hover:text-fg"
                 )}
               >

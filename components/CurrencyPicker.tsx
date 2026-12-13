@@ -30,7 +30,7 @@ export function CurrencyPicker() {
       <button
         onClick={() => setOpen(!open)}
         className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold text-muted bg-surface border border-border hover:border-primary/30 hover:text-fg transition-all"
-        aria-label="Change currency"
+        aria-label={`${currency} — change currency`}
       >
         <span>{config.flag}</span>
         <span>{currency}</span>

@@ -217,10 +217,11 @@ export function AirportPicker({ label, labelEn, value, onChange, exclude, lang, 
       {/* Trigger button — announces state to screen readers */}
       <button
         type="button"
+        id={`${labelId}-trigger`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listboxId}
-        aria-labelledby={labelId}
+        aria-labelledby={`${labelId} ${labelId}-trigger`}
         onClick={openDropdown}
         className={clsx(
           "w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all duration-150",
@@ -243,7 +244,7 @@ export function AirportPicker({ label, labelEn, value, onChange, exclude, lang, 
             </div>
           </>
         ) : (
-          <span className="text-muted/60 text-sm">
+          <span className="text-muted text-sm">
             {placeholder ?? (lang === "fr" ? "Ex: Paris, CDG, Bangkok…" : "Ex: Paris, CDG, Bangkok…")}
           </span>
         )}

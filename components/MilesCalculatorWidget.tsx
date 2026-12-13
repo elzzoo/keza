@@ -38,6 +38,7 @@ export function MilesCalculatorWidget({ lang }: Props) {
 
         <input
           type="number"
+          aria-label={t.label}
           min={1000}
           max={1000000}
           step={1000}
@@ -47,6 +48,7 @@ export function MilesCalculatorWidget({ lang }: Props) {
         />
 
         <select
+          aria-label="Programme / Program"
           value={programIdx}
           onChange={(e) => setProgramIdx(parseInt(e.target.value, 10))}
           className="bg-bg border border-border rounded-lg px-2 py-1 text-sm text-fg focus:outline-none focus:border-primary/50"

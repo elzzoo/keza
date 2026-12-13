@@ -48,7 +48,7 @@ export function Footer({ lang }: Props) {
           {/* Links */}
           {[l.product, l.explore, l.programs, l.routes].map((col) => (
             <div key={col.title}>
-              <h4 className="text-xs font-bold text-muted uppercase tracking-wider mb-3">{col.title}</h4>
+              <h2 className="text-xs font-bold text-muted uppercase tracking-wider mb-3">{col.title}</h2>
               <ul className="space-y-2">
                 {col.items.map((item) => (
                   <li key={item.label}>
