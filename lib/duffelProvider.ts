@@ -356,7 +356,8 @@ export async function fetchFromDuffel(
       const flight: NormalizedFlight = {
         from,
         to,
-        price:    priceUsd,
+        // Duffel totals the whole party; fares are carried per traveller.
+        price:    priceUsd / passengerList.length,
         airlines: resolvedAirlines,
         stops,
       };

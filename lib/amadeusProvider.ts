@@ -280,7 +280,8 @@ export async function fetchFromAmadeus(
       const flight: NormalizedFlight = {
         from,
         to,
-        price: priceUsd,
+        // Amadeus totals the whole party; fares are carried per traveller.
+        price: priceUsd / Math.max(1, Math.min(passengers, 9)),
         airlines: resolvedAirlines,
         stops,
       };

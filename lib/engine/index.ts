@@ -27,7 +27,7 @@ import { mergeProviderFlights, prependDirectTravelpayoutsFallback } from "./prov
 //  2. A post-processing fix is deployed that must invalidate stale results
 //  3. New field added to miles options or cost comparison
 // See keza-project skill for full rules.
-export const CACHE_VERSION = "v38"; // bilateral award partners (Flying Blue, Etihad, Emirates)
+export const CACHE_VERSION = "v39"; // provider fares per traveller; no one-way price as round trip
 
 // Older caches have no profile identity and can contain another user's optimization.
 export const CACHE_VERSION_FALLBACKS: readonly string[] = [];
@@ -341,7 +341,9 @@ export async function searchEngine(
   }
 
   const searchId = crypto.randomUUID();
-  const results: FlightResult[] = withPromos.map((f) => {
+  // Without any return leg a one-way fare would pose as the round-trip price.
+  const priceable = tripType === "roundtrip" && !returnWithPromos.length ? [] : withPromos;
+  const results: FlightResult[] = priceable.map((f) => {
     const r = enrich(f, cabin, passengers, userPrograms, tripType, effectivePrices, bestReturnFor(f), date, returnDate, cardMarket);
     r.searchId = searchId;
     return r;
@@ -400,9 +402,11 @@ export async function searchEngine(
 
   // 6. Cache (real + synthetic results together) with atomic NX flag
   // Prevents race condition where concurrent requests could write stale data over fresh results
-  await redis.set(cacheKey, allResults, { ex: 3600, nx: true }).catch((err) => {
-    logError("[engine] cache write failed", err, { requestId });
-  });
+  if (!isRoundtrip || returnFlights.length) {
+    await redis.set(cacheKey, allResults, { ex: 3600, nx: true }).catch((err) => {
+      logError("[engine] cache write failed", err, { requestId });
+    });
+  }
 
   return allResults;
   } catch (err) {

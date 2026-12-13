@@ -264,3 +264,17 @@ describe("fetchFromDuffel", () => {
     ]);
   });
 });
+
+describe("fetchFromDuffel — group fares", () => {
+  it("returns the fare per traveller, not the group total", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { offers: [{ id: "off_g", total_amount: "800.00", total_currency: "USD", slices: [{ segments: [
+        { operating_carrier: { iata_code: "AF" }, departing_at: "2030-09-01T10:00:00", arriving_at: "2030-09-01T17:30:00" },
+      ] }] }] } }),
+    });
+    const result = await fetchFromDuffel("DSS", "CDG", "2030-09-01", "economy", 4);
+    expect(result[0].price).toBe(200);
+  });
+});

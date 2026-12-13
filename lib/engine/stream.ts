@@ -54,9 +54,12 @@ async function buildResults(
       : cheapestReturn;
   }
 
+  // Without any return leg a one-way fare would pose as the round-trip price.
+  const priceable = tripType === "roundtrip" && !returnWithPromos.length ? [] : withPromos;
+
   // Parallelize enrich() for all flights via Promise.all
   const results: FlightResult[] = await Promise.all(
-    withPromos.map(f => Promise.resolve(
+    priceable.map(f => Promise.resolve(
       enrich(f, cabin, passengers, userPrograms, tripType, effectivePrices, bestReturnFor(f), date!, returnDate, cardMarket)
     ))
   );
@@ -253,10 +256,12 @@ export async function searchEngineStream(
 
     allResults = await applyP52Scoring(allResults, { logPrefix: "[engine/stream]" });
 
-    // Cache final results
-    await redis.set(cacheKey, allResults, { ex: 3600, nx: true }).catch(err => {
-      logError("[engine/stream] cache write failed", err, { requestId });
-    });
+    // Cache final results — but not a round trip whose return leg went missing.
+    if (!isRoundtrip || returnFlights.length) {
+      await redis.set(cacheKey, allResults, { ex: 3600, nx: true }).catch(err => {
+        logError("[engine/stream] cache write failed", err, { requestId });
+      });
+    }
 
     return allResults;
   } catch (err) {

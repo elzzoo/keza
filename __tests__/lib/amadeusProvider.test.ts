@@ -282,3 +282,19 @@ describe("fetchFromAmadeus: auth circuit breaker", () => {
     expect(mockRedisSet).not.toHaveBeenCalledWith("amadeus:auth-disabled", expect.anything(), expect.anything());
   });
 });
+
+describe("fetchFromAmadeus — group fares", () => {
+  it("returns the fare per traveller, not the group total", async () => {
+    mockRedisGet.mockResolvedValueOnce("cached-token");
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        data: [{ id: "g", price: { total: "800.00", currency: "USD" }, itineraries: [{ segments: [
+          { departure: { iataCode: "DSS", at: "2030-09-01T10:00:00" }, arrival: { iataCode: "CDG", at: "2030-09-01T17:30:00" }, carrierCode: "AF" },
+        ] }] }],
+      }),
+    });
+    const result = await fetchFromAmadeus("DSS", "CDG", "2030-09-01", "economy", 4);
+    expect(result[0].price).toBe(200);
+  });
+});
