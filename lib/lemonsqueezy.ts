@@ -172,7 +172,7 @@ const BASE_URL = SITE_URL;
  * Create a hosted checkout URL for Xalifly Pro.
  * Docs: https://docs.lemonsqueezy.com/api/checkouts/create-checkout
  */
-export async function createCheckoutUrl(email: string): Promise<string> {
+export async function createCheckoutUrl(email: string, lang: "fr" | "en" = "fr"): Promise<string> {
   const apiKey = getApiKey();
   const storeId = getStoreId();
   const variantId = getVariantId();
@@ -190,7 +190,7 @@ export async function createCheckoutUrl(email: string): Promise<string> {
           custom: { keza_email: email },
         },
         product_options: {
-          redirect_url: `${BASE_URL}/pro?upgraded=1`,
+          redirect_url: `${BASE_URL}${lang === "en" ? "/en" : ""}/pro?upgraded=1`,
           receipt_link_url: `${BASE_URL}/alertes`,
           receipt_thank_you_note: "Bienvenue dans Xalifly Pro ! Vos alertes illimitées sont maintenant actives.",
         },

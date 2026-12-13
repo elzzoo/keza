@@ -635,7 +635,7 @@ test.describe("CI smoke", () => {
 
     await expect(page).toHaveTitle(/Connexion/);
     await expect(page.getByRole("button", { name: "Continuer avec Google" })).toBeVisible();
-    await expect(page.getByText("Vos données ne sont jamais vendues ou louées.")).toBeVisible();
+    await expect(page.getByText("Nous ne vendons ni ne louons vos données.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Politique de confidentialité" })).toHaveAttribute("href", "/confidentialite");
   });
 
@@ -652,8 +652,8 @@ test.describe("CI smoke", () => {
     test.use({ serviceWorkers: "block" });
 
     for (const variant of [
-      { pagePath: "/pro", signInPath: "/connexion", emailPlaceholder: "vous@exemple.com", button: /Passer en Pro — 9\$ \/ mois/, signInButton: "Continuer avec Google" },
-      { pagePath: "/en/pro", signInPath: "/en/connexion", emailPlaceholder: "you@example.com", button: /Upgrade to Pro — \$9 \/ month/, signInButton: "Continue with Google" },
+      { pagePath: "/pro", signInPath: "/connexion", emailPlaceholder: "vous@exemple.com", button: /Passer en Pro — 9 \$ US \/ mois/, signInButton: "Continuer avec Google" },
+      { pagePath: "/en/pro", signInPath: "/en/connexion", emailPlaceholder: "you@example.com", button: /Upgrade to Pro — US\$9 \/ month/, signInButton: "Continue with Google" },
     ]) {
       test(`${variant.pagePath} requires sign-in before checkout`, async ({ page }) => {
         let checkoutCalls = 0;
@@ -685,7 +685,7 @@ test.describe("CI smoke", () => {
       let waitlistCalls = 0;
       await page.route("**/api/pro/checkout", async (route) => {
         checkoutCalls += 1;
-        expect(route.request().postData()).toBeNull();
+        expect(route.request().postDataJSON()).toEqual({ lang: "fr" });
         await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Payments unavailable" }) });
       });
       await page.route("**/api/pro/waitlist", async (route) => {
@@ -696,7 +696,7 @@ test.describe("CI smoke", () => {
 
       await page.goto("/pro");
       await expect(page.getByPlaceholder("vous@exemple.com")).toHaveValue(email);
-      await page.getByRole("button", { name: /Passer en Pro — 9\$ \/ mois/ }).click();
+      await page.getByRole("button", { name: /Passer en Pro — 9 \$ US \/ mois/ }).click();
 
       await expect(page.getByText("Vous êtes sur la liste !")).toBeVisible();
       await expect(page.getByText("Vous êtes n°7 sur la liste.", { exact: false })).toBeVisible();
@@ -718,7 +718,7 @@ test.describe("CI smoke", () => {
       let waitlistCalls = 0;
       await page.route("**/api/pro/checkout", async (route) => {
         checkoutCalls += 1;
-        expect(route.request().postData()).toBeNull();
+        expect(route.request().postDataJSON()).toEqual({ lang: "fr" });
         await route.fulfill({ status: 200, json: { url: checkoutUrl } });
       });
       await page.route("**/api/pro/waitlist", (route) => {
@@ -733,7 +733,7 @@ test.describe("CI smoke", () => {
 
       await page.goto("/pro");
       await expect(page.getByPlaceholder("vous@exemple.com")).toHaveValue(email);
-      await page.getByRole("button", { name: /Passer en Pro — 9\$ \/ mois/ }).click();
+      await page.getByRole("button", { name: /Passer en Pro — 9 \$ US \/ mois/ }).click();
 
       await expect(page).toHaveURL(checkoutUrl);
       await expect(page).toHaveTitle("Test checkout destination");

@@ -25,7 +25,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Authentication required" }, { status: 401 });
       }
 
-      const url = await createCheckoutUrl(email.trim().toLowerCase());
+      // Only the language is read from the caller; the address comes from the session.
+      const body = (await req.json().catch(() => null)) as { lang?: unknown } | null;
+      const url = await createCheckoutUrl(email.trim().toLowerCase(), body?.lang === "en" ? "en" : "fr");
       if (!isAllowedCheckoutUrl(url)) {
         return NextResponse.json({ error: "Invalid payment URL" }, { status: 502 });
       }

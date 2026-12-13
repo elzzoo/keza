@@ -281,7 +281,11 @@ export function ProClient({
     }
 
     try {
-      const res = await fetch("/api/pro/checkout", { method: "POST" });
+      const res = await fetch("/api/pro/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lang }),
+      });
       const data = await res.json() as { url?: string | undefined; checkoutUrl?: string; error?: string };
       const checkoutUrl = data.url || data.checkoutUrl;
       if (res.ok && isAllowedCheckoutUrl(checkoutUrl)) {

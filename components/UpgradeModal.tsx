@@ -90,7 +90,7 @@ export function UpgradeModal({ lang, onClose, prefillEmail = "" }: Props) {
       const res = await fetch("/api/pro/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: trimmed }),
+        body: JSON.stringify({ email: trimmed, lang }),
       });
       const data = await res.json() as { url?: string; error?: string };
 

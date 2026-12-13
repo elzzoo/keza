@@ -28,7 +28,14 @@ it("uses the session email instead of a caller-supplied email", async () => {
   jest.mocked(getServerSession).mockResolvedValue({ user: { email: "owner@example.com" } });
   jest.mocked(createCheckoutUrl).mockResolvedValue("https://checkout.lemonsqueezy.com/checkout");
   expect((await checkout()).status).toBe(200);
-  expect(createCheckoutUrl).toHaveBeenCalledWith("owner@example.com");
+  expect(createCheckoutUrl).toHaveBeenCalledWith("owner@example.com", "fr");
+});
+
+it("returns English visitors to the English Pro page", async () => {
+  jest.mocked(getServerSession).mockResolvedValue({ user: { email: "owner@example.com" } });
+  jest.mocked(createCheckoutUrl).mockResolvedValue("https://checkout.lemonsqueezy.com/checkout");
+  await POST(new NextRequest("http://localhost/api/pro/checkout", { method: "POST", body: JSON.stringify({ lang: "en" }) }));
+  expect(createCheckoutUrl).toHaveBeenCalledWith("owner@example.com", "en");
 });
 
 it.each([
