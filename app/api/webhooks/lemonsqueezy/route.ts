@@ -17,7 +17,8 @@ import { trackServerEvent } from "@/lib/analytics";
 import { trackTrialConversion } from "@/lib/conversionTracking";
 import { strictRedisDeleteIfValue, strictRedisGet, strictRedisSet, strictRedisSetIfValue } from "@/lib/redis";
 
-const CLAIM_TTL_SECONDS = 10 * 60;
+// Short on purpose: a killed invocation must not outlive the sender's last retry.
+const CLAIM_TTL_SECONDS = 60;
 const PROCESSED_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 // POST /api/webhooks/lemonsqueezy — handle Lemon Squeezy subscription events
