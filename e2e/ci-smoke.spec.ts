@@ -558,9 +558,9 @@ test.describe("CI smoke", () => {
 
     test("EN management link uses bearer auth and removes credentials from the URL", async ({ page }) => {
       let authorization: string | undefined;
-      await page.route("**/api/alerts?**", async (route) => {
+      await page.route(/\/api\/alerts(\?.*)?$/, async (route) => {
         authorization = route.request().headers()["authorization"];
-        await route.fulfill({ status: 200, contentType: "application/json", body: '{"alerts":[]}' });
+        await route.fulfill({ status: 200, contentType: "application/json", body: '{"alerts":[],"email":"alex@example.com"}' });
       });
       await page.route("**/api/referral?**", (route) => route.fulfill({
         status: 200,
@@ -577,7 +577,7 @@ test.describe("CI smoke", () => {
 
     test("revoked price-alert link is removed and can be renewed", async ({ page }) => {
       let requests = 0;
-      await page.route("**/api/alerts?**", (route) => route.fulfill({ status: 401, json: { error: "Unauthorized" } }));
+      await page.route(/\/api\/alerts(\?.*)?$/, (route) => route.fulfill({ status: 401, json: { error: "Unauthorized" } }));
       await page.route("**/api/alerts/manage-link", (route) => {
         requests += 1;
         return route.fulfill({ status: 200, json: { ok: true } });
