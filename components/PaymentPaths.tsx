@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { browserStore, clearSighting, readSighting, sightingKey, writeSighting, type SeatSighting } from "@/lib/awardSeenStore";
+import { browserStore, clearSighting, readSighting, itinerarySightingKey, writeSighting, type SeatSighting } from "@/lib/awardSeenStore";
 import { NO_ADJUST, normaliseAdjust, type BudgetAdjust } from "@/lib/budgetAdjust";
 import { compareByFlight } from "@/lib/flightComparisons";
 import { MILES_PRICES } from "@/data/milesPrices";
 import { listAlliancePrograms } from "@/lib/alliancePrograms";
 import { buildPaymentPaths, type PaymentPath } from "@/lib/paymentPaths";
 import type { HonestVerdictKind, Evidence } from "@/lib/honestVerdict";
+import { bookingDetails } from "@/lib/bookingDetails";
 import type { FlightResult } from "@/lib/engine/types";
 
 type Lang = "fr" | "en";
@@ -20,13 +21,14 @@ const T = {
       PAY_CASH: "Payez en argent",
       VERIFY_FIRST: "Vérifiez d'abord une place prime",
       BUY_MILES_IF_AVAILABLE: "Miles intéressants si une place est disponible",
-      BOOK_WITH_MILES: "Réservez avec des miles",
+      BOOK_WITH_MILES: "Place signalée, à revérifier avant de réserver",
       WAIT: "Attendez",
     } as Record<HonestVerdictKind, string>,
     saving: (s: string) => `Économie possible en miles : environ ${s} (estimée).`,
-    noSeat: "Aucune place prime confirmée : ne transférez et n'achetez aucun miles avant de l'avoir vue.",
+    noSeat: "Aucune place prime confirmée : vérifiez la disponibilité avant tout transfert ou achat de miles.",
     ev: { VERIFIED: "Vérifié", ESTIMATED: "Chiffre estimé", UNKNOWN: "Inconnu" } as Record<Evidence, string>,
-    kind: { CASH: "Billet en argent", MILES_DIRECT: "Miles du programme", MILES_ALLIANCE: "Miles via l'alliance", MILES_TRANSFER: "Miles via transfert de points", MILES_PURCHASE: "Miles achetés" } as Record<PaymentPath["kind"], string>,
+    kind: { CASH: "Billet en argent", MILES_DIRECT: "Miles du programme", MILES_ALLIANCE: "Miles via l'alliance", MILES_TRANSFER: "Miles via transfert de points", MILES_PURCHASE: "Simulation d’achat de miles" } as Record<PaymentPath["kind"], string>,
+    transferTotal: "Valeur des points et taxes",
     taxes: "Taxes",
     until: "jusqu'au",
     seat: "Place prime : à vérifier",
@@ -52,7 +54,7 @@ const T = {
     adjNote: "Ces montants viennent de vous : ils sont ajoutés aux totaux ci-dessus pour cette recherche seulement.",
     hide: "Ne plus proposer",
     seatTitle: "Vous avez vu une place prime ?",
-    seatHelp: "Sur le site du programme, pour ces dates exactes. Gardé sur cet appareil, valable 2 jours.",
+    seatHelp: "Vérifiez tous les vols, la cabine et le nombre de voyageurs sur le site du programme. Le signalement est conservé sur cet appareil pendant 2 jours.",
     seatReported: "Place prime signalée par vous",
     seatSave: "J'ai vu une place",
     seatClear: "Effacer",
@@ -68,13 +70,14 @@ const T = {
       PAY_CASH: "Pay cash",
       VERIFY_FIRST: "Check for an award seat first",
       BUY_MILES_IF_AVAILABLE: "Miles worth it if a seat is available",
-      BOOK_WITH_MILES: "Book with miles",
+      BOOK_WITH_MILES: "Award seat reported, recheck before booking",
       WAIT: "Wait",
     } as Record<HonestVerdictKind, string>,
     saving: (s: string) => `Possible saving with miles: about ${s} (estimated).`,
     noSeat: "No award seat confirmed: don't transfer or buy miles until you've seen one.",
     ev: { VERIFIED: "Verified", ESTIMATED: "Estimated figure", UNKNOWN: "Unknown" } as Record<Evidence, string>,
-    kind: { CASH: "Cash ticket", MILES_DIRECT: "Program miles", MILES_ALLIANCE: "Miles via alliance", MILES_TRANSFER: "Miles via points transfer", MILES_PURCHASE: "Purchased miles" } as Record<PaymentPath["kind"], string>,
+    kind: { CASH: "Cash ticket", MILES_DIRECT: "Program miles", MILES_ALLIANCE: "Miles via alliance", MILES_TRANSFER: "Miles via points transfer", MILES_PURCHASE: "Mile purchase estimate" } as Record<PaymentPath["kind"], string>,
+    transferTotal: "Points value and taxes",
     taxes: "Taxes",
     until: "until",
     seat: "Award seat: to verify",
@@ -100,7 +103,7 @@ const T = {
     adjNote: "These amounts come from you: they are added to the totals above for this search only.",
     hide: "Never show",
     seatTitle: "Did you see an award seat?",
-    seatHelp: "On the program site, for these exact dates. Stored on this device, valid for 2 days.",
+    seatHelp: "Check every flight, the cabin and the number of travellers with the program. Your report is stored on this device for 2 days.",
     seatReported: "Award seat reported by you",
     seatSave: "I saw a seat",
     seatClear: "Clear",
@@ -116,16 +119,14 @@ interface Props {
   lang: Lang;
   fmt: (usd: number) => string;
   onExclude?: (airline: string) => void;
-  /** Departure date of the search; without it the seat form is hidden and no booking verdict is possible. */
-  searchDate?: string;
   /** Display currency for the budget inputs (defaults to USD). */
   unit?: { code: string; toUsd: (local: number) => number };
 }
 
-export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }: Props) {
+export function PaymentPaths({ results, lang, fmt, onExclude, unit }: Props) {
   const t = T[lang];
   const [sightings, setSightings] = useState<Record<string, SeatSighting | null>>({});
-  const [seatsInput, setSeatsInput] = useState(Math.min(9, Math.max(1, results[0]?.passengers ?? 1)));
+  const [seatInput, setSeatInput] = useState<{ key: string; seats: number }>();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 60_000);
@@ -134,20 +135,12 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
   const [adjust, setAdjust] = useState<BudgetAdjust>(NO_ADJUST);
   const [extrasText, setExtrasText] = useState("");
   const code = unit?.code ?? "USD";
-  const base = useMemo(() => buildPaymentPaths(results), [results]);
-  const first = results[0];
-  const ctx = useMemo(
-    () => (searchDate && first ? { date: searchDate, cabin: first.cabin, tripType: first.tripType, passengers: first.passengers } : null),
-    [searchDate, first],
-  );
-  const keyFor = (program: string) => (ctx && base.route ? sightingKey(base.route.from, base.route.to, program, ctx) : null);
   const view = useMemo(
-    () => buildPaymentPaths(results, now, (program) => {
-      const k = keyFor(program);
-      return k ? sightings[k] ?? null : null;
+    () => buildPaymentPaths(results, now, (program, flight) => {
+      const key = itinerarySightingKey(flight, program);
+      return key ? sightings[key] ?? null : null;
     }, adjust),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [results, sightings, base.route, now, ctx, adjust],
+    [results, sightings, now, adjust],
   );
   const byFlight = useMemo(() => compareByFlight(results, now, 5, adjust), [results, now, adjust]);
   const alliance = useMemo(() => listAlliancePrograms(results, now), [results, now]);
@@ -157,14 +150,21 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
     .map((p) => MILES_PRICES.find((m) => p.label === m.program || p.label.startsWith(`${m.program} (`))?.lastUpdated)
     .filter((d): d is string => !!d)
     .sort()[0];
+  const paths = view.paths.filter((p) => p.kind !== "MILES_PURCHASE");
+  const purchase = view.paths.find((p) => p.kind === "MILES_PURCHASE");
   // What a traveller needs first: the cash ticket and the two cheapest miles paths.
   const keyPaths = new Set(
-    [view.paths.find((p) => p.kind === "CASH"), ...view.paths.filter((p) => p.kind !== "CASH").slice(0, 2)].filter((p) => !!p),
+    [paths.find((p) => p.kind === "CASH"), ...paths.filter((p) => p.kind !== "CASH").slice(0, 2)].filter((p) => !!p),
   );
-  const key = view.bestMilesProgram ? keyFor(view.bestMilesProgram) : null;
+  const bestMiles = view.bestMiles;
+  const key = bestMiles ? itinerarySightingKey(bestMiles.flight, bestMiles.program) : null;
   useEffect(() => {
-    if (key) setSightings((s) => ({ ...s, [key]: readSighting(browserStore(), key) }));
+    if (key) {
+      setSightings((s) => ({ ...s, [key]: readSighting(browserStore(), key) }));
+    }
   }, [key]);
+
+  const seatsInput = seatInput && seatInput.key === key ? seatInput.seats : bestMiles?.flight.passengers ?? 1;
   if (view.paths.length < 1 || !view.verdict) return null;
   const v = view.verdict;
   const tone =
@@ -183,11 +183,11 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
       </div>
 
       <ol className="space-y-2">
-        {view.paths.filter((p) => keyPaths.has(p)).map((p) => (
+        {paths.filter((p) => keyPaths.has(p)).map((p) => (
           <li key={`${p.kind}-${p.label}`} className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-fg">
-                {view.paths.indexOf(p) + 1}. {t.kind[p.kind]}
+                {paths.indexOf(p) + 1}. {t.kind[p.kind]}
               </p>
               <p className="text-xs text-muted truncate">
                 {p.label}
@@ -203,31 +203,31 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
                 </p>
               )}
               {p.kind !== "CASH" && (
-                <p className={`text-[11px] mt-0.5 ${key && sightings[key] && p.label === view.bestMilesProgram ? "text-success" : "text-warning"}`}>
-                  {key && sightings[key] && p.label === view.bestMilesProgram ? t.seatReported : t.seat}
+                <p className={`text-[11px] mt-0.5 ${v.kind === "BOOK_WITH_MILES" && p === bestMiles?.path ? "text-success" : "text-warning"}`}>
+                  {v.kind === "BOOK_WITH_MILES" && p === bestMiles?.path ? t.seatReported : t.seat}
                   {p.taxesUsd ? ` · ${t.taxes} ${fmt(p.taxesUsd)}` : ""}
                   {p.detail ? ` · ${t.flight} ${p.detail}` : ""}
                   {p.sameFlightCashUsd ? ` · ${t.sameCash} ${fmt(p.sameFlightCashUsd)}` : ""}
-                  {p.kind === "MILES_PURCHASE" ? ` · ${t.buyUnsourced}` : ""}
                 </p>
               )}
             </div>
             <div className="text-right shrink-0">
               <p className="text-sm font-bold text-fg">{fmt(p.totalUsd)}</p>
+              {p.kind === "MILES_TRANSFER" && <p className="text-[11px] text-muted">{t.transferTotal}</p>}
               <p className={`text-[11px] ${p.evidence === "VERIFIED" ? "text-success" : "text-warning"}`}>{t.ev[p.evidence]}</p>
             </div>
           </li>
         ))}
       </ol>
-      {view.paths.length > keyPaths.size && (
+      {paths.length > keyPaths.size && (
         <details className="text-xs text-muted">
-          <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">▸ {t.morePaths(view.paths.length - keyPaths.size)}</summary>
+          <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">▸ {t.morePaths(paths.length - keyPaths.size)}</summary>
           <ol className="space-y-2">
-        {view.paths.filter((p) => !keyPaths.has(p)).map((p) => (
+        {paths.filter((p) => !keyPaths.has(p)).map((p) => (
           <li key={`${p.kind}-${p.label}`} className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-fg">
-                {view.paths.indexOf(p) + 1}. {t.kind[p.kind]}
+                {paths.indexOf(p) + 1}. {t.kind[p.kind]}
               </p>
               <p className="text-xs text-muted truncate">
                 {p.label}
@@ -243,17 +243,17 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
                 </p>
               )}
               {p.kind !== "CASH" && (
-                <p className={`text-[11px] mt-0.5 ${key && sightings[key] && p.label === view.bestMilesProgram ? "text-success" : "text-warning"}`}>
-                  {key && sightings[key] && p.label === view.bestMilesProgram ? t.seatReported : t.seat}
+                <p className={`text-[11px] mt-0.5 ${v.kind === "BOOK_WITH_MILES" && p === bestMiles?.path ? "text-success" : "text-warning"}`}>
+                  {v.kind === "BOOK_WITH_MILES" && p === bestMiles?.path ? t.seatReported : t.seat}
                   {p.taxesUsd ? ` · ${t.taxes} ${fmt(p.taxesUsd)}` : ""}
                   {p.detail ? ` · ${t.flight} ${p.detail}` : ""}
                   {p.sameFlightCashUsd ? ` · ${t.sameCash} ${fmt(p.sameFlightCashUsd)}` : ""}
-                  {p.kind === "MILES_PURCHASE" ? ` · ${t.buyUnsourced}` : ""}
                 </p>
               )}
             </div>
             <div className="text-right shrink-0">
               <p className="text-sm font-bold text-fg">{fmt(p.totalUsd)}</p>
+              {p.kind === "MILES_TRANSFER" && <p className="text-[11px] text-muted">{t.transferTotal}</p>}
               <p className={`text-[11px] ${p.evidence === "VERIFIED" ? "text-success" : "text-warning"}`}>{t.ev[p.evidence]}</p>
             </div>
           </li>
@@ -262,10 +262,11 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
         </details>
       )}
 
-      {key && (
+      {key && bestMiles && v.kind !== "PAY_CASH" && (
         <details className="rounded-lg border border-border px-3 py-1" open={v.kind === "VERIFY_FIRST" || !!sightings[key]}>
           <summary className="cursor-pointer text-xs font-semibold text-fg min-h-[44px] flex items-center">▸ {t.seatTitle}</summary>
           <p className="text-[11px] text-muted">{t.seatHelp}</p>
+          <p className="mt-1 whitespace-pre-line text-xs text-fg">{bookingDetails(bestMiles.flight, bestMiles.program, lang)}</p>
           {sightings[key] ? (
             <div className="mt-1.5 flex items-center gap-2">
               <p className="text-xs text-success">{t.seatSeen(sightings[key]!.seats)}</p>
@@ -289,13 +290,18 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
                 min={1}
                 max={9}
                 value={seatsInput}
-                onChange={(e) => setSeatsInput(Math.min(9, Math.max(1, Number(e.target.value) || 1)))}
+                onChange={(e) => setSeatInput({ key, seats: Math.min(9, Math.max(1, Number(e.target.value) || 1)) })}
                 className="w-14 rounded border border-border bg-surface px-2 py-1 text-xs"
               />
               <button
                 type="button"
                 className="rounded border border-border px-2 py-1 text-xs font-semibold text-fg"
-                onClick={() => setSightings((s) => ({ ...s, [key]: writeSighting(browserStore(), key, seatsInput) }))}
+                onClick={() => {
+                  const checkedAt = new Date();
+                  const sighting = writeSighting(browserStore(), key, seatsInput, checkedAt);
+                  setNow(checkedAt);
+                  setSightings((s) => ({ ...s, [key]: sighting }));
+                }}
               >
                 {t.seatSave}
               </button>
@@ -327,7 +333,7 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
                 <p>{fmt(f.cashUsd)}{f.cashEstimated ? <span className="text-muted"> · {t.ev.ESTIMATED}</span> : null}</p>
                 {f.bestMiles ? (
                   <p className="text-muted">
-                    {f.bestMiles.program}{f.bestMiles.purchase ? ` (${t.kind.MILES_PURCHASE})` : f.bestMiles.via ? ` (${f.bestMiles.via})` : ""} · {fmt(f.bestMiles.totalUsd)}
+                    {f.bestMiles.program}{f.bestMiles.via ? ` (${f.bestMiles.via})` : ""} · {fmt(f.bestMiles.totalUsd)}
                     {f.deltaUsd !== undefined && f.deltaUsd !== 0 ? ` · ${f.deltaUsd > 0 ? t.milesCheaper(fmt(f.deltaUsd)) : t.cashCheaper(fmt(-f.deltaUsd))}` : ""}
                   </p>
                 ) : (
@@ -349,10 +355,17 @@ export function PaymentPaths({ results, lang, fmt, onExclude, searchDate, unit }
             {alliance.rows.map((r) => (
               <li key={r.program} className="flex justify-between gap-3 text-fg">
                 <span>{r.program}{r.via ? ` (${r.via})` : ""} <span className="text-muted">· {t.kind[r.purchase ? "MILES_PURCHASE" : r.how === "DIRECT" ? "MILES_DIRECT" : r.how === "ALLIANCE" ? "MILES_ALLIANCE" : "MILES_TRANSFER"]}</span></span>
-                <span className="font-semibold">{fmt(r.totalUsd)}</span>
+                <span className="font-semibold">{fmt(r.totalUsd)}{r.purchase && ` · ${t.ev.UNKNOWN}`}</span>
               </li>
             ))}
           </ul>
+        </details>
+      )}
+      {purchase && (
+        <details className="text-xs text-muted">
+          <summary className="cursor-pointer font-semibold min-h-[44px] flex items-center">▸ {t.kind.MILES_PURCHASE}</summary>
+          <p>{purchase.label} · {fmt(purchase.totalUsd)} · <span>{t.ev.UNKNOWN}</span></p>
+          <p>{t.buyUnsourced}</p>
         </details>
       )}
       <details className="text-xs text-muted">

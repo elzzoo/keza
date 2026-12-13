@@ -63,3 +63,12 @@ test("suppresses an acquisition costing more than the cash fare after an Amex tr
   expect(cheapestTotal).toBeGreaterThan(cashFare);
   expect(options.map((option) => option.totalMilesCost)).toEqual([]);
 });
+
+it("synthesizes bank transfers as source points, without purchase wording", () => {
+  const program = "Flying Blue";
+  const effectivePrices = new Map<string, number>();
+  const option = buildOption("DIRECT", program, undefined, "Air France", 60_000, "REAL", 100, 3000, effectivePrices);
+  const [transfer, purchase] = synthesizeAcquisitionOptions([option], 3000, effectivePrices);
+  expect(purchase).toMatchObject({ acquisitionMethod: "direct_purchase", totalMilesCost: 1900 });
+  expect(transfer).toMatchObject({ type: "TRANSFER", via: "Citi ThankYou", milesRequired: 60_000, transferRatio: 1 });
+});

@@ -1,3 +1,4 @@
+import { isMilesPurchase } from "./milesOption";
 // lib/alliancePrograms.ts
 // For the cheapest sourced flight: every loyalty program that can book it with miles,
 // grouped by how (own program / alliance partner / bank transfer). All figures are
@@ -59,7 +60,7 @@ export function listAlliancePrograms(results: FlightResult[], now: Date = new Da
     if (o.promoValidUntil && Date.parse(`${o.promoValidUntil.slice(0, 10)}T23:59:59.999Z`) < now.getTime()) continue;
     const cur = best.get(o.program);
     if (!cur || o.totalMilesCost < cur.totalUsd) {
-      best.set(o.program, { program: o.program, how: o.type as AllianceProgramRow["how"], totalUsd: o.totalMilesCost, via: o.via, purchase: o.type === "TRANSFER" && !!o.via?.startsWith("Achat") });
+      best.set(o.program, { program: o.program, how: o.type as AllianceProgramRow["how"], totalUsd: o.totalMilesCost, via: o.via, purchase: isMilesPurchase(o) });
     }
   }
   const rows = [...best.values()].sort((a, b) => a.totalUsd - b.totalUsd).slice(0, max);

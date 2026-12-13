@@ -16,13 +16,13 @@ describe("compareByFlight", () => {
     expect(res[1].bestMiles?.program).toBe("Flying Blue"); // Malaysia (Oneworld) cannot book Air France
     expect(res[1].deltaUsd).toBe(200);
   });
-  it("ignores indicative flights, expired promos and marks purchases", () => {
+  it("ignores indicative flights, expired promos and unsourced purchases", () => {
     const res = compareByFlight([
       mk({ searchId: "syn", source: "SYNTHETIC" }),
       mk({ searchId: "af", milesOptions: [{ ...(o("Flying Blue", "TRANSFER", 100, { via: "Amex" }) as object), promoValidUntil: "2020-01-01" } as never, o("Flying Blue", "TRANSFER", 800, { via: "Achat Flying Blue" })] }),
     ]);
     expect(res).toHaveLength(1);
-    expect(res[0].bestMiles).toMatchObject({ totalUsd: 800, purchase: true });
-    expect(res[0].deltaUsd).toBe(100);
+    expect(res[0].bestMiles).toBeUndefined();
+    expect(res[0].deltaUsd).toBeUndefined();
   });
 });

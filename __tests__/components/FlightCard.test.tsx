@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { FlightCard } from "@/components/FlightCard";
 import type { FlightResult } from "@/lib/engine";
@@ -19,14 +19,11 @@ jest.mock("@/hooks/useProfile", () => ({
 
 jest.mock("@/lib/analytics", () => ({
   trackBookClick: jest.fn(),
+  trackAwardCheckClick: jest.fn(),
 }));
 
 jest.mock("@/lib/abtest", () => ({
   getOrAssignVariant: jest.fn(() => "A"),
-  CTA_COPY: {
-    A: { fr: "Voir les vols", en: "View flights" },
-    B: { fr: "Réserver", en: "Book now" },
-  },
 }));
 
 jest.mock("@/lib/businessMode", () => ({
@@ -113,7 +110,7 @@ describe("FlightCard", () => {
   it("renders USE_MILES recommendation — shows savings message", () => {
     render(<FlightCard flight={baseFlight} lang="en" />);
     // The banner should mention savings with miles
-    expect(screen.getByText(/You save/i)).toBeInTheDocument();
+    expect(screen.getByText(/Estimated saving/i)).toBeInTheDocument();
   });
 
   it("renders USE_CASH recommendation banner", () => {
@@ -156,7 +153,7 @@ describe("FlightCard", () => {
     expect(screen.getByText(lang === "fr" ? "Horaires à vérifier" : "Schedule unverified")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: cta })).toHaveAttribute("href", "https://www.aviasales.com/search/CDGJFK");
     expect(screen.queryByText(lang === "fr" ? "Direct" : "Nonstop")).not.toBeInTheDocument();
-    expect(screen.queryByText(lang === "fr" ? /Vous économisez/ : /You save/)).not.toBeInTheDocument();
+    expect(screen.queryByText(lang === "fr" ? /Économie estimée/ : /Estimated saving/)).not.toBeInTheDocument();
     expect(screen.queryByText(lang === "fr" ? "Miles gagnent" : "Miles win")).not.toBeInTheDocument();
     expect(screen.queryByText(lang === "fr" ? "Prix confirmé" : "Confirmed price")).not.toBeInTheDocument();
     expect(screen.queryByText(lang === "fr" ? "Voir sur le site de la compagnie" : "Check airline website")).not.toBeInTheDocument();
@@ -180,7 +177,7 @@ describe("FlightCard", () => {
     expect(screen.getByText(unverified)).toBeInTheDocument();
     expect(screen.getByText(lang === "fr" ? "Horaires à vérifier" : "Schedule unverified")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: cta })).toHaveAttribute("href", "https://www.aviasales.com/search/CDGJFK");
-    expect(screen.queryByText(lang === "fr" ? /Vous économisez/ : /You save/)).not.toBeInTheDocument();
+    expect(screen.queryByText(lang === "fr" ? /Économie estimée/ : /Estimated saving/)).not.toBeInTheDocument();
     expect(screen.queryByText(lang === "fr" ? "Meilleure offre" : "Best deal")).not.toBeInTheDocument();
     expect(screen.queryByText(lang === "fr" ? "Miles gagnent" : "Miles win")).not.toBeInTheDocument();
     expect(screen.queryByText(lang === "fr" ? "Voir sur le site de la compagnie" : "Check airline website")).not.toBeInTheDocument();
@@ -209,7 +206,7 @@ describe("FlightCard", () => {
 
   it("renders Miles column label", () => {
     render(<FlightCard flight={baseFlight} lang="en" />);
-    expect(screen.getByText("Miles")).toBeInTheDocument();
+    expect(screen.getByText("Estimated value with miles")).toBeInTheDocument();
   });
 
   it("renders program name from bestOption", () => {
@@ -219,7 +216,7 @@ describe("FlightCard", () => {
 
   it("renders in French when lang=fr", () => {
     render(<FlightCard flight={baseFlight} lang="fr" />);
-    expect(screen.getByText(/Vous économisez/i)).toBeInTheDocument();
+    expect(screen.getByText(/Économie estimée/i)).toBeInTheDocument();
   });
 
   it("displays 'Estimate' badge when bestOption.confidence is LOW", () => {
@@ -269,12 +266,38 @@ describe("FlightCard: a cheaper ticket elsewhere in the search", () => {
   it("does not claim a saving when the cheapest ticket costs less than the miles", () => {
     render(<FlightCard flight={{ ...baseFlight, recommendation: "USE_MILES", cashCost: 998, milesCost: 900, savings: 98, verdictLabel: "MILES_WINS" }} cheapestCash={658} lang="fr" />);
     expect(screen.getByText(/billet le moins cher reste en argent/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Vous économisez/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Économie estimée/)).not.toBeInTheDocument();
     expect(screen.queryByText("Miles gagnent")).not.toBeInTheDocument();
   });
 
   it("measures the saving against the cheapest ticket", () => {
     render(<FlightCard flight={{ ...baseFlight, recommendation: "USE_MILES", cashCost: 998, milesCost: 600, savings: 398 }} cheapestCash={658} formatPrice={(usd) => `$${usd}`} lang="fr" />);
-    expect(screen.getByText("Vous économisez $58 avec les miles")).toBeInTheDocument();
+    expect(screen.getByText("Économie estimée de $58 avec les miles")).toBeInTheDocument();
   });
+});
+
+it("shows separate cash and award actions and copies a reservation sheet", async () => {
+  const writeText = jest.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  render(<FlightCard flight={{ ...baseFlight, bookingLink: "https://www.aviasales.com/search/CDGJFK", passengers: 2 }} lang="fr" searchDate="2027-01-15" />);
+  expect(screen.getByRole("link", { name: /Voir le tarif/ })).toHaveAttribute("href", expect.stringContaining("aviasales.com"));
+  expect(screen.getByRole("link", { name: /Vérifier chez le programme/ })).toHaveAttribute("href", expect.stringContaining("airfrance."));
+  fireEvent.click(screen.getByText("Fiche de réservation"));
+  fireEvent.click(screen.getByRole("button", { name: "Copier la fiche de réservation" }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Économie · 2 voyageurs")));
+  expect((screen.getByRole("textbox", { name: "Fiche de réservation" }) as HTMLTextAreaElement).value).toContain("2027-01-15");
+});
+
+it("shows outbound and return promotion conditions separately from the quoted price", () => {
+  render(<FlightCard flight={{
+    ...baseFlight,
+    tripType: "roundtrip",
+    cashPromotions: [{ airline: "Air France", discount: 0.2, validUntil: "2027-01-15", routes: ["CDG-JFK"] }],
+    returnCashPromotions: [{ airline: "KLM", discount: 0.1, routes: ["JFK-CDG"] }],
+  }} lang="fr" formatPrice={(usd) => `${usd} USD`} />);
+  expect(screen.getByText("800 USD")).toBeInTheDocument();
+  expect(screen.getByText(/Air France.*20/)).toBeInTheDocument();
+  expect(screen.getByText(/KLM.*10/)).toBeInTheDocument();
+  expect(screen.getByText(/2027-01-15/)).toBeInTheDocument();
+  expect(screen.getByText(/JFK-CDG/)).toBeInTheDocument();
 });

@@ -4,9 +4,11 @@ import clsx from "clsx";
 import { useState, useEffect, useCallback, memo } from "react";
 import type { FlightResult } from "@/lib/engine";
 import { AIRPORTS as airportsMap } from "@/data/airports";
-import { trackBookClick } from "@/lib/analytics";
+import { bookingDetails } from "@/lib/bookingDetails";
+import { isMilesPurchase } from "@/lib/milesOption";
+import { trackAwardCheckClick, trackBookClick } from "@/lib/analytics";
 import { isSyntheticFlight } from "@/lib/flightResultTrust";
-import { getOrAssignVariant, CTA_COPY } from "@/lib/abtest";
+import { getOrAssignVariant } from "@/lib/abtest";
 import { isBusinessMode as checkBusinessMode, buildBusinessChips } from "@/lib/businessMode";
 import { MilesAlertButton } from "@/components/MilesAlertButton";
 import { SeatAlertButton } from "@/components/SeatAlertButton";
@@ -117,7 +119,7 @@ function FlightCardIcon({ name, className = "h-4 w-4" }: { name: FlightCardIconN
   );
 }
 
-// Award search deep-links per program — shown when no bookingLink exists but miles are recommended
+// Award search links by program
 const AWARD_SEARCH_URLS: Record<string, string> = {
   "Flying Blue":                "https://wwws.airfrance.us/en/common/searchbooking/request/smiles",
   "Singapore KrisFlyer":        "https://www.singaporeair.com/en_UK/sg/booking/redeem-miles/",
@@ -170,6 +172,7 @@ interface Props {
   isGlobalBest?: boolean;
   /** Cheapest ticket of the whole search: miles savings are measured against it. */
   cheapestCash?: number;
+  searchDate?: string;
 }
 
 /** Responsive text size — shrinks for long formatted prices (e.g. FCFA) */
@@ -180,13 +183,14 @@ function priceSize(formatted: string): string {
   return "text-2xl";
 }
 
-export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, isGlobalBest = false, cheapestCash }: Props) {
+export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, isGlobalBest = false, cheapestCash, searchDate }: Props) {
   const fr = lang === "fr";
   const { currency, exchangeRates } = useProfile();
 
   // Use provided formatPrice, or convert USD to user's currency and format
   const fmt = formatPrice ?? ((usd: number) => formatUsdAmount(usd, currency, exchangeRates));
 
+  const [copyStatus, setCopyStatus] = useState<"success" | "error">();
   const [variant, setVariant] = useState<"A" | "B">("A");
 
   useEffect(() => {
@@ -198,6 +202,11 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
   const stops      = flight.stops ?? 0;
   const duration   = flight.duration;
   const bestOption = flight.bestOption;
+  const awardUrl = bestOption ? AWARD_SEARCH_URLS[bestOption.program] : undefined;
+  const sheet = bestOption ? bookingDetails(flight, bestOption.program, lang, searchDate) : "";
+  const [outboundDate, returnDate] = (searchDate ?? "").split("/");
+  const cashQuery = [flight.from, flight.to, outboundDate, returnDate].filter(Boolean).join(" ");
+  const fallbackCashUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(cashQuery)}`;
   const isSupplemental = Boolean(flight.isSupplemental);
   const isSynthetic = isSyntheticFlight(flight);
   const milesBeatThisFare = !isSynthetic && flight.recommendation === "USE_MILES";
@@ -220,7 +229,7 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
     setIsFav(nowFav);
   }, [flight.from, flight.to]);
   const alternatives = (flight.milesOptions ?? [])
-    .filter(o => !o.isBestDeal)
+    .filter(o => !o.isBestDeal && !isMilesPurchase(o))
     .slice(0, 3);
   const businessChips = isBusinessMode ? buildBusinessChips(alternatives) : [];
 
@@ -330,8 +339,8 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
               ? (fr ? "Paiement cash uniquement" : "Cash only")
               : flight.recommendation === "USE_MILES"
                 ? (fr
-                    ? `Vous économisez ${fmt(referenceSavings)}${isBusinessMode ? " vs Business cash" : " avec les miles"}`
-                    : `You save ${fmt(referenceSavings)}${isBusinessMode ? " vs Business cash" : " with miles"}`)
+                    ? `Économie estimée de ${fmt(referenceSavings)}${isBusinessMode ? " par rapport au tarif en classe affaires" : " avec les miles"}`
+                    : `Estimated saving of ${fmt(referenceSavings)}${isBusinessMode ? " compared with the business fare" : " with miles"}`)
                 : flight.recommendation === "IF_HAVE_MILES" && flight.savings > 0
                   ? (fr
                       ? `Si vous avez des miles — potentiel ${fmt(flight.savings)} d'économie (prix estimé)`
@@ -473,10 +482,10 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
                 {fmt(milesCost)}
               </div>
               <div className="text-[10px] text-muted uppercase tracking-widest mt-1 font-bold">
-                Miles
+                {fr ? "Valeur estimée avec les miles" : "Estimated value with miles"}
               </div>
               <div className="text-[9px] text-muted/50 mt-0.5">
-                {bestOption && formatMiles(bestOption.milesRequired)} pts
+                {bestOption && `${formatMiles(bestOption.milesRequired)} ${bestOption.type === "TRANSFER" ? "pts" : "miles"}`}
               </div>
             </>
           ) : (
@@ -520,7 +529,7 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
           </div>
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="text-[11px] text-muted leading-relaxed">
-              {formatMiles(bestOption.milesRequired)} miles × {bestOption.valuePerMile.toFixed(1)}{bestOption.type === "TRANSFER" ? "¢/pt" : "¢/mile"} + {fmt(bestOption.taxes)} taxes = <span className="font-bold text-fg">{fmt(milesCost)}</span>
+              {formatMiles(bestOption.milesRequired)} {bestOption.type === "TRANSFER" ? "pts" : "miles"} × {bestOption.valuePerMile.toFixed(1)}{bestOption.type === "TRANSFER" ? "¢/pt" : "¢/mile"} + {fmt(bestOption.taxes)} taxes = <span className="font-bold text-fg">{fmt(milesCost)}</span>
             </div>
             {/* Show miles alert CTA only when CPP is ≥ 1.0¢ — below that it's not worth alerting */}
             {!isSynthetic && bestOption.valuePerMile >= 1.0 && (
@@ -620,18 +629,16 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
           {showAlts && (
             <div className="px-5 pb-3 space-y-2">
               {alternatives.map((opt, i) => {
-                const scenType = (opt.via?.startsWith("Achat") ? "BUY" : opt.type) as "DIRECT" | "ALLIANCE" | "TRANSFER" | "BUY";
+                const scenType = opt.type;
                 const typeColors: Record<string, string> = {
                   DIRECT:   "bg-blue-500/10 text-blue-400 border-blue-500/20",
                   ALLIANCE: "bg-purple-500/10 text-purple-400 border-purple-500/20",
                   TRANSFER: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-                  BUY:      "bg-green-500/10 text-green-400 border-green-500/20",
                 };
                 const typeLabels: Record<string, { fr: string; en: string }> = {
                   DIRECT:   { fr: "Direct",    en: "Direct" },
                   ALLIANCE: { fr: "Alliance",  en: "Alliance" },
                   TRANSFER: { fr: "Transfert", en: "Transfer" },
-                  BUY:      { fr: "Achat",     en: "Buy" },
                 };
                 const confScore = opt.confidence === "HIGH" ? 95 : opt.confidence === "MEDIUM" ? 70 : 45;
                 return (
@@ -641,7 +648,7 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
                         {fr ? typeLabels[scenType].fr : typeLabels[scenType].en}
                       </span>
                       <span className="text-muted font-semibold truncate">{opt.program}</span>
-                      {opt.via && !opt.via.startsWith("Achat") && (
+                      {opt.via && (
                         <span className="text-subtle shrink-0">via {opt.via}</span>
                       )}
                       {opt.promoApplied && (
@@ -655,7 +662,7 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
                     </div>
                     <div className="text-right shrink-0 ml-2 space-y-0.5">
                       <div className="font-bold text-fg">{fmt(opt.totalMilesCost)}</div>
-                      <div className="text-subtle text-[9px]">{formatMiles(opt.milesRequired)}pts · {confScore}%</div>
+                      <div className="text-subtle text-[9px]">{formatMiles(opt.milesRequired)} {opt.type === "TRANSFER" ? "pts" : "miles"} · {confScore}%</div>
                     </div>
                   </div>
                 );
@@ -683,79 +690,100 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
         </div>
       )}
 
-      {/* Award search CTA — shown when miles are recommended but no booking link exists */}
-      {!flight.bookingLink && bestOption && (flight.recommendation === "USE_MILES" || flight.recommendation === "IF_HAVE_MILES") && AWARD_SEARCH_URLS[bestOption.program] && (
-        <div className="px-4 pb-4 pt-2 border-t border-border">
-          <a
-            href={AWARD_SEARCH_URLS[bestOption.program]}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 w-full px-5 py-3 rounded-xl text-[12px] font-semibold transition-all hover-lift bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 border border-blue-500/25 border-dashed"
-          >
-            <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            {fr
-              ? `Rechercher sur ${bestOption.program} →`
-              : `Search awards on ${bestOption.program} →`}
-          </a>
+      {([
+        [fr ? "Aller" : "Outbound", flight.cashPromotions],
+        [fr ? "Retour" : "Return", flight.returnCashPromotions],
+      ] as const).map(([leg, promotions]) => promotions?.length ? (
+        <div key={leg} className="border-t border-border px-4 py-3 text-xs text-muted">
+          <p className="font-semibold text-fg">{fr ? "Promotions du catalogue" : "Catalogue promotions"} · {leg}</p>
+          <ul className="mt-1 space-y-1">
+            {promotions.map((promo, index) => (
+              <li key={index}>
+                <p>{promo.airline} · {new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 2 }).format(-promo.discount)}</p>
+                <p>
+                  {promo.validUntil
+                    ? `${fr ? "Jusqu’au" : "Until"} ${promo.validUntil.slice(0, 10)}`
+                    : (fr ? "Date de fin non renseignée" : "End date unspecified")}
+                  {promo.routes?.length ? ` · ${fr ? "Liaisons" : "Routes"} · ${promo.routes.join(", ")}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1">{fr ? "Éligibilité du tarif et cumul à confirmer auprès du fournisseur." : "Confirm fare eligibility and whether discounts can be combined with the provider."}</p>
         </div>
-      )}
+      ) : null)}
 
-      {/* Universal fallback CTA — shown when no booking link and no award search URL applies.
-          Directs to Google Flights search so the user always has a next action. */}
-      {!flight.bookingLink && !(bestOption && (flight.recommendation === "USE_MILES" || flight.recommendation === "IF_HAVE_MILES") && AWARD_SEARCH_URLS[bestOption.program]) && (
-        <div className="px-4 pb-4 pt-2 border-t border-border">
-          <a
-            href={`https://www.google.com/travel/flights?q=flights+${encodeURIComponent(flight.from + '+to+' + flight.to)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 w-full px-5 py-3 rounded-xl text-[12px] font-medium transition-all hover-lift bg-surface-2 text-muted hover:text-fg border border-border hover:border-border"
-          >
-            <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            {isSynthetic
-              ? (fr ? "Rechercher des vols sur Google Flights →" : "Search flights on Google Flights →")
-              : (fr ? "Rechercher ce vol sur Google Flights →" : "Search this flight on Google Flights →")}
-          </a>
+      <div className="space-y-3 border-t border-border px-4 py-4">
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(flight.bookingLink || cashCost > 0 || isSynthetic) && (
+            <a
+              href={flight.bookingLink ?? fallbackCashUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackBookClick({
+                from: flight.from,
+                to: flight.to,
+                cabin: flight.cabin,
+                recommendation: flight.recommendation,
+                savings: flight.savings,
+                airline: airlines[0],
+                variant,
+              })}
+              className="flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface-2 px-3 text-center text-xs font-semibold text-fg"
+            >
+              {isSynthetic
+                ? (fr ? (flight.bookingLink ? "Rechercher des vols" : "Rechercher des vols sur Google Flights")
+                  : (flight.bookingLink ? "Search flights" : "Search flights on Google Flights"))
+                : (fr ? "Voir le tarif en argent" : "View cash fare")}
+            </a>
+          )}
+          {awardUrl && bestOption && (
+            <a
+              href={awardUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackAwardCheckClick({ from: flight.from, to: flight.to, cabin: flight.cabin, program: bestOption.program })}
+              className="flex min-h-11 items-center justify-center rounded-xl border border-blue-500/25 bg-blue-500/10 px-3 text-center text-xs font-semibold text-blue-400"
+            >
+              {fr ? "Vérifier chez le programme" : "Check with the program"} · {bestOption.program}
+            </a>
+          )}
         </div>
-      )}
+        {bestOption && (
+          <details className="text-xs text-muted" onToggle={() => setCopyStatus(undefined)}>
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{fr ? "Fiche de réservation" : "Booking details"}</summary>
+            {!awardUrl && <p>{fr ? `Vérifiez les places prime auprès de ${bestOption.program}.` : `Check award availability with ${bestOption.program}.`}</p>}
+            <textarea
+              readOnly
+              value={sheet}
+              rows={sheet.split("\n").length}
+              aria-label={fr ? "Fiche de réservation" : "Booking details"}
+              className="w-full rounded-lg border border-border bg-bg p-2 text-fg"
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <button
+              type="button"
+              className="mt-1 min-h-11 rounded-lg border border-border px-3 font-semibold text-fg"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(sheet);
+                  setCopyStatus("success");
+                } catch {
+                  setCopyStatus("error");
+                }
+              }}
+            >
+              {fr ? "Copier la fiche de réservation" : "Copy booking details"}
+            </button>
+            {copyStatus && <p role="status" className="mt-1">
+              {copyStatus === "success"
+                ? (fr ? "Fiche copiée." : "Details copied.")
+                : (fr ? "Sélectionnez le texte de la fiche pour le copier." : "Select the booking details to copy them.")}
+            </p>}
+          </details>
+        )}
+      </div>
 
-      {/* Booking CTA */}
-      {flight.bookingLink && (
-        <div className="px-4 pb-4 pt-2 border-t border-border">
-          <a
-            href={flight.bookingLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => trackBookClick({
-              from: flight.from,
-              to: flight.to,
-              cabin: flight.cabin,
-              recommendation: flight.recommendation ?? "NONE",
-              savings: flight.savings,
-              airline: airlines[0],
-              variant,
-            })}
-            className={clsx(
-              "flex items-center justify-center gap-2 w-full px-5 py-3 rounded-xl text-[13px] font-bold transition-all hover-lift",
-              isSynthetic
-                ? "bg-sky-500/10 text-sky-400 hover:bg-sky-500/20 border border-sky-500/30"
-                : isUseMiles
-                  ? "bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 border border-blue-500/30"
-                  : "bg-warning/10 text-warning hover:bg-warning/20 border border-warning/25"
-            )}
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-            </svg>
-            {isSynthetic
-              ? (fr ? "Rechercher des vols" : "Search flights")
-              : (fr ? CTA_COPY[variant].fr : CTA_COPY[variant].en)}
-          </a>
-        </div>
-      )}
     </div>
   );
 });

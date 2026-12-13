@@ -2,6 +2,8 @@
 // Remembers, on the user's device only, that THEY saw an award seat.
 // KEZA never fetches award availability itself; this is user-attested evidence.
 
+import { hasCompleteSegments, type FlightResult, type FlightSegment } from "./engine/types";
+
 export interface SeatSighting {
   seenAt: string; // ISO timestamp
   seats: number;
@@ -20,16 +22,15 @@ export function tripDateKey(date: string, tripType?: string, returnDate?: string
   return tripType === "roundtrip" && returnDate ? `${date}/${returnDate}` : date;
 }
 
-export interface SightingContext {
-  date: string; // departure YYYY-MM-DD the user actually looked at
-  cabin: string;
-  tripType: string;
-  passengers: number;
-}
-
-/** A sighting is only valid for the exact trip it was seen for. */
-export function sightingKey(from: string, to: string, program: string, ctx: SightingContext): string {
-  return `${PREFIX}${from.toUpperCase()}-${to.toUpperCase()}-${program}-${ctx.date}-${ctx.cabin}-${ctx.tripType}-${ctx.passengers}`;
+/** Keys include every flight segment and exclude old route-only sightings. */
+export function itinerarySightingKey(flight: FlightResult, program: string): string | null {
+  const { outboundSegments, returnSegments, tripType, cabin, passengers } = flight;
+  if (flight.isSupplemental || flight.source === "SYNTHETIC" || !hasCompleteSegments(outboundSegments)) return null;
+  if (tripType === "roundtrip" && !hasCompleteSegments(returnSegments)) return null;
+  const legKey = (leg: FlightSegment[]) => leg.map(({ flightNumber, from, to, departure }) => [flightNumber, from, to, departure]);
+  const outbound = legKey(outboundSegments);
+  const inbound = tripType === "roundtrip" && returnSegments ? legKey(returnSegments) : null;
+  return `${PREFIX}v2:${JSON.stringify([program, cabin, passengers, tripType, outbound, inbound])}`;
 }
 
 export function readSighting(store: KeyValueStore | null, key: string): SeatSighting | null {

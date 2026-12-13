@@ -2,6 +2,8 @@
 // Main orchestration: builds cost comparison, deduplication, ranking, and final recommendations.
 
 import { programCanBook } from "@/lib/alliancePrograms";
+import { isMilesPurchase } from "./milesOption";
+import type { AcquisitionMethod } from "./milesAcquisition";
 import { roundPrice } from "./roundPrice";
 import { getZone } from "./zones";
 import { getAwardTaxes } from "@/data/awardTaxes";
@@ -51,6 +53,8 @@ export interface MilesOption {
   savings: number;                // cashTotal - totalMilesCost (positive = miles cheaper)
 
   confidence: Confidence;         // HIGH / MEDIUM / LOW
+  acquisitionMethod?: AcquisitionMethod;
+  targetMilesRequired?: number;   // award miles when milesRequired counts source points
   transferRatio?: number;         // destination miles per source point
   promoApplied?: string;
   promoSourceUrl?: string;
@@ -334,14 +338,15 @@ export function buildCostOptions(
   // option the user expects. But never override a significantly cheaper program.
   // 5% threshold ensures we show best value while respecting home-carrier when competitive.
   let bestOption: MilesOption | null = null;
-  if (sortedOptions.length > 0) {
-    const cheapestAccessible = sortedOptions.find(
+  const verdictOptions = sortedOptions.filter((option) => !isMilesPurchase(option));
+  if (verdictOptions.length > 0) {
+    const cheapestAccessible = verdictOptions.find(
       (o) => (PROGRAMS_BY_NAME[o.program]?.accessibilityScore ?? 2) <= 2,
     ) ?? null;
 
     // Look for an accessible DIRECT program within 5% of cheapest accessible
     const directAccessible = cheapestAccessible
-      ? (sortedOptions.find(
+      ? (verdictOptions.find(
           (o) =>
             o.type === "DIRECT" &&
             (PROGRAMS_BY_NAME[o.program]?.accessibilityScore ?? 2) <= 2 &&
@@ -349,7 +354,7 @@ export function buildCostOptions(
         ) ?? null)
       : null;
 
-    bestOption = directAccessible ?? cheapestAccessible ?? sortedOptions[0];
+    bestOption = directAccessible ?? cheapestAccessible ?? verdictOptions[0];
     // isBestDeal marks the best available miles option (cheapest accessible program).
     // It is unconditional: it identifies the best miles deal, not whether miles beat cash.
     // The UI must check `recommendation === "USE_MILES"` to decide whether to suggest using miles.
@@ -387,7 +392,7 @@ export function buildCostOptions(
   // Legacy explanation string
   const explanation = bestOption
     ? recommendation === "USE_MILES"
-      ? `Économisez ${Math.round(savings)} en utilisant ${bestOption.program}${bestOption.via ? ` via ${bestOption.via}` : ""} (${bestOption.milesRequired.toLocaleString()} miles + ${bestOption.taxes} taxes = ${bestMilesCost} vs ${cashTotal} cash)`
+      ? `Économisez ${Math.round(savings)} en utilisant ${bestOption.program}${bestOption.via ? ` via ${bestOption.via}` : ""} (${bestOption.milesRequired.toLocaleString()} ${bestOption.type === "TRANSFER" ? "points" : "miles"} + ${bestOption.taxes} taxes = ${bestMilesCost} vs ${cashTotal} cash)`
       : signedSavings < 0
         ? `Le cash est moins cher de ${Math.round(Math.abs(savings))}. Miles coûteraient ${bestMilesCost} vs ${cashTotal} cash.`
         : `Quasi identique — cash légèrement avantageux de ${Math.round(Math.abs(savings))}.`

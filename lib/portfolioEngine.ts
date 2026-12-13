@@ -49,6 +49,7 @@ export function checkPortfolio(
   // A bank-transfer option counts source points: convert it back to programme
   // miles before comparing it with a mileage balance.
   const inProgramMiles = milesOptions.flatMap(option => {
+    if (option.targetMilesRequired !== undefined) return [{ ...option, milesRequired: option.targetMilesRequired }];
     if (option.type !== "TRANSFER" || !option.via || option.via.startsWith("Achat ")) return [option];
     const rule = TRANSFER_BONUSES.find(b => b.from === option.via && b.to === option.program);
     if (!rule) return [];

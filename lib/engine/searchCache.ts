@@ -26,6 +26,9 @@ export function isUsableSearchCache(cached: unknown, now = Date.now()): cached i
   // Older entries lack leg evidence and may include adjusted fares or undated bonus prices.
   return Array.isArray(cached) && cached.length > 0 &&
     cached.every((result) => result?.outboundPriceEvidence && Array.isArray(result.milesOptions)) &&
+    cached.every((result) => [result.bestOption, ...result.milesOptions].every(
+      (option) => !option?.via?.startsWith("Achat ") || !!option.acquisitionMethod,
+    )) &&
     earliestPromotionExpiry(cached) > now;
 }
 

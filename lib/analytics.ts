@@ -50,6 +50,10 @@ export function trackBookClick(params: {
   });
 }
 
+export function trackAwardCheckClick(params: { from: string; to: string; cabin: string; program: string }) {
+  track("Award Check Click", { ...params, route: `${params.from}-${params.to}` });
+}
+
 /** User launches a search */
 export function trackSearch(params: {
   from: string;

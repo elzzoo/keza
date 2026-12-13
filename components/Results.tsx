@@ -479,7 +479,7 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
         </div>
       )}
 
-      {results.length > 0 && !loading && <PaymentPaths results={stopsFiltered} lang={lang} fmt={fmt} searchDate={searchDate} unit={{ code: resolveDisplayCurrency(currency, exchangeRates), toUsd: (v) => convertPrice(v, resolveDisplayCurrency(currency, exchangeRates), "USD", exchangeRates) }} onExclude={(c) => setExcluded(addExcluded(browserStore(), c))} />}
+      {results.length > 0 && !loading && <PaymentPaths results={stopsFiltered} lang={lang} fmt={fmt} unit={{ code: resolveDisplayCurrency(currency, exchangeRates), toUsd: (v) => convertPrice(v, resolveDisplayCurrency(currency, exchangeRates), "USD", exchangeRates) }} onExclude={(c) => setExcluded(addExcluded(browserStore(), c))} />}
 
       {results.length > 0 && !loading && stopsFiltered[0] && <CashAlternatives from={stopsFiltered[0].from} to={stopsFiltered[0].to} lang={lang} />}
 
@@ -665,6 +665,7 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
                 flight={f}
                 lang={lang}
                 formatPrice={formatPrice}
+                searchDate={searchDate}
                 isGlobalBest={i === 0 && tab !== "cash" && sortBy === "value"}
                 cheapestCash={Number.isFinite(cheapestCash) ? cheapestCash : undefined}
               />

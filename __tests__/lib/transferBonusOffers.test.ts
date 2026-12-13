@@ -45,13 +45,13 @@ describe("transfer bonus offers", () => {
     jest.useFakeTimers().setSystemTime(new Date("2026-12-14T23:45:00Z"));
     expect(synthesizeAcquisitionOptions([award], 2500, prices, "US")).toEqual([
       expect.objectContaining({
-        via: "Achat Capital One Miles", transferRatio: 1.15, promoBonusPct: 15,
+        via: "Capital One Miles", acquisitionMethod: "bank_transfer", targetMilesRequired: 115_000, transferRatio: 1.15, promoBonusPct: 15,
         promoValidUntil: "2026-12-14", promoSourceUrl: expect.stringMatching(/^https:/),
       }),
     ]);
     jest.setSystemTime(new Date("2026-12-15T00:00:00Z"));
     expect(synthesizeAcquisitionOptions([award], 2500, prices, "US")).toEqual([
-      expect.objectContaining({ via: "Achat Citi ThankYou", transferRatio: 1 }),
+      expect.objectContaining({ via: "Citi ThankYou", acquisitionMethod: "bank_transfer", transferRatio: 1 }),
     ]);
   });
 

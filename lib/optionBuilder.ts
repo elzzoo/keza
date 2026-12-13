@@ -102,13 +102,14 @@ export function buildOptionExplanation(
   const typeLabel =
     type === "DIRECT"   ? "direct" :
     type === "ALLIANCE" ? "alliance" :
-    via?.startsWith("Achat") ? `achat via ${via}` :
+    via?.startsWith("Achat ") ? via :
     `transfert ${via ?? ""}`;
 
   const milesFormatted = milesRequired.toLocaleString("fr-FR");
   const promoNote = promoApplied ? ` · ${promoApplied}` : "";
 
-  return `${program} (${typeLabel}) · ${milesFormatted} miles + $${taxes} taxes${promoNote}`;
+  const unit = type === "TRANSFER" && !via?.startsWith("Achat ") ? "points" : "miles";
+  return `${program} (${typeLabel}) · ${milesFormatted} ${unit} + $${taxes} taxes${promoNote}`;
 }
 
 // ─── Dynamic engine: per-program regional zone filter ────────────────────────
@@ -239,6 +240,7 @@ export function synthesizeTransferOptions(
       effectivePrices,
     );
     opt.transferRatio = ratio;
+    opt.targetMilesRequired = destMiles;
     if (promoRatio !== undefined) {
       opt.promoApplied = promoApplied;
       opt.promoBonusPct = bonusPct;
@@ -406,46 +408,44 @@ export function synthesizeAcquisitionOptions(
     // TRANSFER options store the SOURCE bank points in milesRequired, not program miles:
     // pricing an acquisition from them under-counts (or over-counts) the miles to buy.
     if (opt.type === "TRANSFER") continue;
-    const acquisition = calculateAcquisitionCost(opt.program, opt.milesRequired, cardMarket).cheapest;
-    if (!acquisition) continue;
+    const { paths } = calculateAcquisitionCost(opt.program, opt.milesRequired, cardMarket);
+    const purchase = paths.find((path) => path.method === "direct_purchase");
+    const transfer = paths.find((path) => path.method === "bank_transfer");
+    for (const acquisition of [transfer, purchase]) {
+      if (!acquisition) continue;
+      const totalAcquisitionCost = acquisition.costUsd + opt.taxes;
+      if (totalAcquisitionCost >= cashTotal) continue;
 
-    const totalAcquisitionCost = acquisition.costUsd + opt.taxes;
+      const via = acquisition.method === "direct_purchase" ? `Achat ${acquisition.source}` : acquisition.source;
+      const milesRequired = acquisition.pointsNeeded ?? opt.milesRequired;
+      const existing = sortedForAcquisition.find((o) => o.program === opt.program && o.via === via);
+      if (existing && existing.totalMilesCost <= totalAcquisitionCost) continue;
 
-    // Only suggest acquisition if it's cheaper than cash
-    if (totalAcquisitionCost >= cashTotal) continue;
-
-    // Don't duplicate if we already have a better option for this program
-    const existingForProgram = sortedForAcquisition.find(
-      o => o.program === opt.program && o.via === `Achat ${acquisition.source}`
-    );
-    if (existingForProgram && existingForProgram.totalMilesCost <= totalAcquisitionCost) continue;
-
-    newOptions.push({
-      type: "TRANSFER",
-      program: opt.program,
-      via: `Achat ${acquisition.source}`,
-      operatingAirline: opt.operatingAirline,
-      milesRequired: opt.milesRequired,
-      taxes: opt.taxes,
-      valuePerMile: roundPrice((acquisition.costUsd / opt.milesRequired) * 100),
-      milesCost: acquisition.costUsd,
-      totalMilesCost: totalAcquisitionCost,
-      savings: roundPrice(cashTotal - totalAcquisitionCost),
-      confidence: "MEDIUM",
-      explanation: buildOptionExplanation("TRANSFER", opt.program, `Achat ${acquisition.source}`, opt.milesRequired, opt.taxes, undefined),
-      isBestDeal: false,
-      chartSource: opt.chartSource,
-      transferRatio: acquisition.transferRatio,
-      ...(acquisition.promoBonusPct !== undefined && {
-        promoApplied: acquisition.promoBonusPct > 0
-          ? `${acquisition.source} bonus ${acquisition.promoBonusPct}%`
-          : undefined,
+      newOptions.push({
+        type: "TRANSFER",
+        acquisitionMethod: acquisition.method,
+        program: opt.program,
+        via,
+        operatingAirline: opt.operatingAirline,
+        milesRequired,
+        targetMilesRequired: acquisition.method === "bank_transfer" ? opt.milesRequired : undefined,
+        taxes: opt.taxes,
+        valuePerMile: roundPrice((acquisition.costUsd / milesRequired) * 100),
+        milesCost: acquisition.costUsd,
+        totalMilesCost: totalAcquisitionCost,
+        savings: roundPrice(cashTotal - totalAcquisitionCost),
+        confidence: "MEDIUM",
+        explanation: buildOptionExplanation("TRANSFER", opt.program, via, milesRequired, opt.taxes, undefined),
+        isBestDeal: false,
+        chartSource: opt.chartSource,
+        transferRatio: acquisition.transferRatio,
+        promoApplied: acquisition.promoBonusPct ? `${acquisition.source} bonus ${acquisition.promoBonusPct}%` : undefined,
         promoBonusPct: acquisition.promoBonusPct,
         promoValidUntil: acquisition.promoValidUntil,
         promoSourceUrl: acquisition.promoSourceUrl,
         promoVerifiedAt: acquisition.promoVerifiedAt,
-      }),
-    });
+      });
+    }
   }
 
   return newOptions;

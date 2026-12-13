@@ -240,6 +240,10 @@ describe("fetchFromDuffel", () => {
                   segments: [
                     {
                       operating_carrier: { iata_code: "AF" },
+                      marketing_carrier: { iata_code: "AF" },
+                      marketing_carrier_flight_number: "006",
+                      origin: { iata_code: "CDG" },
+                      destination: { iata_code: "JFK" },
                       departing_at: "2026-10-10T10:00:00",
                       arriving_at: "2026-10-10T18:10:00",
                     },
@@ -260,6 +264,7 @@ describe("fetchFromDuffel", () => {
         airlines: ["Air France"],
         stops: 0,
         duration: 490,
+        segments: [{ flightNumber: "AF006", from: "CDG", to: "JFK", departure: "2026-10-10T10:00:00" }],
       },
     ]);
   });

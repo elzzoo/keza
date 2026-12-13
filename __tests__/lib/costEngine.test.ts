@@ -150,11 +150,11 @@ describe("disclaimer", () => {
 });
 
 describe("MilesOption.explanation", () => {
-  it("includes program name and miles count", () => {
+  it("includes the program name and the quantity in the option’s unit", () => {
     const { milesOptions } = buildCostOptions(BASE, new Map());
     const fb = milesOptions.find((o) => o.program === "Flying Blue")!;
     expect(fb.explanation).toContain("Flying Blue");
-    expect(fb.explanation).toContain("miles");
+    expect(fb.explanation).toContain(fb.type === "TRANSFER" ? "points" : "miles");
   });
 });
 

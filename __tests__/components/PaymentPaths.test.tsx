@@ -89,7 +89,7 @@ describe("PaymentPaths", () => {
     render(<PaymentPaths results={results} lang="fr" fmt={fmt} />);
 
     expect(screen.getByText("Vérifiez d'abord une place prime")).toBeInTheDocument();
-    expect(screen.getByText(/ne transférez et n'achetez aucun miles/)).toBeInTheDocument();
+    expect(screen.getByText(/vérifiez la disponibilité avant tout transfert ou achat de miles/)).toBeInTheDocument();
   });
 
   it("recommends paying cash when cash costs less than the miles option", () => {
@@ -167,4 +167,40 @@ describe("PaymentPaths bought miles", () => {
     expect(screen.getByText(/non sourcé ni daté/)).toBeInTheDocument();
     expect(screen.getByText("Inconnu")).toBeInTheDocument();
   });
+});
+
+it("does not offer to record a sighting without identifiable flight segments", () => {
+  const results = [makeFlight({ milesOptions: [makeMilesOption("DIRECT", "Flying Blue", 600)] })];
+  render(<PaymentPaths results={results} lang="fr" fmt={fmt} />);
+  expect(screen.queryByRole("button", { name: "J'ai vu une place" })).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("Vérifiez d'abord une place prime");
+});
+
+it("keeps a sighting for the winning itinerary only, including both legs, cabin and passengers", () => {
+  window.localStorage.clear();
+  const outbound = { from: "CDG", to: "JFK", flightNumber: "AF006", departure: "2027-01-15T12:00:00" };
+  const inbound = { from: "JFK", to: "CDG", flightNumber: "AF007", departure: "2027-01-20T21:00:00" };
+  const award = makeFlight({
+    cashCost: 900, passengers: 2, tripType: "roundtrip", returnAirlines: ["Air France"],
+    milesOptions: [makeMilesOption("DIRECT", "Flying Blue", 600)],
+    outboundSegments: [outbound], returnSegments: [inbound],
+  });
+  const cheapestCash = makeFlight({ cashCost: 800 });
+  const { rerender } = render(<PaymentPaths results={[cheapestCash, award]} lang="fr" fmt={fmt} />);
+  expect(screen.getByText(/AF007/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Nombre de places")).toHaveValue(2);
+  fireEvent.click(screen.getByRole("button", { name: "J'ai vu une place" }));
+  expect(screen.getByRole("status")).toHaveTextContent("Place signalée");
+  for (const change of [
+    { outboundSegments: [{ ...outbound, flightNumber: "AF008" }] },
+    { returnSegments: [{ ...inbound, flightNumber: "AF009" }] },
+    { cabin: "business" as const },
+    { passengers: 3 },
+  ]) {
+    rerender(<PaymentPaths results={[cheapestCash, { ...award, ...change }]} lang="fr" fmt={fmt} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Vérifiez d'abord");
+  }
+  rerender(<PaymentPaths results={[cheapestCash, { ...award }]} lang="fr" fmt={fmt} />);
+  expect(screen.getByRole("status")).toHaveTextContent("Place signalée");
+  window.localStorage.clear();
 });

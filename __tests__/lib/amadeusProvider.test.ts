@@ -156,6 +156,7 @@ describe("fetchFromAmadeus — offer parsing", () => {
                     departure: { iataCode: "DSS", at: "2026-09-01T10:00:00" },
                     arrival:   { iataCode: "CDG", at: "2026-09-01T17:30:00" },
                     carrierCode: "AF",
+                    number: "718",
                   },
                 ],
               },
@@ -175,6 +176,7 @@ describe("fetchFromAmadeus — offer parsing", () => {
       airlines: ["Air France"],
       stops: 0,
       duration: 450,
+      segments: [{ flightNumber: "AF718", from: "DSS", to: "CDG", departure: "2026-09-01T10:00:00" }],
     });
   });
 

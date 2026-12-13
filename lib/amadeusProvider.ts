@@ -1,3 +1,4 @@
+import { hasCompleteSegments } from "./engine/types";
 import "server-only";
 import { iataToAirline, VIRTUAL_IATA_CODES } from "./iataAirlines";
 import type { NormalizedFlight } from "./promotions/engine";
@@ -38,6 +39,7 @@ interface AmadeusOfferSegment {
   departure: { iataCode: string; at: string };
   arrival: { iataCode: string; at: string };
   carrierCode: string;
+  number?: string;
   operating?: { carrierCode?: string };
   duration?: string;
 }
@@ -277,6 +279,12 @@ export async function fetchFromAmadeus(
         }
       }
 
+      const identifiedSegments = segments.map((segment) => ({
+        flightNumber: segment.carrierCode && segment.number ? `${segment.carrierCode}${segment.number}` : "",
+        from: segment.departure?.iataCode ?? "",
+        to: segment.arrival?.iataCode ?? "",
+        departure: segment.departure?.at ?? "",
+      }));
       const flight: NormalizedFlight = {
         from,
         to,
@@ -284,6 +292,7 @@ export async function fetchFromAmadeus(
         price: priceUsd / Math.max(1, Math.min(passengers, 9)),
         airlines: resolvedAirlines,
         stops,
+        ...(hasCompleteSegments(identifiedSegments) ? { segments: identifiedSegments } : {}),
       };
       if (duration && duration > 0) flight.duration = duration;
       flights.push(flight);

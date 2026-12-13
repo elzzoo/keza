@@ -139,6 +139,8 @@ export function enrich(
     displayMessage:      comparison.displayMessage,
     disclaimer:          comparison.disclaimer,
     cabinPriceEstimated: outboundCabinEstimated || returnCabinEstimated,
+    outboundSegments: f.segments,
+    returnSegments: returnFlight?.segments,
     outboundPriceEvidence,
     returnPriceEvidence,
     cashPromotions: f.cashPromotions,

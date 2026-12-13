@@ -1,3 +1,4 @@
+import { hasCompleteSegments } from "./engine/types";
 import "server-only";
 import { iataToAirline, VIRTUAL_IATA_CODES } from "./iataAirlines";
 import type { NormalizedFlight } from "./promotions/engine";
@@ -128,6 +129,9 @@ interface DuffelCarrier {
 interface DuffelSegment {
   operating_carrier?: DuffelCarrier;
   marketing_carrier?: DuffelCarrier;
+  marketing_carrier_flight_number?: string;
+  origin?: { iata_code?: string };
+  destination?: { iata_code?: string };
   departing_at?: string;
   arriving_at?: string;
   stops?: unknown[];
@@ -364,6 +368,16 @@ export async function fetchFromDuffel(
       // Skip offers where we cannot identify any airline (all-virtual segments)
       if (resolvedAirlines.length === 0) continue;
 
+      const identifiedSegments = segments.map((segment) => {
+        const carrier = segment.marketing_carrier?.iata_code;
+        const number = segment.marketing_carrier_flight_number;
+        return {
+          flightNumber: carrier && number ? `${carrier}${number}` : "",
+          from: segment.origin?.iata_code ?? "",
+          to: segment.destination?.iata_code ?? "",
+          departure: segment.departing_at ?? "",
+        };
+      });
       const flight: NormalizedFlight = {
         from,
         to,
@@ -371,6 +385,7 @@ export async function fetchFromDuffel(
         price:    quote.priceUsd / passengerList.length,
         airlines: resolvedAirlines,
         stops,
+        ...(hasCompleteSegments(identifiedSegments) ? { segments: identifiedSegments } : {}),
       };
       if (duration && duration > 0) flight.duration = duration;
       if (quote.conversion) flight.priceConversion = quote.conversion;

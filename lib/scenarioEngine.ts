@@ -1,3 +1,4 @@
+import { isMilesPurchase } from "./milesOption";
 // lib/scenarioEngine.ts
 import type { MilesOption } from "./costEngine";
 
@@ -18,9 +19,8 @@ export interface Scenario {
   isBestDeal: boolean;
 }
 
-/** Map MilesOption type to ScenarioType (BUY = TRANSFER via "Achat ...") */
 function toScenarioType(opt: MilesOption): ScenarioType {
-  if (opt.type === "TRANSFER" && opt.via?.startsWith("Achat")) return "BUY";
+  if (isMilesPurchase(opt)) return "BUY";
   return opt.type;
 }
 

@@ -1,3 +1,4 @@
+import { isMilesPurchase } from "./milesOption";
 // lib/paymentPaths.ts
 // Turns search results into ranked "ways to pay" plus an honest verdict.
 import type { FlightResult } from "@/lib/engine/types";
@@ -26,7 +27,7 @@ export interface PaymentPath {
 
 export interface PaymentPathsView {
   bestMilesProgram?: string;
-  route?: { from: string; to: string };
+  bestMiles?: { path: PaymentPath; flight: FlightResult; program: string };
   paths: PaymentPath[]; // cheapest first
   verdict: HonestVerdict | null;
 }
@@ -54,7 +55,7 @@ export interface SeatEvidence {
 export function buildPaymentPaths(
   results: FlightResult[],
   now: Date = new Date(),
-  seatLookup?: (program: string) => SeatEvidence | null,
+  seatLookup?: (program: string, flight: FlightResult) => SeatEvidence | null,
   adjust: BudgetAdjust = NO_ADJUST,
 ): PaymentPathsView {
   const sourced = results.filter((r) => !isIndicative(r) && r.cashCost > 0);
@@ -75,7 +76,7 @@ export function buildPaymentPaths(
   ];
 
   // Best miles option per acquisition type, keeping the flight it belongs to.
-  const bestByType = new Map<string, { r: FlightResult; o: FlightResult["milesOptions"][number] }>();
+  const bestByType = new Map<FlightResult["milesOptions"][number]["type"] | "PURCHASE", { r: FlightResult; o: FlightResult["milesOptions"][number] }>();
   for (const r of sourced) {
     for (const o of r.milesOptions ?? []) {
       if (!(o.totalMilesCost > 0)) continue;
@@ -86,15 +87,16 @@ export function buildPaymentPaths(
       // A cached price built on an expired bonus is no longer trustworthy.
       if (o.promoValidUntil && Date.parse(`${o.promoValidUntil.slice(0, 10)}T23:59:59.999Z`) < now.getTime()) continue;
       // Buying miles outright is a different path from transferring bank points.
-      const bucket = o.type === "TRANSFER" && o.via?.startsWith("Achat") ? "PURCHASE" : o.type;
+      const bucket = isMilesPurchase(o) ? "PURCHASE" : o.type;
       const cur = bestByType.get(bucket);
       if (!cur || o.totalMilesCost < cur.o.totalMilesCost) bestByType.set(bucket, { r, o });
     }
   }
+  let bestMiles: PaymentPathsView["bestMiles"];
   for (const [bucket, { r, o }] of bestByType) {
     const fee = bucket === "PURCHASE" ? (Math.max(0, o.totalMilesCost - (o.taxes || 0)) * adjust.purchaseFeePct) / 100 : 0;
-    paths.push({
-      kind: bucket === "PURCHASE" ? "MILES_PURCHASE" : KIND_BY_TYPE[bucket as keyof typeof KIND_BY_TYPE],
+    const path: PaymentPath = {
+      kind: bucket === "PURCHASE" ? "MILES_PURCHASE" : KIND_BY_TYPE[bucket],
       label: o.via ? `${o.program} (${o.via})` : o.program,
       detail: [...new Set([...(r.airlines ?? []), ...(r.returnAirlines ?? [])])].join(" + "),
       totalUsd: o.totalMilesCost + fee,
@@ -107,25 +109,28 @@ export function buildPaymentPaths(
       promoValidUntil: o.promoValidUntil,
       stops: r.stops,
       airlineCodes: r.airlines ?? [],
-    });
+    };
+    paths.push(path);
+    if (bucket !== "PURCHASE" && (!bestMiles || path.totalUsd < bestMiles.path.totalUsd)) {
+      bestMiles = { path, flight: r, program: o.program };
+    }
   }
   paths.sort((a, b) => a.totalUsd - b.totalUsd);
 
-  const bestMiles = paths.find((p) => p.kind !== "CASH");
-  const seat = bestMiles && seatLookup ? seatLookup(bestMiles.label) : null;
+  const seat = bestMiles && seatLookup ? seatLookup(bestMiles.program, bestMiles.flight) : null;
   const verdict = computeHonestVerdict({
     cashTotal: cheapest.cashCost + adjust.cashExtrasUsd,
-    milesTotalCost: bestMiles?.totalUsd,
-    milesProgram: bestMiles?.label,
+    milesTotalCost: bestMiles?.path.totalUsd,
+    milesProgram: bestMiles?.path.label,
     cashEvidence: cashEvidence(cheapest),
     milesEvidence: "ESTIMATED",
     availability: seat ? "VERIFIED" : "UNKNOWN",
     availabilityCheckedAt: seat?.seenAt,
     seatsAvailable: seat?.seats,
-    promoValidUntil: bestMiles?.promoValidUntil,
-    stops: bestMiles?.stops,
-    travellers: cheapest.passengers,
+    promoValidUntil: bestMiles?.path.promoValidUntil,
+    stops: bestMiles?.path.stops,
+    travellers: bestMiles?.flight.passengers,
     now,
   });
-  return { paths, verdict, bestMilesProgram: bestMiles?.label, route: { from: cheapest.from, to: cheapest.to } };
+  return { paths, verdict, bestMilesProgram: bestMiles?.path.label, bestMiles };
 }

@@ -118,3 +118,13 @@ describe("buildPaymentPaths: same-flight cash", () => {
     expect(miles.sameFlightCashUsd).toBe(900);
   });
 });
+
+it("keeps an unsourced purchase out of the verdict even when it undercuts the transfer", () => {
+  const r = mk({ milesOptions: [
+    opt("TRANSFER", "Avios", 1300, { via: "Amex MR" }),
+    opt("TRANSFER", "Avios", 500, { via: "Achat Avios" }),
+  ] });
+  const view = buildPaymentPaths([r]);
+  expect(view.verdict?.savingsUsd).toBe(700);
+  expect(view.bestMilesProgram).toBe("Avios (Amex MR)");
+});

@@ -36,7 +36,22 @@ export interface LegPriceEvidence {
 }
 
 // ─── Public API surface ──────────────────────────────────────────────────────
+export interface FlightSegment {
+  flightNumber: string;
+  from: string;
+  to: string;
+  departure: string;
+}
+
+export function hasCompleteSegments(segments: FlightSegment[] | undefined): segments is FlightSegment[] {
+  return !!segments?.length && segments.every(({ flightNumber, from, to, departure }) =>
+    !!flightNumber && !!from && !!to && Number.isFinite(Date.parse(departure)),
+  );
+}
+
 export interface FlightResult {
+  outboundSegments?: FlightSegment[];
+  returnSegments?: FlightSegment[];
   from: string;
   to: string;
   price: number;           // per-person outbound price for the requested cabin

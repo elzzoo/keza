@@ -1,7 +1,7 @@
 import { parseJsonPromos, type Promotion } from "./parsers";
 import { redis } from "@/lib/redis";
 import { logError } from "@/lib/logger";
-import type { PriceConversion } from "@/lib/engine/types";
+import type { FlightSegment, PriceConversion } from "@/lib/engine/types";
 
 export const PROMOS_KEY = "keza:promotions";
 // 35-day TTL — cron refreshes every 30 days, giving a 5-day safety window
@@ -43,6 +43,7 @@ export interface NormalizedFlight {
    */
   cabinResolved?: boolean;
   cashPromotions?: Promotion[];
+  segments?: FlightSegment[];
   priceConversion?: PriceConversion;
 }
 

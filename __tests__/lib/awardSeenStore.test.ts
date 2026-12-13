@@ -1,4 +1,5 @@
-import { clearSighting, readSighting, sightingKey, writeSighting, type KeyValueStore } from "@/lib/awardSeenStore";
+import type { FlightResult } from "@/lib/engine/types";
+import { clearSighting, readSighting, itinerarySightingKey, writeSighting, type KeyValueStore } from "@/lib/awardSeenStore";
 
 const mem = (): KeyValueStore => {
   const m = new Map<string, string>();
@@ -6,13 +7,20 @@ const mem = (): KeyValueStore => {
 };
 
 describe("awardSeenStore", () => {
-  const ctx = { date: "2027-01-08", cabin: "economy", tripType: "roundtrip", passengers: 2 };
-  const key = sightingKey("cdg", "bkk", "Avios", ctx);
-  it("scopes a sighting to the exact trip", () => {
-    expect(sightingKey("CDG", "BKK", "Avios", { ...ctx, date: "2027-02-01" })).not.toBe(key);
-    expect(sightingKey("CDG", "BKK", "Avios", { ...ctx, cabin: "business" })).not.toBe(key);
-    expect(sightingKey("CDG", "BKK", "Avios", { ...ctx, tripType: "oneway" })).not.toBe(key);
-    expect(sightingKey("CDG", "BKK", "Avios", { ...ctx, passengers: 1 })).not.toBe(key);
+  const outboundSegments = [{ flightNumber: "AF006", from: "CDG", to: "JFK", departure: "2027-01-08T15:00:00" }];
+  const returnSegments = [{ flightNumber: "AF007", from: "JFK", to: "CDG", departure: "2027-02-01T23:00:00" }];
+  const flight = { cabin: "economy", tripType: "roundtrip", passengers: 2, outboundSegments, returnSegments } as FlightResult;
+  const key = itinerarySightingKey(flight, "Flying Blue")!;
+  it("scopes a sighting to the exact flights, cabin, group and program", () => {
+    expect(key).toBeTruthy();
+    expect(itinerarySightingKey({ ...flight, cabin: "business" }, "Flying Blue")).not.toBe(key);
+    expect(itinerarySightingKey({ ...flight, passengers: 1 }, "Flying Blue")).not.toBe(key);
+    expect(itinerarySightingKey(flight, "Delta SkyMiles")).not.toBe(key);
+    expect(itinerarySightingKey({
+      ...flight, returnSegments: [{ ...returnSegments[0], departure: "2027-02-02T23:00:00" }],
+    }, "Flying Blue")).not.toBe(key);
+    expect(itinerarySightingKey({ ...flight, returnSegments: undefined }, "Flying Blue")).toBeNull();
+    expect(itinerarySightingKey({ ...flight, outboundSegments: undefined }, "Flying Blue")).toBeNull();
   });
   it("round-trips a sighting", () => {
     const s = mem();
