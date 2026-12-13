@@ -5,7 +5,7 @@
 
 import crypto from "crypto";
 import { z } from "zod";
-import { redis, strictRedisSetIfValue } from "@/lib/redis";
+import { redis, strictRedisGet, strictRedisSetIfValue } from "@/lib/redis";
 import * as Sentry from "@sentry/nextjs";
 import { SITE_URL } from "@/lib/siteConfig";
 
@@ -50,6 +50,24 @@ export async function grantPro(email: string, subscriptionId: string): Promise<v
   if (await redis.set(PRO_KEY(email), subscriptionId) !== "OK") {
     throw new Error("Redis did not confirm Pro subscription write");
   }
+}
+
+// An end event can overtake a retried activation: remember when each subscription ended.
+const ENDED_KEY = (subscriptionId: string) => `keza:pro:ended:${subscriptionId}`;
+const ENDED_TTL_SECONDS = 400 * 24 * 60 * 60;
+
+export async function markSubscriptionEnded(subscriptionId: string, updatedAt?: string): Promise<void> {
+  const at = Date.parse(updatedAt ?? "") || Date.now();
+  if (await redis.set(ENDED_KEY(subscriptionId), at, { ex: ENDED_TTL_SECONDS }) !== "OK") {
+    throw new Error("Redis did not confirm the subscription end");
+  }
+}
+
+/** True when the event is not newer than the recorded end of this subscription. */
+export async function endedSince(subscriptionId: string, updatedAt?: string): Promise<boolean> {
+  const endedAt = await strictRedisGet<number>(ENDED_KEY(subscriptionId));
+  if (endedAt === null || endedAt === undefined) return false;
+  return !(Date.parse(updatedAt ?? "") > Number(endedAt));
 }
 
 /** Remove Pro status on cancellation / expiry. */
@@ -254,6 +272,7 @@ export interface LemonWebhookPayload {
       user_email: string;
       status: string; // "active" | "cancelled" | "expired" | "paused" | "past_due"
       ends_at: string | null;
+      updated_at?: string;
     };
   };
 }
@@ -269,6 +288,7 @@ export const lemonWebhookPayloadSchema = z.object({
       user_email: z.string().email(),
       status: z.enum(["active", "cancelled", "expired", "paused", "past_due"]),
       ends_at: z.string().nullable(),
+      updated_at: z.string().optional(),
     }),
   }),
 });

@@ -10,6 +10,8 @@ import { getManageAlertsEmail, verifyManageAlertsToken } from "@/lib/alertTokens
 import { rateLimitResponse } from "@/lib/ratelimit";
 import { isValidEmail, isValidIata, isValidCabin, isValidPrice } from "@/lib/validate";
 import { checkProAccess } from "@/lib/proAccess";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { getReferralCredits, processReferralConversion } from "@/lib/referral";
 import { logError } from "@/lib/logger";
 
@@ -87,7 +89,14 @@ export async function POST(req: NextRequest) {
     ]);
     const activeExisting = existing.filter((a) => a.active);
     const effectiveLimit = FREE_ALERT_LIMIT + referralCredits;
-    if (!proAccess.isActive && activeExisting.length >= effectiveLimit) {
+    // A trial lifts the quota only for the signed-in owner of the address:
+    // anyone can type someone else's email.
+    let unlimited = proAccess.isPro;
+    if (!unlimited && proAccess.hasTrial && activeExisting.length >= effectiveLimit) {
+      const session = await getServerSession(authOptions).catch(() => null);
+      unlimited = session?.user?.email?.toLowerCase() === email.trim().toLowerCase();
+    }
+    if (!unlimited && activeExisting.length >= effectiveLimit) {
       return NextResponse.json(
         {
           error: `Limite atteinte (${effectiveLimit} alertes maximum). Parrainez des amis ou passez en Pro pour débloquer plus d'alertes.`,

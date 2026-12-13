@@ -2,6 +2,8 @@
 
 const mockGrantPro = jest.fn();
 const mockRevokePro = jest.fn();
+const mockMarkEnded = jest.fn();
+const mockEndedSince = jest.fn();
 const mockVerify = jest.fn();
 const mockDiscord = jest.fn();
 const mockTrack = jest.fn();
@@ -14,6 +16,8 @@ jest.mock("@/lib/lemonsqueezy", () => ({
   verifyLemonWebhook: (...args: unknown[]) => mockVerify(...args),
   grantPro: (...args: unknown[]) => mockGrantPro(...args),
   revokePro: (...args: unknown[]) => mockRevokePro(...args),
+  markSubscriptionEnded: (...args: unknown[]) => mockMarkEnded(...args),
+  endedSince: (...args: unknown[]) => mockEndedSince(...args),
   logSubscriptionEvent: (...args: unknown[]) => mockLogSubscriptionEvent(...args),
   lemonWebhookPayloadSchema: {
     parse: (data: unknown) => data,
@@ -67,6 +71,8 @@ beforeEach(() => {
   mockVerify.mockReturnValue(true);
   mockGrantPro.mockResolvedValue(undefined);
   mockRevokePro.mockResolvedValue(true);
+  mockMarkEnded.mockResolvedValue(undefined);
+  mockEndedSince.mockResolvedValue(false);
   mockDiscord.mockResolvedValue(undefined);
   mockTrack.mockResolvedValue(undefined);
   mockRedisSet.mockResolvedValue("OK");
@@ -138,5 +144,20 @@ describe("POST /api/webhooks/lemonsqueezy", () => {
     });
     const res = await POST(req);
     expect(res.status).toBe(400);
+  });
+});
+
+describe("events arriving out of order", () => {
+  it("records the end of a subscription even before it was ever activated", async () => {
+    mockRevokePro.mockResolvedValue(false);
+    await POST(makeRequest({ ...BASE_PAYLOAD, meta: { ...BASE_PAYLOAD.meta, event_name: "subscription_expired" } }));
+    expect(mockMarkEnded).toHaveBeenCalledWith("sub_123", undefined);
+  });
+
+  it("does not restore Pro from an activation retried after the end", async () => {
+    mockEndedSince.mockResolvedValue(true);
+    const res = await POST(makeRequest(BASE_PAYLOAD));
+    expect(res.status).toBe(200);
+    expect(mockGrantPro).not.toHaveBeenCalled();
   });
 });

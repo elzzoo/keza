@@ -4,6 +4,8 @@ import {
   verifyLemonWebhook,
   grantPro,
   revokePro,
+  markSubscriptionEnded,
+  endedSince,
   logSubscriptionEvent,
   lemonWebhookPayloadSchema,
   type LemonWebhookPayload,
@@ -45,6 +47,7 @@ export async function POST(req: NextRequest) {
     const eventName = payload.meta.event_name;
     const subscriptionId = payload.data.id;
     const status = payload.data.attributes.status;
+    const updatedAt = payload.data.attributes.updated_at;
 
     // Resolve email: prefer custom_data (set at checkout), fallback to user_email
     const email =
@@ -59,6 +62,7 @@ export async function POST(req: NextRequest) {
       switch (eventName) {
         case "subscription_created":
         case "subscription_resumed":
+          if (await endedSince(subscriptionId, updatedAt)) break;
           await grantPro(email, subscriptionId);
           logSubscriptionEvent("created", { subscriptionId });
           trackServerEvent("Pro Subscription Created", {
@@ -93,9 +97,11 @@ export async function POST(req: NextRequest) {
         case "subscription_updated":
           // Active stays Pro, cancelled/expired lose Pro
           if (status === "active") {
+            if (await endedSince(subscriptionId, updatedAt)) break;
             await grantPro(email, subscriptionId);
             logSubscriptionEvent("updated", { subscriptionId, status });
           } else if (status === "cancelled" || status === "expired") {
+            await markSubscriptionEnded(subscriptionId, updatedAt);
             if (!await revokePro(email, subscriptionId)) break;
             logSubscriptionEvent("updated", { subscriptionId, status });
           }
@@ -103,6 +109,7 @@ export async function POST(req: NextRequest) {
 
         case "subscription_cancelled":
         case "subscription_expired":
+          await markSubscriptionEnded(subscriptionId, updatedAt);
           if (!await revokePro(email, subscriptionId)) break;
           logSubscriptionEvent("cancelled", { subscriptionId, eventName });
           trackServerEvent("Pro Subscription Cancelled", {
@@ -121,6 +128,7 @@ export async function POST(req: NextRequest) {
           break;
 
         case "subscription_paused":
+          await markSubscriptionEnded(subscriptionId, updatedAt);
           if (!await revokePro(email, subscriptionId)) break;
           logSubscriptionEvent("cancelled", { subscriptionId, eventName });
           break;

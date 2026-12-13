@@ -30,6 +30,10 @@ jest.mock("@/lib/lemonsqueezy", () => ({
   getTrialStatus: jest.fn(async () => null),
 }));
 
+const mockSession = jest.fn();
+jest.mock("next-auth", () => ({ getServerSession: () => mockSession() }));
+jest.mock("@/lib/auth", () => ({ authOptions: {}, safeCompare: (a: string, b: string) => a === b, hasCronSecret: () => false }));
+
 jest.mock("@/lib/referral", () => ({
   getReferralCredits: jest.fn(async () => 0),
   processReferralConversion: jest.fn(),
@@ -48,7 +52,21 @@ describe("POST /api/alerts with milesAlert", () => {
     jest.clearAllMocks();
   });
 
+  it("does not lift the quota for a visitor who typed someone else's address", async () => {
+    mockSession.mockResolvedValue({ user: { email: "attacker@example.com" } });
+    jest.mocked(getAlertsByEmail).mockResolvedValueOnce(
+      Array.from({ length: 3 }, () => ({ active: true, from: "CDG", to: "JFK" })) as Awaited<ReturnType<typeof getAlertsByEmail>>,
+    );
+    jest.mocked(getTrialStatus).mockResolvedValueOnce({ createdAt: new Date(0).toISOString(), expiresAt: new Date(Date.now() + 60000).toISOString() });
+    const response = await POST(new NextRequest("http://localhost/api/alerts", {
+      method: "POST",
+      body: JSON.stringify({ email: "user@example.com", from: "SIN", to: "LAX", currentPrice: 500 }),
+    }));
+    expect(response.status).toBe(429);
+  });
+
   it.each([true, false])("applies the paid quota only while the trial is active (%s)", async (active) => {
+    mockSession.mockResolvedValue({ user: { email: "user@example.com" } });
     jest.mocked(getAlertsByEmail).mockResolvedValueOnce(
       Array.from({ length: 3 }, () => ({ active: true, from: "CDG", to: "JFK" })) as Awaited<ReturnType<typeof getAlertsByEmail>>,
     );

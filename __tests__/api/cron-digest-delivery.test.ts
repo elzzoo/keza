@@ -228,3 +228,29 @@ describe("digest cron delivery", () => {
     expect(claims.size).toBe(0);
   });
 });
+
+it("still sends the complete digest on replay after a partial one", async () => {
+  claims.clear();
+  jest.clearAllMocks();
+  jest.useFakeTimers().setSystemTime(new Date("2026-11-05T10:00:00Z"));
+  process.env.TRAVELPAYOUTS_TOKEN = "test-token";
+  process.env.RESEND_API_KEY = "re_test";
+  mockGetAllActiveRoutes.mockResolvedValue(["DSS:CDG", "CDG:JFK"]);
+  mockGetAlertsByRoute.mockImplementation(async (from: string) => [
+    { id: from, email: "both@example.com", active: true, cabin: "economy", notifFrequency: "daily" },
+  ]);
+  let down = true;
+  mockFetchCalendarPrices.mockImplementation(async (from: string) => {
+    if (from === "DSS" && down) throw new Error("supplier down");
+    return [{ date: "2026-11-20", price: 400 }];
+  });
+  mockSendDigestEmail.mockResolvedValue(true);
+  mockUpdateAlertAfterCheck.mockResolvedValue(undefined);
+  const request = new NextRequest("http://localhost/api/cron/digest");
+  await GET(request);
+  down = false;
+  await GET(request);
+  await GET(request);
+  expect(mockSendDigestEmail.mock.calls.map((call) => (call[1] as unknown[]).length)).toEqual([1, 2]);
+  jest.useRealTimers();
+});

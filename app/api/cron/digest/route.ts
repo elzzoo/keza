@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { observeDailyCron } from "@/lib/observedCron";
-import { claimCronEmail, confirmCronEmail, releaseRejectedCronEmail } from "@/lib/cronEmailClaim";
+import { claimCronEmail, isSentMarker, confirmCronEmail, releaseRejectedCronEmail } from "@/lib/cronEmailClaim";
 import { DefinitiveEmailRejectionError } from "@/lib/emailDeliveryError";
 import { createHash } from "node:crypto";
 import {
@@ -17,7 +17,7 @@ import { notifyCronSummary } from "@/lib/discord";
 import { logError } from "@/lib/logger";
 import { trackServerEvent } from "@/lib/analytics";
 import * as Sentry from "@sentry/nextjs";
-import { redis } from "@/lib/redis";
+import { redis, strictRedisGet } from "@/lib/redis";
 import { DEALS_KEY } from "@/lib/redisKeys";
 import type { LiveDeal } from "@/lib/dealsEngine";
 
@@ -70,6 +70,10 @@ async function runDailyCron(req: NextRequest) {
 
     const routes = await getAllActiveRoutes({ strictRedisFallback: true });
     const sourceErrors: string[] = [];
+    const unpricedRoutes = new Set<string>();
+    let alertsUnreadable = false;
+    // Recipients whose digest is missing a route today.
+    const incomplete = new Set<string>();
 
     // 1. Batch-fetch alerts for all routes in parallel (avoid sequential fetches)
     const routeToAlerts = await Promise.all(
@@ -81,6 +85,7 @@ async function runDailyCron(req: NextRequest) {
           return [routeKey, alerts];
         } catch {
           sourceErrors.push(`${routeKey}: alerts unavailable`);
+          alertsUnreadable = true;
           return [routeKey, [] as PriceAlert[]];
         }
       })
@@ -109,6 +114,7 @@ async function runDailyCron(req: NextRequest) {
         ]);
         if (firstMonth.status === "rejected" || secondMonth.status === "rejected") {
           sourceErrors.push(`${routeKey}: calendar unavailable`);
+          unpricedRoutes.add(routeKey);
           continue;
         }
 
@@ -121,6 +127,7 @@ async function runDailyCron(req: NextRequest) {
         routePrices.set(routeKey as string, Math.min(...allPrices));
       } catch {
         sourceErrors.push(`${routeKey}: calendar unavailable`);
+        unpricedRoutes.add(routeKey as string);
       }
     }
 
@@ -129,7 +136,12 @@ async function runDailyCron(req: NextRequest) {
 
     for (const [routeKey, alerts] of routeToAlerts) {
       const cheapest = routePrices.get(routeKey as string);
-      if (cheapest === undefined) continue;
+      if (cheapest === undefined) {
+        if (unpricedRoutes.has(routeKey as string)) {
+          for (const alert of alerts as PriceAlert[]) incomplete.add(alert.email);
+        }
+        continue;
+      }
 
       for (const alert of alerts as PriceAlert[]) {
         if (!alert.active) continue;
@@ -158,7 +170,14 @@ async function runDailyCron(req: NextRequest) {
     for (const [email, items] of Array.from(byEmail)) {
       try {
         const recipient = createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
-        const claimKey = `cron:email:digest:${today.toISOString().slice(0, 10)}:${recipient}`;
+        const fullKey = `cron:email:digest:${today.toISOString().slice(0, 10)}:${recipient}`;
+        // A partial digest has its own claim, so a replay can still send the complete one.
+        const partial = alertsUnreadable || incomplete.has(email);
+        if (partial && isSentMarker(await strictRedisGet<unknown>(fullKey))) {
+          alreadySent++;
+          continue;
+        }
+        const claimKey = partial ? `${fullKey}:partial` : fullKey;
         const claim = await claimCronEmail(claimKey);
         if (claim.status === "sent") {
           alreadySent++;

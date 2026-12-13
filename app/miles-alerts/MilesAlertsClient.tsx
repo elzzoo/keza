@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -81,6 +81,9 @@ export function MilesAlertsClient({ initialLang = "fr" }: MilesAlertsClientProps
     localStorage.removeItem(`keza:miles-alerts:token:${forEmail.toLowerCase().trim()}`);
   };
 
+  // Kept when the first load fails, since the link is already gone from the address bar.
+  const linkToken = useRef<string | null>(null);
+
   const loadAlerts = async (token: string) => {
     const res = await fetch("/api/miles-alerts", {
       headers: { Authorization: `Bearer ${token}` },
@@ -102,6 +105,7 @@ export function MilesAlertsClient({ initialLang = "fr" }: MilesAlertsClientProps
     const emailParam = params.get("email");
     const tokenParam = params.get("token");
     if (!tokenParam) return;
+    linkToken.current = tokenParam;
 
     const normalizedEmail = emailParam?.toLowerCase().trim();
     if (normalizedEmail) setEmail(normalizedEmail);
@@ -144,7 +148,7 @@ export function MilesAlertsClient({ initialLang = "fr" }: MilesAlertsClientProps
 
     setAlerts([]);
     setSearched(false);
-    const token = getStoredToken(email);
+    const token = getStoredToken(email) ?? linkToken.current;
     if (!token) {
       setLoading(true);
       try {
@@ -165,6 +169,7 @@ export function MilesAlertsClient({ initialLang = "fr" }: MilesAlertsClientProps
       await loadAlerts(token);
     } catch (error) {
       if (error instanceof AlertAccessDenied) {
+        linkToken.current = null;
         clearStoredToken(email);
         try {
           await requestManageLink(email);
