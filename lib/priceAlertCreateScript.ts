@@ -55,8 +55,8 @@ if ARGV[6] == '1' and duplicate then return {'duplicate', duplicate} end
 if redis.call('EXISTS', KEYS[1]) == 1 then error('Alert ID already exists') end
 
 local routeIds, legacyRoute = readIndex(KEYS[3])
-local routeKind = redis.call('TYPE', KEYS[4]).ok
-if routeKind ~= 'set' and routeKind ~= 'none' then error('Invalid active routes index type') end
+-- The global route list can still be a legacy JSON array too.
+local allRoutes, legacyAll = readIndex(KEYS[4])
 
 local function appendedJson(values)
   values[#values + 1] = alert.id
@@ -77,6 +77,17 @@ end
 redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[3])
 writeIndex(KEYS[2], emailJson)
 writeIndex(KEYS[3], routeJson)
-redis.call('SADD', KEYS[4], ARGV[4])
+if legacyAll then
+  local known = false
+  for _, known_route in ipairs(allRoutes) do
+    if known_route == ARGV[4] then known = true end
+  end
+  if not known then
+    allRoutes[#allRoutes + 1] = ARGV[4]
+    redis.call('SET', KEYS[4], cjson.encode(allRoutes))
+  end
+else
+  redis.call('SADD', KEYS[4], ARGV[4])
+end
 return {'created', count}
 `;
