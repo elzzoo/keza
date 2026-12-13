@@ -45,9 +45,9 @@ Reste sans accord : mesure de performance mobile (P2-05), decoupage de `lib/aler
 | V-02 | fait 13/12 | Essai Pro renouvelable (ancien P0-02). | auth |
 | V-03 | fait 13/12, a surveiller le 14/12 | Cron qui annonce un succes avant confirmation (ancien P0-03, correctif `fa85eec` pret). | emails |
 | V-04 | P1 | Webhook Pro : mise a jour perdue possible ; checkout sans session. **Déduplication des livraisons identiques validée en Jest, déploiement en attente.** | paiements |
-| V-05 | P1 | Alertes au nom d'un tiers, push vers URL arbitraire, emails dans les URL. **fait en partie 13/12 (preuve d'adresse a la creation et quota atomique restants).** **Quota atomique et double opt-in des alertes prix implémentés localement ; vérification en production en attente.** | auth, base, emails |
+| V-05 | P1 | Alertes au nom d'un tiers, push vers URL arbitraire, emails dans les URL. **fait en partie 13/12 (preuve d'adresse a la creation et quota atomique restants).** **Quota atomique et double opt-in des alertes prix implémentés localement ; vérification en production en attente.** **preuve d'adresse (double opt-in) livree 13/12 ; envoi reel a confirmer par le proprietaire.** | auth, base, emails |
 | V-06 | P1 | `/api/health` peut envoyer un email ; sauvegarde et restauration d'alertes non prouvees. **fait en partie 13/12 (sauvegarde/restauration non prouvee).** **restauration testee hors ligne 13/12 ; a repeter sur une vraie base.** | base, emails |
-| V-07 | P1 | Alertes "sieges" et "miles" qui ne surveillent pas des places prime : renommer (autonome) puis refaire (base). **libelles corriges 13/12 (surveillance reelle a construire).** | base |
+| V-07 | P1 | Alertes "sieges" et "miles" qui ne surveillent pas des places prime : renommer (autonome) puis refaire (base). **libelles corriges 13/12 (surveillance reelle a construire).** **Surveillance reelle bloquee : aucune source de disponibilite prime (accord fournisseur requis).** | base |
 
 ### Decisions exterieures
 
