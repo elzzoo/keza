@@ -1,7 +1,7 @@
-import { copyFileSync, chmodSync, existsSync, mkdirSync } from "fs";
+import { copyFileSync, chmodSync, existsSync, mkdirSync, statSync } from "fs";
 
-// Skip if not in a git repo (e.g. Vercel build environment)
-if (!existsSync(".git")) process.exit(0);
+// Skip outside a git repo (Vercel builds) and in linked worktrees, where .git is a file
+if (!existsSync(".git") || !statSync(".git").isDirectory()) process.exit(0);
 
 mkdirSync(".git/hooks", { recursive: true });
 copyFileSync("scripts/pre-push", ".git/hooks/pre-push");
