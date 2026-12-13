@@ -51,7 +51,10 @@ export interface MilesOption {
   savings: number;                // cashTotal - totalMilesCost (positive = miles cheaper)
 
   confidence: Confidence;         // HIGH / MEDIUM / LOW
+  transferRatio?: number;         // destination miles per source point
   promoApplied?: string;
+  promoSourceUrl?: string;
+  promoVerifiedAt?: string;
   promoBonusPct?: number;         // running transfer bonus, e.g. 40
   promoValidUntil?: string;       // ISO date, last day of that bonus
   explanation: string;     // e.g. "Flying Blue direct · 30 000 miles + $300 taxes"

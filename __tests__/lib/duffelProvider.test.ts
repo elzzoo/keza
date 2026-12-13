@@ -278,3 +278,20 @@ describe("fetchFromDuffel — group fares", () => {
     expect(result[0].price).toBe(200);
   });
 });
+
+it("refreshes cached rates in the same process once their TTL elapses", async () => {
+  const provider = await import("@/lib/duffelProvider");
+  const rates = { USD: 1, EUR: 0.9, GBP: 0.79, XOF: 605, CAD: 1.36, AUD: 1.53 };
+  const clock = jest.spyOn(Date, "now").mockReturnValue(0);
+  try {
+    mockRedisGet.mockResolvedValue(rates);
+    expect(await provider.toUsd("1000", "EUR")).toBe(1111.11);
+    mockRedisGet.mockResolvedValue({ ...rates, EUR: 1 });
+    clock.mockReturnValue(60_000);
+    expect(await provider.toUsd("1000", "EUR")).toBe(1111.11);
+    clock.mockReturnValue(5 * 60_000);
+    expect(await provider.toUsd("1000", "EUR")).toBe(1000);
+  } finally {
+    clock.mockRestore();
+  }
+});

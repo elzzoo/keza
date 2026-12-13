@@ -1,4 +1,4 @@
-import { listAlliancePrograms } from "@/lib/alliancePrograms";
+import { listAlliancePrograms, programCanBook } from "@/lib/alliancePrograms";
 import type { FlightResult } from "@/lib/engine/types";
 
 const o = (program: string, type: string, total: number, via?: string) => ({ program, type, totalMilesCost: total, via }) as never;
@@ -31,4 +31,12 @@ describe("listAlliancePrograms", () => {
     expect(v.rows).toHaveLength(1);
     expect(v.rows[0].purchase).toBe(true);
   });
+});
+
+it.each([
+  ["British Airways", "Air Senegal"],
+  ["Air Senegal", "British Airways"],
+])("rejects an incompatible segment even alongside an independent carrier (%s, %s)", (first, second) => {
+  expect(programCanBook("Flying Blue", [first, second])).toBe(false);
+  expect(programCanBook("Flying Blue", ["Air France", "Air Senegal"])).toBe(true);
 });

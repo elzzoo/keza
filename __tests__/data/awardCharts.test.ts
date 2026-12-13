@@ -70,3 +70,10 @@ describe("getMilesRequired", () => {
     expect(premium.source).toBe("REAL");
   });
 });
+
+it("keeps first-class extrapolations distinct from recorded business awards", () => {
+  const business = getMilesRequired("Flying Blue", "EUROPE", "NORTH_AMERICA", "business", "oneway", 1);
+  expect(business.source).toBe("REAL");
+  expect(getMilesRequired("Flying Blue", "EUROPE", "NORTH_AMERICA", "first", "oneway", 1))
+    .toEqual({ miles: Math.round(business.miles * 1.5), source: "ESTIMATE" });
+});

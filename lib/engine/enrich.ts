@@ -3,13 +3,25 @@ import type { NormalizedFlight } from "../promotions/engine";
 import { buildCostOptions } from "../costEngine";
 import type { FlightInput } from "../costEngine";
 import { optimizeMiles } from "../optimizer";
-import type { Cabin, TripType, FlightResult, Stops } from "./types";
+import type { Cabin, TripType, FlightResult, LegPriceEvidence, Stops } from "./types";
 import { CABIN_MULTIPLIER } from "./types";
 import { buildAviasalesUrl } from "./travelpayouts";
 import { roundPrice } from "../roundPrice";
 import type { CardMarket } from "../cardMarket";
 
 export { CABIN_MULTIPLIER };
+
+const PRICE_CONFIDENCE_RANK = { ESTIMATED: 0, LOW: 1, HIGH: 2 };
+
+function legPriceEvidence(flight: NormalizedFlight, cabinEstimated: boolean): LegPriceEvidence {
+  return {
+    source: flight.source,
+    confidence: cabinEstimated || flight.isSupplemental || flight.source === "SYNTHETIC"
+      ? "ESTIMATED"
+      : flight.priceConfidence,
+    conversion: flight.priceConversion,
+  };
+}
 
 // ─── Enrich a single flight into a FlightResult ──────────────────────────────
 
@@ -95,12 +107,17 @@ export function enrich(
 
   const optimization = optimizeMiles(f.airlines, userPrograms);
 
-  // When cash price is estimated (no real Duffel cabin price), the miles-vs-cash
-  // comparison is unreliable — downgrade USE_MILES/USE_CASH to the neutral
-  // IF_HAVE_MILES so the UI doesn't show a confident "save XXX€" claim built
-  // on a multiplied economy fare.
-  const priceIsEstimate = !f.cabinResolved && cabin !== "economy";
-  const safeRecommendation = priceIsEstimate ? "IF_HAVE_MILES" : comparison.recommendation;
+  const outboundCabinEstimated = !f.cabinResolved && cabin !== "economy";
+  const returnCabinEstimated = !!returnFlight && !returnFlight.cabinResolved && cabin !== "economy";
+  const outboundPriceEvidence = legPriceEvidence(f, outboundCabinEstimated);
+  const returnPriceEvidence = returnFlight && legPriceEvidence(returnFlight, returnCabinEstimated);
+  const confidenceRank = (leg: LegPriceEvidence) => leg.confidence ? PRICE_CONFIDENCE_RANK[leg.confidence] : 1;
+  const weakestEvidence = returnPriceEvidence && confidenceRank(returnPriceEvidence) < confidenceRank(outboundPriceEvidence)
+    ? returnPriceEvidence
+    : outboundPriceEvidence;
+  const priceIsEstimate = weakestEvidence.confidence === "ESTIMATED";
+  const totalIsUnverified = priceIsEstimate || (returnPriceEvidence && weakestEvidence.confidence !== "HIGH");
+  const safeRecommendation = totalIsUnverified ? "IF_HAVE_MILES" : comparison.recommendation;
 
   const result: FlightResult = {
     from: f.from,
@@ -122,18 +139,20 @@ export function enrich(
     explanation:         comparison.explanation,
     displayMessage:      comparison.displayMessage,
     disclaimer:          comparison.disclaimer,
-    // cabinPriceEstimated: true only when we applied a multiplier estimate.
-    // Duffel flights (cabinResolved) already carry the real cabin price.
-    cabinPriceEstimated: priceIsEstimate,
+    cabinPriceEstimated: outboundCabinEstimated || returnCabinEstimated,
+    outboundPriceEvidence,
+    returnPriceEvidence,
+    cashPromotions: f.cashPromotions,
+    returnCashPromotions: returnFlight?.cashPromotions,
     searchId:            "",   // filled by caller; placeholder here
     optimization,
   };
 
   if (priceIsEstimate) result.priceIsEstimate = true;
 
-  if (f.isSupplemental)    result.isSupplemental    = true;
+  if (f.isSupplemental || returnFlight?.isSupplemental) result.isSupplemental = true;
   if (f.source)            result.source            = f.source;
-  if (f.priceConfidence)   result.priceConfidence   = f.priceConfidence;
+  result.priceConfidence = weakestEvidence.confidence;
 
   if (returnPrice !== undefined) {
     result.returnPrice    = returnPrice;

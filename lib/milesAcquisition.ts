@@ -33,6 +33,10 @@ export interface AcquisitionPath {
   pointsNeeded?: number;
   /** Transfer ratio (only for bank_transfer, e.g. 1:1 = 1.0) */
   transferRatio?: number;
+  promoBonusPct?: number;
+  promoValidUntil?: string;
+  promoSourceUrl?: string;
+  promoVerifiedAt?: string;
   /** Notes / caveats */
   note?: string;
 }
@@ -277,11 +281,12 @@ export function calculateAcquisitionCost(
   }
 
   // ── Path 2: Bank point transfers ─────────────────────────────────────
+  const now = new Date();
   for (const bank of data.transferPartnersFrom) {
     if (!isBankAvailable(bank, cardMarket)) continue;
     const from = BONUS_SOURCE_NAMES[bank] ?? bank;
     const bonus = TRANSFER_BONUSES.find(
-      (b) => b.from === from && b.to === program && isPromoActive(b),
+      (b) => b.from === from && b.to === program && isPromoActive(b, now),
     );
     const ratio = bonus?.promoRatio ?? data.transferRatios?.[bank] ?? 1.0;
     const pointsNeeded = Math.ceil(milesNeeded / ratio);
@@ -299,6 +304,12 @@ export function calculateAcquisitionCost(
       costPer1000: roundPrice(effectiveCostPer1000),
       pointsNeeded,
       transferRatio: ratio,
+      ...(bonus && {
+        promoBonusPct: Math.round((ratio / bonus.baseRatio - 1) * 100),
+        promoValidUntil: bonus.promoValidUntil,
+        promoSourceUrl: bonus.promoSourceUrl,
+        promoVerifiedAt: bonus.promoVerifiedAt,
+      }),
       note:
         ratio < 1
           ? `Transfer ratio ${Math.round(1 / ratio)}:1 (${Math.round(1 / ratio)} bank points = 1 mile)`

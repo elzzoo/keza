@@ -1,6 +1,7 @@
 import "server-only";
 import { iataToAirline, VIRTUAL_IATA_CODES } from "./iataAirlines";
 import type { NormalizedFlight } from "./promotions/engine";
+import type { PriceConversion } from "./engine/types";
 import { redis } from "@/lib/redis";
 import { logError, logWarn } from "@/lib/logger";
 import { roundPrice } from "@/lib/roundPrice";
@@ -74,38 +75,48 @@ const FX_FALLBACK_TO_USD: Record<string, number> = {
   NGN: 0.00065,
 };
 
-/** Cached live rates — lazy-loaded once per Lambda warm start. */
-let _liveRatesCache: Record<string, number> | null = null;
+const FX_MEMORY_TTL_MS = 5 * 60_000;
+let liveRatesCache: { rates: Record<string, number>; loadedAt: number } | undefined;
 
 /**
- * Return a map of currency → USD conversion rate.
- * Tries the Redis cache (written by /api/forex every 12 h) first; falls
- * back to the hardcoded table if Redis is unavailable.
+ * Read rates written by the forex endpoint, with a short in-process cache.
  */
-async function getFxRates(): Promise<Record<string, number>> {
-  if (_liveRatesCache) return _liveRatesCache;
+async function getFxRates(): Promise<{ rates: Record<string, number>; loadedAt: number }> {
+  if (liveRatesCache && Date.now() - liveRatesCache.loadedAt < FX_MEMORY_TTL_MS) return liveRatesCache;
   try {
-    // /api/forex stores rates-from-USD (e.g. XOF: 605) → invert to get USD per unit
     const fromUsd = await redis.get<Record<string, number>>("forex:usd:all");
     if (fromUsd && typeof fromUsd === "object" && Object.keys(fromUsd).length > 5) {
-      const toUsdMap: Record<string, number> = { USD: 1.0 };
+      const rates: Record<string, number> = { USD: 1 };
       for (const [code, rate] of Object.entries(fromUsd)) {
-        if (typeof rate === "number" && rate > 0) toUsdMap[code] = 1 / rate;
+        if (Number.isFinite(rate) && rate > 0) rates[code] = 1 / rate;
       }
-      _liveRatesCache = toUsdMap;
-      return toUsdMap;
+      liveRatesCache = { rates, loadedAt: Date.now() };
+      return liveRatesCache;
     }
   } catch {
-    // Redis unavailable — use fallback
+    // Fall back to indicative rates until Redis recovers.
   }
-  return FX_FALLBACK_TO_USD;
+  return { rates: FX_FALLBACK_TO_USD, loadedAt: Date.now() };
+}
+
+async function convertPrice(amount: string | number, currency: string): Promise<{
+  priceUsd: number;
+  conversion?: PriceConversion;
+} | null> {
+  const originalAmount = Number(amount);
+  const code = currency.toUpperCase();
+  if (code === "USD") return { priceUsd: roundPrice(originalAmount) };
+  const { rates, loadedAt } = await getFxRates();
+  const rateToUsd = rates[code] ?? FX_FALLBACK_TO_USD[code];
+  if (!rateToUsd) return null;
+  return {
+    priceUsd: roundPrice(originalAmount * rateToUsd),
+    conversion: { originalAmount, currency: code, rateToUsd, rateLoadedAt: new Date(loadedAt).toISOString() },
+  };
 }
 
 export async function toUsd(amount: string | number, currency: string): Promise<number | null> {
-  const rates = await getFxRates();
-  const rate = rates[currency.toUpperCase()] ?? FX_FALLBACK_TO_USD[currency.toUpperCase()];
-  if (!rate) return null; // unknown currency — skip this offer
-  return roundPrice(Number(amount) * rate);
+  return (await convertPrice(amount, currency))?.priceUsd ?? null;
 }
 
 // ─── Duffel response types ────────────────────────────────────────────────────
@@ -300,8 +311,8 @@ export async function fetchFromDuffel(
         continue;
       }
 
-      const priceUsd = await toUsd(offer.total_amount ?? "0", offer.total_currency ?? "USD");
-      if (!priceUsd || priceUsd <= 0) continue;
+      const quote = await convertPrice(offer.total_amount ?? "0", offer.total_currency ?? "USD");
+      if (!quote || !Number.isFinite(quote.priceUsd) || quote.priceUsd <= 0) continue;
 
       const slices = offer.slices;
       if (!Array.isArray(slices) || slices.length === 0) {
@@ -357,11 +368,12 @@ export async function fetchFromDuffel(
         from,
         to,
         // Duffel totals the whole party; fares are carried per traveller.
-        price:    priceUsd / passengerList.length,
+        price:    quote.priceUsd / passengerList.length,
         airlines: resolvedAirlines,
         stops,
       };
       if (duration && duration > 0) flight.duration = duration;
+      if (quote.conversion) flight.priceConversion = quote.conversion;
       flights.push(flight);
     }
 

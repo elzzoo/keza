@@ -1,6 +1,7 @@
 // Running transfer bonuses must be dated, sourced, applied, then dropped.
 import { TRANSFER_BONUSES, getEffectiveRatio } from "@/data/transferBonuses";
 import { calculateAcquisitionCost } from "@/lib/milesAcquisition";
+import { buildOption, synthesizeAcquisitionOptions } from "@/lib/optionBuilder";
 
 const chaseVirgin = TRANSFER_BONUSES.find(
   (b) => b.from === "Chase UR" && b.to === "Virgin Atlantic Flying Club",
@@ -33,6 +34,25 @@ describe("transfer bonus offers", () => {
     jest.useFakeTimers().setSystemTime(new Date("2026-11-27T12:00:00Z"));
     expect(chasePath().pointsNeeded).toBe(50_000);
     expect(chasePath().note).toContain("until 2026-12-30");
+  });
+
+  it("preserves the bonus behind a synthesized Qatar acquisition", () => {
+    const prices = new Map<string, number>();
+    const award = buildOption(
+      "DIRECT", "Qatar Privilege Club", undefined, "Qatar Airways",
+      115_000, "REAL", 100, 2500, prices,
+    );
+    jest.useFakeTimers().setSystemTime(new Date("2026-12-14T23:45:00Z"));
+    expect(synthesizeAcquisitionOptions([award], 2500, prices, "US")).toEqual([
+      expect.objectContaining({
+        via: "Achat Capital One Miles", transferRatio: 1.15, promoBonusPct: 15,
+        promoValidUntil: "2026-12-14", promoSourceUrl: expect.stringMatching(/^https:/),
+      }),
+    ]);
+    jest.setSystemTime(new Date("2026-12-15T00:00:00Z"));
+    expect(synthesizeAcquisitionOptions([award], 2500, prices, "US")).toEqual([
+      expect.objectContaining({ via: "Achat Citi ThankYou", transferRatio: 1 }),
+    ]);
   });
 
   it("goes back to 1:1 once expired", () => {

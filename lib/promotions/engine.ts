@@ -1,7 +1,7 @@
 import { parseJsonPromos, type Promotion } from "./parsers";
 import { redis } from "@/lib/redis";
 import { logError } from "@/lib/logger";
-import { roundPrice } from "@/lib/roundPrice";
+import type { PriceConversion } from "@/lib/engine/types";
 
 export const PROMOS_KEY = "keza:promotions";
 // 35-day TTL — cron refreshes every 30 days, giving a 5-day safety window
@@ -42,38 +42,26 @@ export interface NormalizedFlight {
    * When true, CABIN_MULTIPLIER must NOT be applied — the cabin is already priced in.
    */
   cabinResolved?: boolean;
+  cashPromotions?: Promotion[];
+  priceConversion?: PriceConversion;
 }
 
 export function applyPromotions(
   flights: NormalizedFlight[],
   promotions: Promotion[]
 ): NormalizedFlight[] {
-  const now = new Date();
-  // Only apply promotions that have not expired
-  const activePromos = promotions.filter(
-    (p) => !p.validUntil || new Date(p.validUntil) >= now
+  const now = Date.now();
+  const activePromos = promotions.filter((promo) =>
+    !promo.validUntil || Date.parse(promo.validUntil) >= now
   );
 
-  return flights.map((f) => {
-    let price = f.price;
-    for (const promo of activePromos) {
-      const airlineMatch = f.airlines.some(
-        (a) => a.toLowerCase() === promo.airline.toLowerCase()
-      );
-      if (!airlineMatch) continue;
-
-      // Check route filter if present
-      if (promo.routes && promo.routes.length > 0) {
-        const routeKey = `${f.from}-${f.to}`.toUpperCase();
-        const reverseKey = `${f.to}-${f.from}`.toUpperCase();
-        const routeMatch = promo.routes.some(
-          (r) => r.toUpperCase() === routeKey || r.toUpperCase() === reverseKey
-        );
-        if (!routeMatch) continue;
-      }
-
-      price = price * (1 - promo.discount);
-    }
-    return { ...f, price: roundPrice(price) };
+  return flights.map((flight) => {
+    const route = `${flight.from}-${flight.to}`.toUpperCase();
+    const reverse = `${flight.to}-${flight.from}`.toUpperCase();
+    const cashPromotions = activePromos.filter((promo) =>
+      flight.airlines.some((airline) => airline.toLowerCase() === promo.airline.toLowerCase()) &&
+      (!promo.routes?.length || promo.routes.some((key) => [route, reverse].includes(key.toUpperCase())))
+    );
+    return cashPromotions.length ? { ...flight, cashPromotions } : flight;
   });
 }

@@ -6,9 +6,8 @@
 import type { Zone } from "@/lib/zones";
 import type { Cabin } from "@/lib/engine";
 
-// Miles required per person, one-way: economy / premium / business
-// "first" cabin falls back to business values in getMilesRequired
-type CabinMiles = { economy: number; premium: number; business: number };
+// Miles required per person, one-way, for cabins present in the chart.
+type CabinMiles = Partial<Record<Cabin, number>>;
 type ZoneChart = Partial<Record<Zone, CabinMiles>>;
 type ProgramChart = Partial<Record<Zone, ZoneChart>>;
 
@@ -1477,26 +1476,17 @@ export function getMilesRequired(
   const reverseChart = AWARD_CHARTS[program]?.[destZone]?.[originZone];
   const entry = chart ?? reverseChart;
 
-  let milesPerPaxOneway: number;
-  let source: "REAL" | "ESTIMATE";
-
-  if (entry) {
-    // Static charts have economy/premium/business columns only; no "first" column.
-    // First class uses business rates × 1.5 to reflect the typical first-vs-business
-    // award premium (~40-60% more miles). This keeps the miles/cash ratio coherent:
-    //   cash ratio (first/business) ≈ 1.6×  →  miles ratio ≈ 1.5×
-    const cabinKey = cabin === "first" ? "business" : cabin;
-    const rawMiles = entry[cabinKey] ?? distanceFallback(originZone, destZone, cabin);
-    milesPerPaxOneway = cabin === "first" ? Math.round(rawMiles * 1.5) : rawMiles;
-    source = "REAL";
-  } else {
-    milesPerPaxOneway = distanceFallback(originZone, destZone, cabin);
-    source = "ESTIMATE";
-  }
+  const chartMiles = chart?.[cabin] ?? reverseChart?.[cabin];
+  const businessMiles = entry?.business;
+  const milesPerPaxOneway = chartMiles ?? (
+    cabin === "first" && businessMiles !== undefined
+      ? Math.round(businessMiles * 1.5)
+      : distanceFallback(originZone, destZone, cabin)
+  );
 
   const tripMultiplier = tripType === "roundtrip" ? 2 : 1;
   return {
     miles: milesPerPaxOneway * tripMultiplier * passengers,
-    source,
+    source: chartMiles !== undefined ? "REAL" : "ESTIMATE",
   };
 }

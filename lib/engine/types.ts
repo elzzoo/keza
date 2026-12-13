@@ -1,5 +1,6 @@
 import type { MilesOption } from "../costEngine";
 import type { OptimizerDecision } from "../optimizer";
+import type { Promotion } from "../promotions/parsers";
 
 export type TripType = "oneway" | "roundtrip";
 export type Stops    = "any" | "direct" | "with_stops";
@@ -18,17 +19,38 @@ export interface SearchParams {
   cardMarket?: import("../cardMarket").CardMarket; // default "US"
 }
 
+export interface PriceConversion {
+  originalAmount: number; // provider total for the party
+  currency: string;
+  rateToUsd: number;
+  rateLoadedAt: string;
+}
+
+type PriceSource = "DUFFEL" | "AMADEUS" | "TP" | "SYNTHETIC";
+type PriceConfidence = "HIGH" | "LOW" | "ESTIMATED";
+
+export interface LegPriceEvidence {
+  source?: PriceSource;
+  confidence?: PriceConfidence;
+  conversion?: PriceConversion;
+}
+
 // ─── Public API surface ──────────────────────────────────────────────────────
 export interface FlightResult {
   from: string;
   to: string;
-  price: number;           // per-person outbound price (cabin + promo applied)
+  price: number;           // per-person outbound price for the requested cabin
   airlines: string[];
   stops?: number;
   duration?: number;
   tripType: TripType;
   returnPrice?: number;
   returnAirlines?: string[];
+  outboundPriceEvidence?: LegPriceEvidence;
+  returnPriceEvidence?: LegPriceEvidence;
+  /** Catalogue discounts and their conditions, separate from the quoted fare. */
+  cashPromotions?: Promotion[];
+  returnCashPromotions?: Promotion[];
   totalPrice?: number;     // (price + returnPrice) × passengers
   cabin: Cabin;
   passengers: number;
@@ -63,9 +85,9 @@ export interface FlightResult {
    */
   isSupplemental?: boolean;
   /** Data origin: Duffel (real-time booking API), Travelpayouts (cache-based), or synthetic */
-  source?: "DUFFEL" | "AMADEUS" | "TP" | "SYNTHETIC";
+  source?: PriceSource;
   /** How reliable the price is — HIGH = Duffel live price, LOW = TP cached, ESTIMATED = synthetic floor */
-  priceConfidence?: "HIGH" | "LOW" | "ESTIMATED";
+  priceConfidence?: PriceConfidence;
 
   // ── Verdict (for UI display) ───────────────────────────────────────────────
   /** Explicit verdict for user decision: "Cash wins / Miles win / Need transfer" */

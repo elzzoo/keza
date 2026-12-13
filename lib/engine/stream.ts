@@ -12,6 +12,7 @@ import { enrich, mergeFlights, filterByStops } from "./enrich";
 import { logError } from "../logger";
 import { CACHE_VERSION } from "./index";
 import { buildSearchCacheKey } from "../searchCacheKey";
+import { isUsableSearchCache, searchCacheTtl } from "./searchCache";
 import { CONFIDENCE_PENALTY } from "./constants";
 import { applyP52Scoring } from "./scoring";
 import { applyHomeCarrierGuarantees } from "./homeCarrierGuarantees";
@@ -129,7 +130,7 @@ export async function searchEngineStream(
       getEffectivePrices().catch(() => new Map<string, number>()),
       loadPromotions(),
     ]);
-    if (cached) {
+    if (isUsableSearchCache(cached)) {
       const freshId = crypto.randomUUID();
       const now = new Date();
       const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -256,9 +257,10 @@ export async function searchEngineStream(
 
     allResults = await applyP52Scoring(allResults, { logPrefix: "[engine/stream]" });
 
-    // Cache final results — but not a round trip whose return leg went missing.
-    if (!isRoundtrip || returnFlights.length) {
-      await redis.set(cacheKey, allResults, { ex: 3600, nx: true }).catch(err => {
+    // Cache only when at least one itinerary has provider prices.
+    const cacheTtl = searchCacheTtl(allResults);
+    if (results.length > 0 && cacheTtl > 0) {
+      await redis.set(cacheKey, allResults, { ex: cacheTtl, nx: true }).catch(err => {
         logError("[engine/stream] cache write failed", err, { requestId });
       });
     }

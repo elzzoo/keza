@@ -6,7 +6,7 @@ import { getZone } from "./zones";
 import { getAwardTaxes } from "@/data/awardTaxes";
 import { getMilesRequired } from "@/data/awardCharts";
 import { MILES_PRICE_MAP, MILES_CONFIDENCE_MAP, DEFAULT_MILE_VALUE_CENTS, type Confidence } from "@/data/milesPrices";
-import { getEffectiveRatio, isPromoActive } from "@/data/transferBonuses";
+import { isPromoActive } from "@/data/transferBonuses";
 import type { TransferBonusRecord } from "@/data/transferBonuses";
 import { ALLIANCES } from "./alliances";
 import { estimateMilesRequired, type CabinClass } from "./dynamicAwardEngine";
@@ -198,6 +198,7 @@ export function synthesizeTransferOptions(
     "Qatar Privilege Club",
   ]);
 
+  const now = new Date();
   for (const bonus of bonusTransfers) {
     if (!programNames.has(bonus.to)) continue;
     if (!originZone || !destZone) continue;
@@ -214,13 +215,14 @@ export function synthesizeTransferOptions(
     const airlineForTaxes = PROGRAM_TO_AIRLINE[bonus.to] ?? operatingAirline;
 
     const { miles: destMiles, source } = getMilesRequired(bonus.to, originZone, destZone, cabin, tripType, passengers);
-    const ratio = getEffectiveRatio(bonus);
+    const promoRatio = isPromoActive(bonus, now) ? bonus.promoRatio : undefined;
+    const ratio = promoRatio ?? bonus.baseRatio;
     const sourceMiles = Math.ceil(destMiles / ratio);
     const taxes = getAwardTaxesForTransfer(airlineForTaxes, cabin, passengers, from, to, originZone, destZone)
       * (tripType === "roundtrip" ? 2 : 1);
 
     // Only advertise a bonus while it is actually running.
-    const bonusPct = isPromoActive(bonus) ? Math.round((ratio / bonus.baseRatio - 1) * 100) : 0;
+    const bonusPct = Math.round((ratio / bonus.baseRatio - 1) * 100);
     const promoApplied = bonusPct > 0
       ? `${bonus.from} bonus ${bonusPct}%`
       : undefined;
@@ -236,10 +238,13 @@ export function synthesizeTransferOptions(
       cashTotal,
       effectivePrices,
     );
-    if (promoApplied) {
+    opt.transferRatio = ratio;
+    if (promoRatio !== undefined) {
       opt.promoApplied = promoApplied;
       opt.promoBonusPct = bonusPct;
       opt.promoValidUntil = bonus.promoValidUntil;
+      opt.promoSourceUrl = bonus.promoSourceUrl;
+      opt.promoVerifiedAt = bonus.promoVerifiedAt;
       opt.explanation = buildOptionExplanation("TRANSFER", bonus.to, bonus.from, sourceMiles, taxes, promoApplied);
     }
     newOptions.push(opt);
@@ -401,35 +406,45 @@ export function synthesizeAcquisitionOptions(
     // TRANSFER options store the SOURCE bank points in milesRequired, not program miles:
     // pricing an acquisition from them under-counts (or over-counts) the miles to buy.
     if (opt.type === "TRANSFER") continue;
-    const acquisition = calculateAcquisitionCost(opt.program, opt.milesRequired, cardMarket);
-    if (!acquisition.cheapest) continue;
+    const acquisition = calculateAcquisitionCost(opt.program, opt.milesRequired, cardMarket).cheapest;
+    if (!acquisition) continue;
 
-    const totalAcquisitionCost = acquisition.cheapest.costUsd + opt.taxes;
+    const totalAcquisitionCost = acquisition.costUsd + opt.taxes;
 
     // Only suggest acquisition if it's cheaper than cash
     if (totalAcquisitionCost >= cashTotal) continue;
 
     // Don't duplicate if we already have a better option for this program
     const existingForProgram = sortedForAcquisition.find(
-      o => o.program === opt.program && o.via === `Achat ${acquisition.cheapest!.source}`
+      o => o.program === opt.program && o.via === `Achat ${acquisition.source}`
     );
     if (existingForProgram && existingForProgram.totalMilesCost <= totalAcquisitionCost) continue;
 
     newOptions.push({
       type: "TRANSFER",
       program: opt.program,
-      via: `Achat ${acquisition.cheapest.source}`,
+      via: `Achat ${acquisition.source}`,
       operatingAirline: opt.operatingAirline,
       milesRequired: opt.milesRequired,
       taxes: opt.taxes,
-      valuePerMile: roundPrice((acquisition.cheapest.costUsd / opt.milesRequired) * 100),
-      milesCost: acquisition.cheapest.costUsd,
+      valuePerMile: roundPrice((acquisition.costUsd / opt.milesRequired) * 100),
+      milesCost: acquisition.costUsd,
       totalMilesCost: totalAcquisitionCost,
       savings: roundPrice(cashTotal - totalAcquisitionCost),
       confidence: "MEDIUM",
-      explanation: buildOptionExplanation("TRANSFER", opt.program, `Achat ${acquisition.cheapest.source}`, opt.milesRequired, opt.taxes, undefined),
+      explanation: buildOptionExplanation("TRANSFER", opt.program, `Achat ${acquisition.source}`, opt.milesRequired, opt.taxes, undefined),
       isBestDeal: false,
       chartSource: opt.chartSource,
+      transferRatio: acquisition.transferRatio,
+      ...(acquisition.promoBonusPct !== undefined && {
+        promoApplied: acquisition.promoBonusPct > 0
+          ? `${acquisition.source} bonus ${acquisition.promoBonusPct}%`
+          : undefined,
+        promoBonusPct: acquisition.promoBonusPct,
+        promoValidUntil: acquisition.promoValidUntil,
+        promoSourceUrl: acquisition.promoSourceUrl,
+        promoVerifiedAt: acquisition.promoVerifiedAt,
+      }),
     });
   }
 

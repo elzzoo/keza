@@ -14,6 +14,7 @@ import { ENABLE_MULTI_LEG_ROUTING } from "../config";
 import { searchMultiLegRoutes } from "../multiLeg";
 import type { FlightLeg, Cabin } from "../multiLeg";
 import { buildSearchCacheKey } from "../searchCacheKey";
+import { isUsableSearchCache, searchCacheTtl } from "./searchCache";
 import { CONFIDENCE_PENALTY } from "./constants";
 import { applyP52Scoring } from "./scoring";
 import { applyHomeCarrierGuarantees } from "./homeCarrierGuarantees";
@@ -98,12 +99,10 @@ export async function searchEngine(
     redis.get<FlightResult[]>(cacheKey).catch(() => null),
     getEffectivePrices().catch(() => new Map<string, number>()),
   ]);
-  // Type guard: ensure cached value is actually an array of FlightResult
-  const cached = Array.isArray(cachedRaw) ? cachedRaw : null;
-  if (cached) {
+  if (isUsableSearchCache(cachedRaw)) {
     if (stats) stats.fromCache = true;
     const freshId = crypto.randomUUID();
-    const results = cached.map((r) => ({ ...r, searchId: freshId }));
+    const results = cachedRaw.map((r) => ({ ...r, searchId: freshId }));
 
     return applyP52Scoring(results, { skipIfAlreadyScored: true, logPrefix: "[scoring]" });
   }
@@ -400,10 +399,10 @@ export async function searchEngine(
 
   allResults = await applyP52Scoring(allResults, { logPrefix: "[scoring]" });
 
-  // 6. Cache (real + synthetic results together) with atomic NX flag
-  // Prevents race condition where concurrent requests could write stale data over fresh results
-  if (!isRoundtrip || returnFlights.length) {
-    await redis.set(cacheKey, allResults, { ex: 3600, nx: true }).catch((err) => {
+  // An empty provider result may be a temporary outage.
+  const cacheTtl = searchCacheTtl(allResults);
+  if (results.length > 0 && cacheTtl > 0) {
+    await redis.set(cacheKey, allResults, { ex: cacheTtl, nx: true }).catch((err) => {
       logError("[engine] cache write failed", err, { requestId });
     });
   }

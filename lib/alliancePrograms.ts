@@ -15,19 +15,18 @@ import { AWARD_PARTNERS } from "@/data/awardPartners";
  */
 export function programCanBook(program: string, carriers: string[]): boolean {
   const own = PROGRAM_TO_AIRLINE[program] ?? PROGRAMS_BY_NAME[program]?.airline;
-  // Unknown carriers cannot be judged, but they do not excuse a known incompatible one.
-  const known = carriers.filter((c) => c === own || allianceOf(c));
-  if (!own || known.length === 0) return true;
+  if (!own) return true;
   const alliance = ALLIANCES[own];
   const partners = AWARD_PARTNERS[program]?.airlines ?? [];
-  const isOwn = (c: string) => c === own || iataToAirline(c) === own || c.replace(/ (Airways|Airlines)$/, "") === own;
-  const isPartner = (c: string) => partners.includes(c) || partners.includes(iataToAirline(c) ?? "");
-  // Other independent carriers have partners we do not model; the program's own airline is not one.
-  if (known.some((c) => !isOwn(c) && allianceOf(c) === "Independent")) return true;
-  if (!alliance || alliance === "Independent") return (partners.length === 0 && known.some(isOwn)) || known.every((c) => isOwn(c) || isPartner(c));
-  // Every carrier of the trip (both ways, every connection) must be the program's airline,
-  // in its alliance or a listed partner: one incompatible leg means no single award ticket.
-  return known.every((c) => isOwn(c) || allianceOf(c) === alliance || isPartner(c));
+  return carriers.every((carrier) => {
+    const name = iataToAirline(carrier) ?? carrier;
+    const carrierAlliance = allianceOf(carrier);
+    const isOwn = name === own || name.replace(/ (Airways|Airlines)$/, "") === own;
+    if (isOwn || partners.includes(name) || partners.includes(carrier)) return true;
+    // An independent or unrecognized carrier leaves this segment uncertain.
+    if (!carrierAlliance || carrierAlliance === "Independent") return true;
+    return carrierAlliance === alliance;
+  });
 }
 
 export interface AllianceProgramRow {
@@ -56,7 +55,7 @@ export function listAlliancePrograms(results: FlightResult[], now: Date = new Da
   const unknownCarriers = names.filter((n) => !allianceOf(n));
   const best = new Map<string, AllianceProgramRow>();
   for (const o of flight.milesOptions ?? []) {
-    if (!(o.totalMilesCost > 0)) continue;
+    if (!(o.totalMilesCost > 0) || !programCanBook(o.program, names)) continue;
     if (o.promoValidUntil && Date.parse(`${o.promoValidUntil.slice(0, 10)}T23:59:59.999Z`) < now.getTime()) continue;
     const cur = best.get(o.program);
     if (!cur || o.totalMilesCost < cur.totalUsd) {
