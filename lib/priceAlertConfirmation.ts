@@ -9,8 +9,8 @@ const EMAIL_WINDOW = 60 * 60;
 const EMAIL_LIMIT = 3;
 
 const RESERVE_CONFIRMATION = `
-local now = redis.call('TIME')
-local millis = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000)
+-- The caller supplies the clock: some Redis services refuse TIME before a write.
+local millis = tonumber(ARGV[6])
 redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', millis - tonumber(ARGV[4]) * 1000)
 -- A transport retry of the same reservation must never claim a second slot.
 if redis.call('ZSCORE', KEYS[1], ARGV[2]) then
@@ -57,7 +57,7 @@ export async function requestPriceAlertConfirmation(
   const reserved = await strictRedisEval<number>(
     RESERVE_CONFIRMATION,
     [rateKey, key],
-    [staged, tokenHash, TOKEN_TTL, EMAIL_WINDOW, EMAIL_LIMIT],
+    [staged, tokenHash, TOKEN_TTL, EMAIL_WINDOW, EMAIL_LIMIT, Date.now()],
   );
   if (reserved === 0) return;
   if (reserved !== 1) throw new Error("Redis did not confirm the email reservation");
