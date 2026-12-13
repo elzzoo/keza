@@ -52,7 +52,7 @@ describe("ProClient auth redirect", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Passer en Pro — 9\$ \/ mois/i }));
 
-    await waitFor(() => expect(screen.getByText("Tu es sur la liste !")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Vous êtes sur la liste !")).toBeInTheDocument());
     expect(screen.getByText(/n°4 sur la liste/)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[0][0]).toBe("/api/pro/checkout");

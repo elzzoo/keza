@@ -107,7 +107,7 @@ export function RouteAlertCta({ from, to, fromCity, toCity, lang }: Props) {
         <p className="font-bold text-fg text-sm">{fr ? "Alerte créée !" : "Alert created!"}</p>
         <p className="text-xs text-muted">
           {fr
-            ? `Tu recevras un email dès que le prix ${fromCity}→${toCity} descend sous ta cible.`
+            ? `Vous recevrez un email dès que le prix ${fromCity}→${toCity} descend sous votre cible.`
             : `You'll get an email as soon as ${fromCity}→${toCity} drops below your target.`}
         </p>
       </Card>
@@ -127,7 +127,7 @@ export function RouteAlertCta({ from, to, fromCity, toCity, lang }: Props) {
           </h2>
           <p className="text-xs text-muted mt-0.5">
             {fr
-              ? "Reçois un email dès que le prix passe sous ton budget."
+              ? "Recevez un email dès que le prix passe sous votre budget."
               : "Get an email as soon as the price drops below your budget."}
           </p>
         </div>

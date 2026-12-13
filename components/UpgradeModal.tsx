@@ -87,10 +87,10 @@ function UpgradeIcon({ name, className = "h-4 w-4" }: { name: UpgradeIconName; c
 }
 
 const FEATURES_FR = [
-  { icon: "bell" as const, text: "Alertes illimitées sur toutes tes routes" },
+  { icon: "bell" as const, text: "Alertes illimitées sur toutes vos routes" },
   { icon: "device" as const, text: "Push multi-devices simultanés" },
   { icon: "chart" as const, text: "Historique 6 mois + tendances" },
-  { icon: "passengers" as const, text: "Multi-passagers dans tes alertes" },
+  { icon: "passengers" as const, text: "Multi-passagers dans vos alertes" },
   { icon: "spark" as const, text: "Priorité sur les nouvelles fonctionnalités" },
 ];
 
@@ -173,7 +173,7 @@ export function UpgradeModal({ lang, onClose, prefillEmail = "" }: Props) {
           </h2>
           <p className="text-sm text-muted mt-1">
             {fr
-              ? "Tu as utilisé tes 3 alertes gratuites. Passe en Pro pour en créer autant que tu veux."
+              ? "Vous avez utilisé vos 3 alertes gratuites. Passez en Pro pour en créer autant que vous voulez."
               : "You've used your 3 free alerts. Upgrade to Pro to create unlimited alerts."}
           </p>
         </div>

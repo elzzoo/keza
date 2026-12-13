@@ -262,3 +262,14 @@ describe("Edge cases", () => {
     expect(["NO_PORTFOLIO", "CANT_AFFORD"]).toContain(result.type);
   });
 });
+
+describe("points to transfer are not programme miles", () => {
+  // Marriott transfers at about 3:1, so ~60 000 points buy a 20 000 mile award.
+  const viaMarriott: MilesOption = { ...makeOption("Flying Blue", 60061), type: "TRANSFER", via: "Marriott Bonvoy" };
+
+  it("compares a mileage balance with miles, not with bank points", () => {
+    expect(checkPortfolio([viaMarriott], { "Flying Blue": 30000 }, {})).toMatchObject({
+      type: "CAN_AFFORD", program: "Flying Blue", milesNeeded: 20000,
+    });
+  });
+});

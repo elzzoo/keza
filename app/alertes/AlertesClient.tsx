@@ -344,7 +344,7 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
           </div>
           <p className="text-sm text-muted">
             {fr
-              ? "Entre ton email pour recevoir un lien sécurisé de gestion."
+              ? "Saisissez votre email pour recevoir un lien sécurisé de gestion."
               : "Enter your email to receive a secure management link."}
           </p>
         </div>
@@ -464,7 +464,7 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
                   </p>
                   <p className="mt-1 text-xs text-muted">
                     {fr
-                      ? "Tu surveilles déjà 3 routes. Xalifly Pro débloque les alertes illimitées et les alertes multi-passagers."
+                      ? "Vous surveillez déjà 3 routes. Xalifly Pro débloque les alertes illimitées et les alertes multi-passagers."
                       : "You are already tracking 3 routes. Xalifly Pro unlocks unlimited alerts and multi-passenger alerts."}
                   </p>
                   <Link

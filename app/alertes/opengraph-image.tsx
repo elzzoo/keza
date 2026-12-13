@@ -16,7 +16,7 @@ export default function Image() {
             <span style={{ color: "#10b981" }}>ne rate rien</span>
           </span>
           <span style={{ color: "#a5b4fc", fontSize: 22 }}>
-            Reçois une alerte dès que le prix chute sous ton seuil
+            Recevez une alerte dès que le prix chute sous votre seuil
           </span>
         </div>
         {ogBottomBar("Alertes gratuites · mise à jour quotidienne")}

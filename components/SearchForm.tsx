@@ -16,7 +16,7 @@ import { CardMarketSelect, readCardMarket } from "./CardMarketSelect";
 interface Props {
   onResults: (r: FlightResult[], partial?: boolean) => void;
   onLoading: (l: boolean) => void;
-  onSearchStart?: (params: {from:string;to:string;date:string;returnDate?:string;cabin:string;tripType:"oneway"|"roundtrip"}) => void;
+  onSearchStart?: (params: {from:string;to:string;date:string;returnDate?:string;cabin:string;tripType:"oneway"|"roundtrip";passengers?:number}) => void;
   lang: "fr" | "en";
   initialFrom?: string;
   initialTo?: string;
@@ -31,6 +31,7 @@ interface Props {
   initialDate?: string;
   initialTripType?: "oneway" | "roundtrip";
   initialPax?: number;
+  initialReturnDate?: string;
   /** Called with true while streaming partial results, false when final results arrive */
   onLiveRefreshing?: (v: boolean) => void;
   initialDraft?: SearchDraft;
@@ -67,12 +68,12 @@ const addDays = (base: string, n: number) => {
  *
  * @param Props - SearchForm props including initial values, callbacks, and formatting function
  */
-export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchForm({ onResults, onLoading, onSearchStart, lang, initialFrom, initialTo, savedPrograms, savedCabin, initialCabin, formatPrice, initialDate, initialTripType, initialPax, onLiveRefreshing, initialDraft, initialHasSearched }: Props, ref) {
+export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchForm({ onResults, onLoading, onSearchStart, lang, initialFrom, initialTo, savedPrograms, savedCabin, initialCabin, formatPrice, initialDate, initialTripType, initialPax, initialReturnDate, onLiveRefreshing, initialDraft, initialHasSearched }: Props, ref) {
   const [from,       setFrom]       = useState(initialDraft?.from ?? initialFrom ?? "");
   const [to,         setTo]         = useState(initialDraft?.to ?? initialTo ?? "");
   const [tripType,   setTripType]   = useState<TripType>(initialDraft?.tripType ?? initialTripType ?? "roundtrip");
   const [depDate,    setDepDate]    = useState(initialDraft?.depDate ?? initialDate ?? addDays(today, 30));
-  const [retDate,    setRetDate]    = useState(initialDraft?.retDate ?? (initialDate ? addDays(initialDate, 7) : addDays(today, 37)));
+  const [retDate,    setRetDate]    = useState(initialDraft?.retDate ?? initialReturnDate ?? (initialDate ? addDays(initialDate, 7) : addDays(today, 37)));
   const [cabin,      setCabin]      = useState<Cabin>(initialDraft?.cabin ?? "economy");
   const [passengers, setPassengers] = useState(initialDraft?.passengers ?? initialPax ?? 1);
   const [programs,   setPrograms]   = useState(initialDraft?.programs ?? "");
@@ -95,11 +96,11 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
   useEffect(() => {
     if (urlParamApplied || initialDraft) return;
     let applied = false;
-    if (initialDate)    { setDepDate(initialDate); setRetDate(addDays(initialDate, 7)); applied = true; }
+    if (initialDate)    { setDepDate(initialDate); setRetDate(initialReturnDate ?? addDays(initialDate, 7)); applied = true; }
     if (initialTripType){ setTripType(initialTripType); applied = true; }
     if (initialPax)     { setPassengers(initialPax); applied = true; }
     if (applied) setUrlParamApplied(true);
-  }, [initialDate, initialTripType, initialPax, urlParamApplied, initialDraft]);
+  }, [initialDate, initialReturnDate, initialTripType, initialPax, urlParamApplied, initialDraft]);
 
   // URL cabin param — always beats profile cabin.
   const [urlCabinApplied, setUrlCabinApplied] = useState(false);
@@ -165,7 +166,7 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
 
     setError(null); setBusy(true); onLoading(true); onLiveRefreshing?.(false);
     setShowCalendar(null);
-    onSearchStart?.({ from, to, date: depDate, returnDate: tripType === "roundtrip" ? retDate : undefined, cabin: searchCabin, tripType });
+    onSearchStart?.({ from, to, date: depDate, returnDate: tripType === "roundtrip" ? retDate : undefined, cabin: searchCabin, tripType, passengers });
     trackSearch({ from, to, cabin: searchCabin, tripType, pax: passengers });
 
     // Hard abort after 14s — ensures UI never hangs even if stream stalls

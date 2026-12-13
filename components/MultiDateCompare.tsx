@@ -9,7 +9,20 @@ interface SearchParams {
   to: string;
   cabin: string;
   tripType: "oneway" | "roundtrip";
+  date?: string;
+  returnDate?: string;
   passengers?: number;
+}
+
+// What the traveller would actually spend for this itinerary.
+const effectivePrice = (r: FlightResult) =>
+  r.recommendation === "USE_MILES" ? Math.min(r.milesCost, r.cashCost) : r.cashCost;
+
+// Keep the same length of stay when the departure moves.
+function shiftedReturn(departure: string, searched: SearchParams): string | undefined {
+  if (searched.tripType !== "roundtrip" || !searched.date || !searched.returnDate) return undefined;
+  const stay = Date.parse(searched.returnDate) - Date.parse(searched.date);
+  return new Date(Date.parse(departure) + stay).toISOString().slice(0, 10);
 }
 
 interface DateComparison {
@@ -56,6 +69,7 @@ export function MultiDateCompare({ searchParams, lang, formatPrice }: MultiDateC
       from: searchParams.from,
       to: searchParams.to,
       date,
+      returnDate: shiftedReturn(date, searchParams),
       tripType: searchParams.tripType,
       cabin: searchParams.cabin,
       passengers: searchParams.passengers ?? 1,
@@ -71,9 +85,9 @@ export function MultiDateCompare({ searchParams, lang, formatPrice }: MultiDateC
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const results: FlightResult[] = data.results ?? [];
-      // Pick the best result (highest savings)
+      // Pick the cheapest way to travel on that date
       const best = results.length > 0
-        ? results.reduce((a, b) => (b.savings > a.savings ? b : a), results[0])
+        ? results.reduce((a, b) => (effectivePrice(b) < effectivePrice(a) ? b : a), results[0])
         : undefined;
       return best;
     } catch {
@@ -106,10 +120,10 @@ export function MultiDateCompare({ searchParams, lang, formatPrice }: MultiDateC
     setDates((prev) => prev.filter((d) => d.date !== date));
   };
 
-  // Find the best date (highest savings among loaded results)
+  // Find the best date (lowest spend among loaded results)
   const bestDate = dates
     .filter((d) => d.result && !d.loading && !d.error)
-    .sort((a, b) => (b.result!.savings ?? 0) - (a.result!.savings ?? 0))[0]?.date;
+    .sort((a, b) => effectivePrice(a.result!) - effectivePrice(b.result!))[0]?.date;
 
   const getRecoLabel = (reco?: string) => {
     if (!reco) return "-";

@@ -698,7 +698,7 @@ test.describe("CI smoke", () => {
       await expect(page.getByPlaceholder("ton@email.com")).toHaveValue(email);
       await page.getByRole("button", { name: /Passer en Pro — 9\$ \/ mois/ }).click();
 
-      await expect(page.getByText("Tu es sur la liste !")).toBeVisible();
+      await expect(page.getByText("Vous êtes sur la liste !")).toBeVisible();
       await expect(page.getByText("Tu es n°7 sur la liste.", { exact: false })).toBeVisible();
       expect(checkoutCalls).toBe(1);
       expect(waitlistCalls).toBe(1);

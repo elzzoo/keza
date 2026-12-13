@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Xalifly — Cash ou Miles ?",
-    description: "Cash, miles ou transfert ? Xalifly compare en temps réel et vous dit quoi choisir.",
+    description: "Cash, miles ou transfert ? Xalifly compare et vous dit quoi choisir.",
     images: [`${SITE_URL}/api/og`],
   },
   appleWebApp: {
@@ -110,7 +110,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               name: "Xalifly",
               url: SITE_URL,
               logo: `${SITE_URL}/icon-192.png`,
-              description: "Comparateur cash vs miles pour les vols internationaux. Xalifly calcule en temps réel si payer en cash ou utiliser ses miles est moins cher.",
+              description: "Comparateur cash vs miles pour les vols internationaux. Xalifly calcule si payer en cash ou utiliser ses miles est moins cher.",
               sameAs: [],
               contactPoint: {
                 "@type": "ContactPoint",

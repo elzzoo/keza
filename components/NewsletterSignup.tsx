@@ -142,7 +142,7 @@ export function NewsletterSignup({ lang, variant = "inline" }: Props) {
       )}
       {status === "duplicate" && (
         <FieldMessage tone="neutral" className="px-3 py-2 text-xs">
-          {fr ? "✓ Tu es déjà inscrit·e !" : "✓ You're already subscribed!"}
+          {fr ? "✓ Vous êtes déjà inscrit·e !" : "✓ You're already subscribed!"}
         </FieldMessage>
       )}
 

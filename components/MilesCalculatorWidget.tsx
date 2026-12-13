@@ -29,7 +29,7 @@ export function MilesCalculatorWidget({ lang }: Props) {
       <div className="flex items-center gap-2 mb-3">
         <span className="text-base">🧮</span>
         <span className="text-xs font-bold text-muted uppercase tracking-wider">
-          {lang === "fr" ? "Valeur de tes miles" : "Your miles value"}
+          {lang === "fr" ? "Valeur de vos miles" : "Your miles value"}
         </span>
       </div>
 

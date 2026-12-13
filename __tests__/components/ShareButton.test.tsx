@@ -138,3 +138,14 @@ describe("ShareButton", () => {
     expect(url.searchParams.get("to")).toBe("LAX");
   });
 });
+
+it("keeps the return date and the passenger count in the shared link", async () => {
+  const writeText = jest.fn().mockResolvedValue(undefined);
+  Object.assign(navigator, { clipboard: { writeText } });
+  render(<ShareButton lang="fr" searchParams={{ from: "CDG", to: "JFK", date: "2030-03-10", returnDate: "2030-03-20", cabin: "economy", tripType: "roundtrip", pax: 3 }} />);
+  fireEvent.click(screen.getByRole("button"));
+  await waitFor(() => expect(writeText).toHaveBeenCalled());
+  const url = new URL(writeText.mock.calls[0][0]);
+  expect(url.searchParams.get("returnDate")).toBe("2030-03-20");
+  expect(url.searchParams.get("pax")).toBe("3");
+});

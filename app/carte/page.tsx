@@ -116,7 +116,7 @@ export default function CartePage() {
           </div>
           <div className="bg-surface border border-border rounded-xl p-4 text-center">
             <div className="text-2xl font-black text-success">{NEUTRAL_COUNT}</div>
-            <div className="text-[11px] text-muted mt-0.5">Si tu as les miles</div>
+            <div className="text-[11px] text-muted mt-0.5">Si vous avez les miles</div>
           </div>
           <div className="bg-surface border border-border rounded-xl p-4 text-center">
             <div className="text-2xl font-black text-warning">{CASH_COUNT}</div>

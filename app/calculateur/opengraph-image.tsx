@@ -19,7 +19,7 @@ export default function Image() {
             Calcule la valeur réelle de tes miles Flying Blue, Avios et autres programmes
           </span>
         </div>
-        {ogBottomBar("20+ programmes · valeur en temps réel")}
+        {ogBottomBar("20+ programmes · valeur estimée")}
       </>
     ),
     { width: OG_WIDTH, height: OG_HEIGHT }

@@ -46,9 +46,18 @@ export function checkPortfolio(
     return { type: "CANT_AFFORD", bestProgram: "", milesNeeded: 0, shortfall: 0 };
   }
 
+  // A bank-transfer option counts source points: convert it back to programme
+  // miles before comparing it with a mileage balance.
+  const inProgramMiles = milesOptions.flatMap(option => {
+    if (option.type !== "TRANSFER" || !option.via || option.via.startsWith("Achat ")) return [option];
+    const rule = TRANSFER_BONUSES.find(b => b.from === option.via && b.to === option.program);
+    if (!rule) return [];
+    return [{ ...option, milesRequired: Math.floor((option.milesRequired * getEffectiveRatio(rule)) / 100) * 100 }];
+  });
+
   // ── Step 2: Direct check ───────────────────────────────────────────────────
   // Iterate cheapest-first; return the first program the user can directly afford.
-  for (const option of milesOptions) {
+  for (const option of inProgramMiles) {
     const balance = balances[option.program] ?? 0;
     if (balance >= option.milesRequired) {
       return {
@@ -61,7 +70,7 @@ export function checkPortfolio(
   }
 
   // ── Step 3: Transfer check — iterate all options by shortfall (smallest first)
-  const candidatesWithShortfall = milesOptions
+  const candidatesWithShortfall = inProgramMiles
     .map(option => ({
       option,
       shortfall: option.milesRequired - (balances[option.program] ?? 0),
@@ -89,7 +98,7 @@ export function checkPortfolio(
   }
 
   // ── Step 4: CANT_AFFORD — use the option with smallest shortfall
-  const best = candidatesWithShortfall[0] ?? { option: milesOptions[0], shortfall: milesOptions[0].milesRequired };
+  const best = candidatesWithShortfall[0] ?? { option: inProgramMiles[0] ?? milesOptions[0], shortfall: (inProgramMiles[0] ?? milesOptions[0]).milesRequired };
   return {
     type:        "CANT_AFFORD",
     bestProgram: best.option.program,

@@ -289,7 +289,7 @@ export function RoutePageClient({
               </h1>
               <p className="text-sm text-muted mt-1">
                 {fr
-                  ? "Xalifly calcule si vos miles valent plus que le prix cash — en temps réel."
+                  ? "Xalifly calcule si vos miles valent plus que le prix cash."
                   : "Xalifly calculates whether your miles are worth more than cash — in real time."
                 }
               </p>
@@ -316,7 +316,7 @@ export function RoutePageClient({
               </div>
               <div className="flex-1">
                 <p className="text-sm text-muted">
-                  {fr ? "Prix le plus bas trouvé" : "Lowest price found"}
+                  {fr ? "Plus bas prix indicatif, toutes dates" : "Lowest indicative price, any date"}
                 </p>
                 <p className="text-2xl font-black text-fg">
                   ${cheapestPrice}

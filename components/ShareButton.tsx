@@ -11,6 +11,7 @@ interface ShareButtonProps {
     from: string;
     to: string;
     date: string;
+    returnDate?: string;
     cabin: string;
     tripType: "oneway" | "roundtrip";
     pax?: number;
@@ -26,6 +27,7 @@ export function ShareButton({ lang, searchParams }: ShareButtonProps) {
     url.searchParams.set("from", searchParams.from);
     url.searchParams.set("to", searchParams.to);
     url.searchParams.set("date", searchParams.date);
+    if (searchParams.returnDate) url.searchParams.set("returnDate", searchParams.returnDate);
     url.searchParams.set("cabin", searchParams.cabin);
     url.searchParams.set("tripType", searchParams.tripType);
     url.searchParams.set("pax", String(searchParams.pax ?? 1));

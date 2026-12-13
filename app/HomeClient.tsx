@@ -56,8 +56,8 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
   const [searchCount,     setSearchCount]    = useState(0);
   const [prefillFrom, setPrefillFrom] = useState<string | undefined>();
   const [prefillTo,   setPrefillTo]   = useState<string | undefined>();
-  const [lastSearch, setLastSearch]   = useState<{from:string;to:string;date:string;returnDate?:string;cabin:string;tripType:"oneway"|"roundtrip"} | null>(handoff?.lastSearch ?? null);
-  const [sharedParams, setSharedParams] = useState<{date?:string;cabin?:"economy"|"premium"|"business"|"first";tripType?:"oneway"|"roundtrip";pax?:number} | null>(null);
+  const [lastSearch, setLastSearch]   = useState<{from:string;to:string;date:string;returnDate?:string;cabin:string;tripType:"oneway"|"roundtrip";passengers?:number} | null>(handoff?.lastSearch ?? null);
+  const [sharedParams, setSharedParams] = useState<{date?:string;returnDate?:string;cabin?:"economy"|"premium"|"business"|"first";tripType?:"oneway"|"roundtrip";pax?:number} | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const searchFormRef = useRef<SearchFormHandle>(null);
 
@@ -92,6 +92,7 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
     if (urlDate || urlCabin || urlTripType || urlPax) {
       setSharedParams({
         date: urlDate ?? undefined,
+        returnDate: params.get("returnDate") ?? undefined,
         cabin: urlCabin as "economy" | "premium" | "business" | "first" | undefined,
         tripType: (urlTripType as "oneway" | "roundtrip") ?? undefined,
         pax: urlPax ? parseInt(urlPax, 10) : undefined,
@@ -226,6 +227,7 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
             initialDate={sharedParams?.date}
             initialTripType={sharedParams?.tripType}
             initialPax={sharedParams?.pax}
+            initialReturnDate={sharedParams?.returnDate}
           />
         </div>
 
@@ -318,9 +320,10 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
                     from: lastSearch.from,
                     to: lastSearch.to,
                     date: lastSearch.date,
+                    returnDate: lastSearch.returnDate,
                     cabin: lastSearch.cabin,
                     tripType: lastSearch.tripType,
-                    pax: 1,
+                    pax: lastSearch.passengers,
                   }}
                 />
               </div>
@@ -349,6 +352,9 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
                       to: lastSearch.to,
                       cabin: lastSearch.cabin,
                       tripType: lastSearch.tripType,
+                      date: lastSearch.date,
+                      returnDate: lastSearch.returnDate,
+                      passengers: lastSearch.passengers,
                     }}
                     lang={lang}
                     formatPrice={formatPrice}

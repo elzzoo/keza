@@ -44,7 +44,7 @@ const T = {
       {
         marker: "AUTO",
         title: "Optimisez chaque déplacement",
-        desc: "Comparez automatiquement cash vs miles pour tous vos collaborateurs, sur chaque vol, en temps réel.",
+        desc: "Comparez automatiquement cash vs miles pour tous vos collaborateurs, sur chaque vol.",
       },
       {
         marker: "ROI",
@@ -76,7 +76,7 @@ const T = {
         points: [
           "ROI clair sur chaque programme miles",
           "Intégration avec les notes de frais",
-          "Suivi budgétaire en temps réel",
+          "Suivi budgétaire",
         ],
       },
       {

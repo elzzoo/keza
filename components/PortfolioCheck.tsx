@@ -51,7 +51,7 @@ export default function PortfolioCheck({ milesOptions, lang }: PortfolioCheckPro
   if (status.type === "CAN_AFFORD") {
     const message =
       lang === "fr"
-        ? `Tu peux payer avec tes ${fmt(status.milesNeeded)} ${status.program} — il te restera ${fmt(status.balanceAfter)} miles`
+        ? `Vous pouvez payer avec ${fmt(status.milesNeeded)} miles ${status.program} — il vous restera ${fmt(status.balanceAfter)} miles`
         : `You can pay with your ${fmt(status.milesNeeded)} ${status.program} — ${fmt(status.balanceAfter)} miles remaining`;
 
     return (
@@ -65,7 +65,7 @@ export default function PortfolioCheck({ milesOptions, lang }: PortfolioCheckPro
   if (status.type === "CAN_TRANSFER") {
     const message =
       lang === "fr"
-        ? `Il te manque ${fmt(status.shortfall)} miles — transfère ${fmt(status.transferAmount)} ${status.transferFrom} → ${status.program}`
+        ? `Il vous manque ${fmt(status.shortfall)} miles — transférez ${fmt(status.transferAmount)} ${status.transferFrom} → ${status.program}`
         : `You're short ${fmt(status.shortfall)} miles — transfer ${fmt(status.transferAmount)} ${status.transferFrom} → ${status.program}`;
 
     return (
@@ -100,7 +100,7 @@ export default function PortfolioCheck({ milesOptions, lang }: PortfolioCheckPro
   // NO_PORTFOLIO or user hasn't set balances
   const message =
     lang === "fr"
-      ? "Ajoute tes soldes miles pour savoir si tu peux te payer ce vol →"
+      ? "Ajoutez vos soldes de miles pour savoir si vous pouvez payer ce vol →"
       : "Add your miles balances to see if you can afford this flight →";
 
   return (
