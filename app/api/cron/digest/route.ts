@@ -71,9 +71,30 @@ async function runDailyCron(req: NextRequest) {
     const routes = await getAllActiveRoutes({ strictRedisFallback: true });
     const sourceErrors: string[] = [];
 
-    // 1. Fetch prices for all routes
+    // 1. Batch-fetch alerts for all routes in parallel (avoid sequential fetches)
+    const routeToAlerts = await Promise.all(
+      routes.map(async (routeKey) => {
+        const [from, to] = (routeKey as string).split(":");
+        if (!from || !to) return [routeKey, [] as PriceAlert[]];
+        try {
+          const alerts = await getAlertsByRoute(from, to, { strictRedisFallback: true });
+          return [routeKey, alerts];
+        } catch {
+          sourceErrors.push(`${routeKey}: alerts unavailable`);
+          return [routeKey, [] as PriceAlert[]];
+        }
+      })
+    );
+
+    // 2. Fetch prices only for routes that owe a digest today. One route that
+    //    cannot be priced must not block everybody else's email.
+    const dueRoutes = routeToAlerts
+      .filter(([, alerts]) => (alerts as PriceAlert[]).some(
+        (alert) => alert.active && (alert.notifFrequency === "daily" || (alert.notifFrequency === "weekly" && isMonday)),
+      ))
+      .map(([routeKey]) => routeKey as string);
     const routePrices = new Map<string, number>();
-    for (const routeKey of routes) {
+    for (const routeKey of dueRoutes) {
       const [from, to] = (routeKey as string).split(":");
       if (!from || !to) continue;
       try {
@@ -101,25 +122,6 @@ async function runDailyCron(req: NextRequest) {
       } catch {
         sourceErrors.push(`${routeKey}: calendar unavailable`);
       }
-    }
-
-    // 2. Batch-fetch alerts for all routes in parallel (avoid sequential fetches)
-    const routeToAlerts = await Promise.all(
-      routes.map(async (routeKey) => {
-        const [from, to] = (routeKey as string).split(":");
-        if (!from || !to) return [routeKey, [] as PriceAlert[]];
-        try {
-          const alerts = await getAlertsByRoute(from, to, { strictRedisFallback: true });
-          return [routeKey, alerts];
-        } catch {
-          sourceErrors.push(`${routeKey}: alerts unavailable`);
-          return [routeKey, [] as PriceAlert[]];
-        }
-      })
-    );
-
-    if (sourceErrors.length > 0) {
-      return NextResponse.json({ ok: false, routes: routes.length, errors: sourceErrors }, { status: 503 });
     }
 
     // 3. Group "daily" and (on Mondays) "weekly" alerts by email
@@ -151,7 +153,7 @@ async function runDailyCron(req: NextRequest) {
     let sent = 0;
     let skipped = 0;
     let alreadySent = 0;
-    const errors: string[] = [];
+    const errors: string[] = [...sourceErrors];
 
     for (const [email, items] of Array.from(byEmail)) {
       try {
@@ -211,7 +213,7 @@ async function runDailyCron(req: NextRequest) {
       alreadySent,
       errors: errors.length > 0 ? errors : undefined,
       ts: new Date().toISOString(),
-    });
+    }, { status: sourceErrors.length > 0 ? 503 : 200 });
   } catch (err) {
     logError("[cron/digest] fatal", err);
     return NextResponse.json(

@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual, randomBytes } from "crypto";
 import type { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import * as Sentry from "@sentry/nextjs";
-import { grantTrialIfNew } from "@/lib/lemonsqueezy";
+import { recordTrial } from "@/lib/lemonsqueezy";
 
 // Validate auth secrets at startup (not in test environment)
 if (process.env.NODE_ENV !== "test") {
@@ -37,9 +37,10 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     // Persist email in the JWT so we can use it server-side
     async jwt({ token, user }) {
-      if (user?.email) {
-        token.email = user.email;
-        await grantTrialIfNew(user.email);
+      if (user?.email) token.email = user.email;
+      // Retried on later requests until the database has answered once.
+      if (token.email && (user?.email || !token.trialRecorded)) {
+        if ((await recordTrial(String(token.email))) !== "failed") token.trialRecorded = true;
       }
       return token;
     },

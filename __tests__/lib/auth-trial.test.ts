@@ -1,27 +1,36 @@
 import { authOptions } from "@/lib/auth";
-import { grantTrialIfNew } from "@/lib/lemonsqueezy";
+import { recordTrial } from "@/lib/lemonsqueezy";
 
 jest.mock("@/lib/lemonsqueezy", () => ({
-  grantTrialIfNew: jest.fn(),
+  recordTrial: jest.fn(),
 }));
 
-const mockGrantTrial = grantTrialIfNew as jest.MockedFunction<typeof grantTrialIfNew>;
+const mockRecordTrial = recordTrial as jest.MockedFunction<typeof recordTrial>;
 
 describe("trial attribution on sign-in", () => {
   beforeEach(() => {
-    mockGrantTrial.mockReset();
-    mockGrantTrial.mockResolvedValue(true);
+    mockRecordTrial.mockReset();
+    mockRecordTrial.mockResolvedValue("granted");
+  });
+
+  it("retries for an open session when the database did not answer at sign-in", async () => {
+    mockRecordTrial.mockResolvedValueOnce("failed");
+    const jwt = authOptions.callbacks!.jwt!;
+    const token = await jwt({ token: {}, user: { id: "user-1", email: "alex@example.com" } } as Parameters<typeof jwt>[0]);
+    const retried = await jwt({ token } as Parameters<typeof jwt>[0]);
+    await jwt({ token: retried } as Parameters<typeof jwt>[0]);
+    expect(mockRecordTrial).toHaveBeenCalledTimes(2);
   });
 
   it("grants only when the JWT callback receives a signed-in user", async () => {
     const jwt = authOptions.callbacks?.jwt;
     expect(jwt).toBeDefined();
 
-    await jwt!({ token: {}, user: { id: "user-1", email: "alex@example.com" } } as Parameters<NonNullable<typeof jwt>>[0]);
-    await jwt!({ token: { email: "alex@example.com" } } as Parameters<NonNullable<typeof jwt>>[0]);
+    const token = await jwt!({ token: {}, user: { id: "user-1", email: "alex@example.com" } } as Parameters<NonNullable<typeof jwt>>[0]);
+    await jwt!({ token } as Parameters<NonNullable<typeof jwt>>[0]);
 
-    expect(mockGrantTrial).toHaveBeenCalledTimes(1);
-    expect(mockGrantTrial).toHaveBeenCalledWith("alex@example.com");
+    expect(mockRecordTrial).toHaveBeenCalledTimes(1);
+    expect(mockRecordTrial).toHaveBeenCalledWith("alex@example.com");
   });
 
   it("does not grant when a session is read", async () => {
@@ -33,6 +42,6 @@ describe("trial attribution on sign-in", () => {
       token: { email: "alex@example.com" },
     } as Parameters<NonNullable<typeof session>>[0]);
 
-    expect(mockGrantTrial).not.toHaveBeenCalled();
+    expect(mockRecordTrial).not.toHaveBeenCalled();
   });
 });

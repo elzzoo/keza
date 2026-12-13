@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { observeDailyCron } from "@/lib/observedCron";
-import { claimCronEmail, confirmCronEmail, releaseRejectedCronEmail } from "@/lib/cronEmailClaim";
+import { claimCronEmail, confirmCronEmail, isSentMarker, releaseRejectedCronEmail } from "@/lib/cronEmailClaim";
 import { DefinitiveEmailRejectionError } from "@/lib/emailDeliveryError";
 import {
   getAllActiveRoutes,
@@ -52,16 +52,18 @@ async function runDailyCron(req: NextRequest) {
         const ageHours =
           (Date.now() - new Date(alert.createdAt).getTime()) / 3600000;
 
-        const isJ3Window = ageHours >= 60 && ageHours < 84;
-        const isJ7Window = ageHours >= 156 && ageHours < 180;
+        // One extra day of catch-up so a moved or missed run never skips a step;
+        // the delivery claim prevents a second send.
+        const isJ3Window = ageHours >= 60 && ageHours < 108;
+        const isJ7Window = ageHours >= 156 && ageHours < 204;
 
         if (!isJ3Window && !isJ7Window) continue;
 
         try {
           if (isJ3Window) {
             const j3Key = `keza:onboarding:${alert.id}:j3`;
-            const existingClaim = await strictRedisGet<string>(j3Key);
-            if (existingClaim === "1") continue;
+            const existingClaim = await strictRedisGet<unknown>(j3Key);
+            if (isSentMarker(existingClaim)) continue;
             if (existingClaim !== null) {
               errors.push(`${alert.id}: J3 delivery requires reconciliation`);
               continue;

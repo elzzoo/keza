@@ -166,6 +166,31 @@ describe("digest cron delivery", () => {
     expect(claims.size).toBe(0);
   });
 
+  it("still sends the other routes when one route cannot be priced", async () => {
+    mockGetAllActiveRoutes.mockResolvedValue(["DSS:CDG", "CDG:JFK"]);
+    mockGetAlertsByRoute.mockImplementation(async (from: string) => [{
+      id: from, email: `${from}@example.com`, active: true, cabin: "economy", notifFrequency: "daily",
+    }]);
+    mockFetchCalendarPrices.mockImplementation(async (from: string) => {
+      if (from === "DSS") throw new Error("supplier down");
+      return [{ date: "2026-11-20", price: 400 }];
+    });
+    mockSendDigestEmail.mockResolvedValue(true);
+
+    const response = await GET(new NextRequest("http://localhost/api/cron/digest"));
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(body.sent).toBe(1);
+    expect(mockSendDigestEmail).toHaveBeenCalledWith("CDG@example.com", expect.any(Array), [], expect.any(String));
+  });
+
+  it("does not price routes that only have instant alerts", async () => {
+    mockGetAlertsByRoute.mockResolvedValue([{ id: "i", email: "i@example.com", active: true, cabin: "economy", notifFrequency: "instant" }]);
+    await GET(new NextRequest("http://localhost/api/cron/digest"));
+    expect(mockFetchCalendarPrices).not.toHaveBeenCalled();
+  });
+
   it("does not send an incomplete digest when alerts cannot be read", async () => {
     mockGetAlertsByRoute.mockRejectedValueOnce(new Error("alerts down"));
     const response = await GET(new NextRequest("http://localhost/api/cron/digest"));

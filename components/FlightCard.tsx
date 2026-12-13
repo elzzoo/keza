@@ -425,9 +425,9 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
       {/* COST COMPARISON — side by side */}
       <div className="grid grid-cols-2 divide-x divide-border border-t border-border">
         {/* Cash */}
-        <div className={clsx("px-4 py-3.5 text-center relative", !isSynthetic && !isUseMiles && !isNearParity && "bg-success/5")}>
+        <div className={clsx("px-4 py-3.5 text-center relative", !isSynthetic && !isUseMiles && !isNearParity && !losesToCheaperTicket && "bg-success/5")}>
           {/* Checkmark for accessibility (not just color) */}
-          {!isSynthetic && !isUseMiles && !isNearParity && cashCost > 0 && (
+          {!isSynthetic && !isUseMiles && !isNearParity && !losesToCheaperTicket && cashCost > 0 && (
             <div className="absolute top-1.5 right-1.5 text-success text-lg">✓</div>
           )}
           {isSynthetic ? (
@@ -458,9 +458,9 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
         </div>
 
         {/* Miles */}
-        <div className={clsx("px-4 py-3.5 text-center relative", isUseMiles && !isNearParity && "bg-blue-500/5")}>
+        <div className={clsx("px-4 py-3.5 text-center relative", isUseMiles && !isNearParity && !losesToCheaperTicket && "bg-blue-500/5")}>
           {/* Checkmark for accessibility (not just color) */}
-          {!isSynthetic && isUseMiles && !isNearParity && milesCost > 0 && (
+          {!isSynthetic && isUseMiles && !isNearParity && !losesToCheaperTicket && milesCost > 0 && (
             <div className="absolute top-1.5 right-1.5 text-blue-400 text-lg">✓</div>
           )}
           {milesCost > 0 ? (

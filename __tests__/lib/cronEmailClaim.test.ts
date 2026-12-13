@@ -30,7 +30,7 @@ describe("cron email delivery claims", () => {
     );
     await confirmCronEmail("delivery:1", claim.token);
     expect(mockStrictRedisSetIfValue).toHaveBeenCalledWith(
-      "delivery:1", `pending:${claim.token}`, "1", 31 * 86400,
+      "delivery:1", `pending:${claim.token}`, "sent", 31 * 86400,
     );
   });
 
@@ -59,4 +59,10 @@ describe("cron email delivery claims", () => {
     mockStrictRedisDeleteIfValue.mockResolvedValueOnce(false);
     await expect(releaseRejectedCronEmail("delivery:1", "stale-token")).rejects.toThrow("could not be released");
   });
+});
+
+it("recognises an old marker that the database returns as a number", async () => {
+  mockStrictRedisSet.mockResolvedValue(null);
+  mockStrictRedisGet.mockResolvedValue(1);
+  await expect(claimCronEmail("delivery:old")).resolves.toEqual({ status: "sent" });
 });

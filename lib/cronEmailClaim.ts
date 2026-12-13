@@ -10,17 +10,22 @@ export type EmailClaimResult =
   | { status: "sent" }
   | { status: "unresolved" };
 
+// Upstash deserialises a stored "1" (the marker written before this module) to the number 1.
+export function isSentMarker(value: unknown): boolean {
+  return value === "sent" || value === "1" || value === 1;
+}
+
 export async function claimCronEmail(key: string): Promise<EmailClaimResult> {
   const token = randomUUID();
   const claimed = await strictRedisSet(key, `pending:${token}`, { nx: true, ex: CLAIM_TTL_SECONDS });
   if (claimed === "OK") return { status: "claimed", token };
 
-  const state = await strictRedisGet<string>(key);
-  return { status: state === "1" ? "sent" : "unresolved" };
+  const state = await strictRedisGet<unknown>(key);
+  return { status: isSentMarker(state) ? "sent" : "unresolved" };
 }
 
 export async function confirmCronEmail(key: string, token: string): Promise<void> {
-  const confirmed = await strictRedisSetIfValue(key, `pending:${token}`, "1", CLAIM_TTL_SECONDS);
+  const confirmed = await strictRedisSetIfValue(key, `pending:${token}`, "sent", CLAIM_TTL_SECONDS);
   if (!confirmed) throw new Error("Email delivery claim could not be confirmed");
 }
 

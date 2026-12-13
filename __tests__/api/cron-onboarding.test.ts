@@ -125,7 +125,7 @@ describe("GET /api/cron/onboarding", () => {
     expect(mockRedisCompareSet).toHaveBeenCalledWith(
       "keza:onboarding:alt_onboard_test:j3",
       expect.stringMatching(/^pending:/),
-      "1",
+      "sent",
       31 * 86400,
     );
   });
@@ -148,7 +148,7 @@ describe("GET /api/cron/onboarding", () => {
     expect(mockRedisCompareSet).toHaveBeenCalledWith(
       "keza:onboarding:alt_onboard_test:j7",
       expect.stringMatching(/^pending:/),
-      "1",
+      "sent",
       31 * 86400,
     );
   });
@@ -240,7 +240,7 @@ describe("GET /api/cron/onboarding", () => {
     expect(mockRedisCompareSet).not.toHaveBeenCalledWith(
       "keza:onboarding:alt_onboard_test:j3",
       expect.anything(),
-      "1",
+      "sent",
       expect.anything(),
     );
     expect(mockRedisSet).toHaveBeenCalledWith(

@@ -327,7 +327,8 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
   }, [results, stopFilter]);
 
   const sourcedResults = useMemo(() => results.filter(r => !isSyntheticFlight(r)), [results]);
-  const cheapestCash = useMemo(() => Math.min(...sourcedResults.map(comparableCashPrice)), [sourcedResults]);
+  // Every verdict, tab and card compares with the tickets the stop filter leaves visible.
+  const cheapestCash = useMemo(() => Math.min(...stopsFiltered.filter(r => !isSyntheticFlight(r)).map(comparableCashPrice)), [stopsFiltered]);
   const indicativeCount = results.length - sourcedResults.length;
 
   const counts = useMemo(() => ({

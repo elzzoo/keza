@@ -60,9 +60,10 @@ export function enrich(
     ? roundPrice(returnFlight.price * returnMultiplier)
     : undefined;
 
-  const totalPrice = returnPrice !== undefined
-    ? roundPrice((outboundPrice + returnPrice) * passengers)
-    : roundPrice(outboundPrice * passengers);
+  // Round once, on the group total, so a supplier's group quote is not off by cents.
+  const totalPrice = roundPrice(
+    (f.price * outboundMultiplier + (returnFlight ? returnFlight.price * returnMultiplier : 0)) * passengers,
+  );
 
   // Debug logging for zero prices
   if (totalPrice <= 0) {

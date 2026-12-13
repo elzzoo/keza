@@ -59,6 +59,11 @@ export async function revokePro(email: string): Promise<void> {
 
 /** Grant trial to new users, only once per email */
 export async function grantTrialIfNew(email: string): Promise<boolean> {
+  return (await recordTrial(email)) === "granted";
+}
+
+/** "failed" means the database did not answer: the caller should try again later. */
+export async function recordTrial(email: string): Promise<"granted" | "exists" | "failed"> {
   try {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000);
@@ -70,11 +75,12 @@ export async function grantTrialIfNew(email: string): Promise<boolean> {
     // Keep the original record after expiry so neither a later login nor a
     // concurrent login can create another trial for the same email.
     const granted = await redis.set(TRIAL_KEY(lowerEmail), JSON.stringify(status), { nx: true });
-    if (granted !== "OK") return false;
+    if (granted === null) return "exists";
+    if (granted !== "OK") return "failed";
     await redis.sadd("keza:trial:pending_reminders", lowerEmail);
-    return true;
+    return "granted";
   } catch {
-    return false; // fail open
+    return "failed"; // fail open
   }
 }
 
