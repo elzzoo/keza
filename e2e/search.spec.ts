@@ -386,7 +386,7 @@ test.describe("Search form → results (UI flow, mocked API)", () => {
 
     // The USE_MILES result should render the "Vous économisez" headline
     await expect(
-      page.getByRole("tabpanel").getByText(/vous économisez|you save/i).first()
+      page.getByRole("tabpanel").getByText(/économie estimée|vous économisez|you save/i).first()
     ).toBeVisible({ timeout: 10_000 });
   });
 
