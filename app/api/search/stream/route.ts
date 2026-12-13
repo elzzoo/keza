@@ -86,11 +86,11 @@ export async function POST(request: Request) {
         controller.close();
       };
 
-      timer = setTimeout(() => finish({
-        type: "final",
-        results: latestPartial,
-        partial: true,
-      }), Math.max(0, _t0 + STREAM_BUDGET_MS - Date.now()));
+      // With nothing to show yet, say it failed rather than "no flight".
+      timer = setTimeout(() => finish(latestPartial.length
+        ? { type: "final", results: latestPartial, partial: true }
+        : { type: "error", message: "Search timed out", partialSent: false }
+      ), Math.max(0, _t0 + STREAM_BUDGET_MS - Date.now()));
 
       try {
         const finalResults = await searchEngineStream(

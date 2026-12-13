@@ -11,7 +11,7 @@ import type { TransferBonusRecord } from "@/data/transferBonuses";
 import { ALLIANCES } from "./alliances";
 import { estimateMilesRequired, type CabinClass } from "./dynamicAwardEngine";
 import { GLOBAL_PROGRAMS, PROGRAMS_BY_NAME } from "./globalPrograms";
-import { calculateAcquisitionCost } from "./milesAcquisition";
+import { calculateAcquisitionCost, BONUS_SOURCE_NAMES } from "./milesAcquisition";
 import type { CardMarket } from "./cardMarket";
 import { AIRPORTS, type Airport } from "@/data/airports";
 import { PROGRAM_TO_AIRLINE } from "./programEngine";
@@ -416,7 +416,10 @@ export function synthesizeAcquisitionOptions(
       const totalAcquisitionCost = acquisition.costUsd + opt.taxes;
       if (totalAcquisitionCost >= cashTotal) continue;
 
-      const via = acquisition.method === "direct_purchase" ? `Achat ${acquisition.source}` : acquisition.source;
+      // Same bank names as the catalogue transfers, so one transfer is never listed twice.
+      const via = acquisition.method === "direct_purchase"
+        ? `Achat ${acquisition.source}`
+        : BONUS_SOURCE_NAMES[acquisition.source] ?? acquisition.source;
       const milesRequired = acquisition.pointsNeeded ?? opt.milesRequired;
       const existing = sortedForAcquisition.find((o) => o.program === opt.program && o.via === via);
       if (existing && existing.totalMilesCost <= totalAcquisitionCost) continue;

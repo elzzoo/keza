@@ -220,7 +220,7 @@ const BANK_POINT_COST_CENTS: Record<string, number> = {
 };
 
 /** Names used here -> short names used in data/transferBonuses.ts */
-const BONUS_SOURCE_NAMES: Record<string, string> = {
+export const BONUS_SOURCE_NAMES: Record<string, string> = {
   "Chase Ultimate Rewards": "Chase UR",
   "Amex Membership Rewards": "Amex MR",
 };
