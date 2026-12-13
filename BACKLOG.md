@@ -16,20 +16,20 @@ Regle : les prix justes d'abord. Aucune nouvelle fonctionnalite tant qu'un P0 es
 | A-04 | fait 13/12 | Verdict unique : cartes, tri, badge "Meilleure offre" et bloc du haut comparent au billet le moins cher. | M |
 | A-05 | fait 13/12 | Carte mobile : badges qui recouvrent le titre ; menu bureau tronque. | S |
 | A-06 | P1 | Preuve du total = la plus faible des deux trajets. **fait 13/12.** | S |
-| A-07 | P1 | Transfert de points presente comme achat de miles ; achat non source hors verdict principal. | M |
+| A-07 | P1 | Transfert de points presente comme achat de miles ; achat non source hors verdict principal. **fait 13/12.** | M |
 | A-08 | P1 | Bonus expire servi depuis le cache. **fait 13/12.** | S |
 | A-09 | P1 | Segment incompatible ignore si un transporteur independant est present. **fait 13/12.** | S |
-| A-10 | P1 | Place vue liee a l'itineraire exact (vols, cabine, passagers). | M |
+| A-10 | P1 | Place vue liee a l'itineraire exact (vols, cabine, passagers). **fait 13/12.** | M |
 | A-11 | P1 | Retirer "en temps reel", unifier le vouvoiement, expliquer l'ecart avec le calendrier. **fait 13/12 (ecart calendrier : libelle indicatif).** | S |
 | A-12 | P1 | Partage et comparateur de dates : garder passagers et date retour. **fait 13/12.** | S |
 | A-13 | P1 | Portefeuille : separer points source et miles cible. **fait 13/12.** | S |
-| A-14 | P1 | Deux actions distinctes : voir le tarif / verifier chez le programme, avec fiche a copier. | M |
-| A-15 | P1 | Echeance commune Travelpayouts (12 s possibles pour un budget de 10 s). | M |
+| A-14 | P1 | Deux actions distinctes : voir le tarif / verifier chez le programme, avec fiche a copier. **fait 13/12.** | M |
+| A-15 | P1 | Echeance commune Travelpayouts (12 s possibles pour un budget de 10 s). **fait 13/12.** | M |
 | A-16 | P2 | Ne pas mettre en cache une panne ; taux de change avec expiration. **fait 13/12.** | S |
 | A-17 | P2 | Source "REAL" reservee aux bareme reels ; remises affichees a part. **fait 13/12 (remises pas encore affichees dans l'interface).** | S |
-| A-18 | P2 | Premier lot SSE sans attendre Amadeus ; resultats charges apres soumission. | M |
+| A-18 | P2 | Premier lot SSE sans attendre Amadeus ; resultats charges apres soumission. **fait 13/12.** | M |
 | A-19 | P2 | Accessibilite (programmes, dates, modale) ; scan des dependances en CI. | M |
-| A-21 | P2 | `e2e/search.spec.ts` : la simulation n'intercepte pas la recherche, 8 tests echouent hors CI. | S |
+| A-21 | P2 | `e2e/search.spec.ts` : la simulation n'intercepte pas la recherche, 8 tests echouent hors CI. **fait en partie 13/12 (interface interceptee ; les tests API exigent les fournisseurs).** | S |
 | A-20 | P2 | Vue par itineraire : tous les programmes et voies d'acquisition. | L |
 
 ### Demande votre accord
@@ -42,7 +42,7 @@ Regle : les prix justes d'abord. Aucune nouvelle fonctionnalite tant qu'un P0 es
 | V-04 | P1 | Webhook Pro : mise a jour perdue possible ; checkout sans session. **fait 13/12 (deduplication des evenements restante).** | paiements |
 | V-05 | P1 | Alertes au nom d'un tiers, push vers URL arbitraire, emails dans les URL. **fait en partie 13/12 (preuve d'adresse a la creation et quota atomique restants).** | auth, base, emails |
 | V-06 | P1 | `/api/health` peut envoyer un email ; sauvegarde et restauration d'alertes non prouvees. **fait en partie 13/12 (sauvegarde/restauration non prouvee).** | base, emails |
-| V-07 | P1 | Alertes "sieges" et "miles" qui ne surveillent pas des places prime : renommer (autonome) puis refaire (base). | base |
+| V-07 | P1 | Alertes "sieges" et "miles" qui ne surveillent pas des places prime : renommer (autonome) puis refaire (base). **libelles corriges 13/12 (surveillance reelle a construire).** | base |
 
 ### Decisions exterieures
 
