@@ -34,6 +34,9 @@ Le [journal d’orchestration](docs/orchestration/STATE.md#lot-produit-local-du-
 | A-21 | P2 | `e2e/search.spec.ts` : parcours de recherche simulés et ajoutés au job E2E. Les 15 tests API qui exigent des fournisseurs sont ignorés par défaut. **Exécution Chromium à vérifier.** | S |
 | A-20 | P2 | Vue par itineraire : tous les programmes et voies d'acquisition. **fait 13/12.** | L |
 
+Livre le 13/12 apres relecture (`c0ca2b6`) : deduplication du webhook (V-04), `search.spec` en CI (A-21, P1-01), premier resultat plus tot sur cache lent, promesses gratuit/Pro exactes (P2-03), date et source des valeurs miles (P2-02), pages EN (P2-04), fonctions non livrees retirees (P3-02), vouvoiement, pages Reunion et Antananarivo.
+Reste sans accord : mesure de performance mobile (P2-05), decoupage de `lib/alerts.ts` (P3-01), mises a jour majeures (Next 16) sur branche a part.
+
 ### Demande votre accord
 
 | ID | P | Action | Touche |
