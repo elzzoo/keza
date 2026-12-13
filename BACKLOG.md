@@ -38,7 +38,7 @@ Regle : les prix justes d'abord. Aucune nouvelle fonctionnalite tant qu'un P0 es
 | --- | --- | --- | --- |
 | V-01 | fait 13/12 | Revenus declarables anonymement (ancien P0-01, correctif `779e7e5` pret). | paiements |
 | V-02 | fait 13/12 | Essai Pro renouvelable (ancien P0-02). | auth |
-| V-03 | P0 | Cron qui annonce un succes avant confirmation (ancien P0-03, correctif `fa85eec` pret). | emails |
+| V-03 | fait 13/12, a surveiller le 14/12 | Cron qui annonce un succes avant confirmation (ancien P0-03, correctif `fa85eec` pret). | emails |
 | V-04 | P1 | Webhook Pro : mise a jour perdue possible ; checkout sans session. | paiements |
 | V-05 | P1 | Alertes au nom d'un tiers, push vers URL arbitraire, emails dans les URL. | auth, base, emails |
 | V-06 | P1 | `/api/health` peut envoyer un email ; sauvegarde et restauration d'alertes non prouvees. | base, emails |
