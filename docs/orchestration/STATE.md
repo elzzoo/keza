@@ -2,6 +2,12 @@
 
 Updated: 2026-12-13 (Africa/Dakar)
 
+## P3-01 · Découpage local des alertes prix
+
+- `codex/batch-j`, base `893860c`. Gabarits et envoi dans `lib/alerts/priceAlertEmails.ts`. Stockage Redis/Postgres et quota dans `lib/alerts/priceAlertStorage.ts`. `lib/alerts.ts` réexporte les 21 symboles publics. Les blocs déplacés ont été comparés à l’original, et les mocks existants passent.
+- Jest hors ligne avec clé Resend factice : 2 734 tests réussis, 13 ignorés. TypeScript, lint et `git diff --check` réussis. Cache Jest supprimé. Build et E2E non exécutés dans ce lot local.
+- Aucun blocage local, commit, déploiement, accès réseau, e-mail envoyé, paquet installé ni fichier `.env` lu. Passation master ou Claude pour une éventuelle reprise : relire le diff dans ce checkout. La partie UI/data de P3-01 reste à traiter dans un lot distinct.
+
 ## Double opt-in des alertes prix
 
 - V-05 vérifié localement dans `codex/batch-i` à partir de `4b5e07b`. Création immédiate avec session correspondante. Pour les autres demandes, lien FR/EN à usage unique (24 h), trois réservations d’envoi par heure glissante et par adresse, et activation sur POST explicite. Une tentative d’envoi échouée conserve sa place dans le compteur car le fournisseur peut avoir accepté le message. Le jeton est transmis dans le fragment du lien et filtré par Sentry. La création Redis consomme le jeton dans la même opération que la décision de quota et de doublon.
