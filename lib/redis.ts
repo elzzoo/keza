@@ -40,6 +40,44 @@ function getRedis(): Redis {
   return _redis;
 }
 
+// Cron execution must distinguish a missing key from an unavailable Redis service.
+export async function strictRedisGet<T = unknown>(key: string): Promise<T | null> {
+  return getRedis().get<T>(prefixRedisKey(key));
+}
+
+export async function strictRedisSet(
+  key: string,
+  value: unknown,
+  options?: { ex?: number; nx?: boolean; xx?: boolean },
+): Promise<"OK" | null> {
+  const result = await getRedis().set(prefixRedisKey(key), value, options as Parameters<Redis["set"]>[2]);
+  return result === "OK" ? "OK" : null;
+}
+
+export async function strictRedisHset(key: string, fields: Record<string, number>): Promise<number> {
+  return getRedis().hset(prefixRedisKey(key), fields);
+}
+
+export async function strictRedisExpire(key: string, seconds: number): Promise<number> {
+  return getRedis().expire(prefixRedisKey(key), seconds);
+}
+
+export async function strictRedisSmembers<T = unknown>(key: string): Promise<T[]> {
+  return getRedis().smembers<T[]>(prefixRedisKey(key));
+}
+
+export async function strictRedisKeys(pattern: string): Promise<string[]> {
+  return getRedis().keys(prefixRedisKey(pattern));
+}
+
+export async function strictRedisLrange<T = unknown>(key: string, start: number, stop: number): Promise<T[]> {
+  return getRedis().lrange<T>(prefixRedisKey(key), start, stop);
+}
+
+export async function strictRedisZrange<T = unknown>(key: string, start: number, stop: number): Promise<T[]> {
+  return getRedis().zrange<T[]>(prefixRedisKey(key), start, stop);
+}
+
 // Wrapper functions that log errors
 export async function safeGet<T = unknown>(key: string): Promise<T | null> {
   const redisKey = prefixRedisKey(key);
@@ -74,6 +112,35 @@ async function safeDel(...keys: string[]): Promise<number> {
     logRedisError("DEL", redisKeys.join(","), err);
     return 0;
   }
+}
+
+export async function strictRedisDeleteIfValue(key: string, expectedValue: string): Promise<boolean> {
+  const script = `
+    if redis.call('GET', KEYS[1]) == ARGV[1] then
+      return redis.call('DEL', KEYS[1])
+    end
+    return 0
+  `;
+  const deleted = await getRedis().eval<[string], number>(script, [prefixRedisKey(key)], [expectedValue]);
+  return deleted === 1;
+}
+
+export async function strictRedisSetIfValue(
+  key: string,
+  expectedValue: string,
+  newValue: string,
+  ttlSeconds: number,
+): Promise<boolean> {
+  const script = `
+    if redis.call('GET', KEYS[1]) == ARGV[1] then
+      return redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+    end
+    return nil
+  `;
+  const result = await getRedis().eval<[string, string, number], string | null>(
+    script, [prefixRedisKey(key)], [expectedValue, newValue, ttlSeconds],
+  );
+  return result === "OK";
 }
 
 async function safeSadd(key: string, ...members: unknown[]): Promise<number> {

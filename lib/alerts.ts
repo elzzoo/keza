@@ -1,8 +1,9 @@
 import "server-only";
 import { randomUUID } from "crypto";
-import { redis } from "./redis";
+import { redis, strictRedisGet, strictRedisSet, strictRedisSmembers } from "./redis";
 import { Resend } from "resend";
 import { logError } from "@/lib/logger";
+import { DefinitiveEmailRejectionError, emailProviderError } from "@/lib/emailDeliveryError";
 import { isValidCabin } from "@/lib/validate";
 import {
   createManageAlertsToken,
@@ -88,6 +89,19 @@ async function getIdsFromIndex(key: string): Promise<string[]> {
   return members as string[];
 }
 
+async function getStrictIdsFromIndex(key: string): Promise<string[]> {
+  try {
+    return await strictRedisSmembers<string>(key);
+  } catch (error) {
+    if (!/WRONGTYPE/i.test(String(error))) throw error;
+    const legacyIds = await strictRedisGet<unknown>(key);
+    if (!Array.isArray(legacyIds) || !legacyIds.every((id) => typeof id === "string")) {
+      throw new Error(`Invalid legacy alert index: ${key}`);
+    }
+    return legacyIds;
+  }
+}
+
 async function addToIndex(key: string, id: string): Promise<void> {
   await redis.sadd(key, id);
   await redis.expire(key, INDEX_TTL); // refresh TTL on every write
@@ -97,13 +111,14 @@ async function removeFromIndex(key: string, id: string): Promise<void> {
   await redis.srem(key, id);
 }
 
-async function syncAlertRecord(alert: PriceAlert): Promise<void> {
+async function syncAlertRecord(alert: PriceAlert, strict = false): Promise<void> {
   if (process.env.PRICE_ALERTS_POSTGRES_SYNC !== "1") return;
   try {
     const { syncPriceAlertToPostgres } = await import("@/lib/alertsPostgres");
     await syncPriceAlertToPostgres(alert);
   } catch (err: unknown) {
     logError("[alerts] postgres sync failed", err);
+    if (strict) throw err;
   }
 }
 
@@ -202,38 +217,48 @@ export async function getAlertById(id: string): Promise<PriceAlert | null> {
   );
 }
 
-export async function getAlertsByRoute(from: string, to: string): Promise<PriceAlert[]> {
+export async function getAlertsByRoute(
+  from: string,
+  to: string,
+  options?: { strictRedisFallback?: boolean }
+): Promise<PriceAlert[]> {
   return readFromPostgresOrRedis(
     async () => {
       const { getActivePriceAlertsByRouteFromPostgres } = await import("@/lib/alertsPostgres");
       return getActivePriceAlertsByRouteFromPostgres(from, to);
     },
-    () => getAlertsByRouteFromRedis(from, to),
+    () => getAlertsByRouteFromRedis(from, to, options?.strictRedisFallback),
     "getAlertsByRoute"
   );
 }
 
-async function getAlertsByRouteFromRedis(from: string, to: string): Promise<PriceAlert[]> {
-  const ids = await getIdsFromIndex(ALERTS_BY_ROUTE(from, to));
+async function getAlertsByRouteFromRedis(from: string, to: string, strict = false): Promise<PriceAlert[]> {
+  const ids = strict
+    ? await getStrictIdsFromIndex(ALERTS_BY_ROUTE(from, to))
+    : await getIdsFromIndex(ALERTS_BY_ROUTE(from, to));
   if (ids.length === 0) return [];
 
   // Fetch alerts for this route (N+1 is mitigated by digest cron parallelization)
   const alerts: PriceAlert[] = [];
   for (const id of ids) {
-    const alert = await redis.get<PriceAlert>(ALERT_KEY(id));
+    const alert = strict
+      ? await strictRedisGet<PriceAlert>(ALERT_KEY(id))
+      : await redis.get<PriceAlert>(ALERT_KEY(id));
     if (alert && alert.active) alerts.push(alert);
   }
   return alerts;
 }
 
-export async function getAllActiveRoutes(): Promise<string[]> {
+export async function getAllActiveRoutes(options?: { strictRedisFallback?: boolean }): Promise<string[]> {
   return readFromPostgresOrRedis(
     async () => {
       const { getAllActivePriceAlertRoutesFromPostgres } = await import("@/lib/alertsPostgres");
       return getAllActivePriceAlertRoutesFromPostgres();
     },
     async () => {
-      const routes = await redis.smembers(ALL_ROUTES_KEY);
+      const routes = options?.strictRedisFallback
+        ? await getStrictIdsFromIndex(ALL_ROUTES_KEY)
+        : await redis.smembers(ALL_ROUTES_KEY);
       return routes;
     },
     "getAllActiveRoutes"
@@ -314,14 +339,31 @@ export async function deactivateAlert(id: string): Promise<boolean> {
 
 // ─── Update alert after check ───────────────────────────────────────────────
 
-export async function updateAlertAfterCheck(id: string, lastPrice: number, notified: boolean): Promise<void> {
-  const alert = await redis.get<PriceAlert>(ALERT_KEY(id));
-  if (!alert) return;
+export async function updateAlertAfterCheck(
+  id: string,
+  lastPrice: number,
+  notified: boolean,
+  options?: { requireConfirmedWrite?: boolean },
+): Promise<void> {
+  const strict = options?.requireConfirmedWrite === true;
+  const alert = strict
+    ? await strictRedisGet<PriceAlert>(ALERT_KEY(id))
+    : await redis.get<PriceAlert>(ALERT_KEY(id));
+  if (!alert) {
+    if (strict) throw new Error(`Alert unavailable after delivery: ${id}`);
+    return;
+  }
   alert.lastCheckedAt = new Date().toISOString();
   alert.lastPrice = lastPrice;
   if (notified) alert.notifCount++;
-  await redis.set(ALERT_KEY(id), alert, { ex: 90 * 86400 });
-  await syncAlertRecord(alert);
+  if (strict) {
+    if (await strictRedisSet(ALERT_KEY(id), alert, { ex: 90 * 86400 }) !== "OK") {
+      throw new Error(`Alert update not confirmed: ${id}`);
+    }
+  } else {
+    await redis.set(ALERT_KEY(id), alert, { ex: 90 * 86400 });
+  }
+  await syncAlertRecord(alert, strict);
 }
 
 // ─── Send notification email ────────────────────────────────────────────────
@@ -355,10 +397,20 @@ function getResend() {
   return new Resend(process.env.RESEND_API_KEY);
 }
 
-async function sendAlertEmail(payload: Parameters<Resend["emails"]["send"]>[0]): Promise<void> {
-  const result = await getResend().emails.send(payload);
+async function sendAlertEmail(
+  payload: Parameters<Resend["emails"]["send"]>[0],
+  idempotencyKey?: string,
+): Promise<void> {
+  const result = idempotencyKey
+    ? await getResend().emails.send(payload, { idempotencyKey })
+    : await getResend().emails.send(payload);
+  const deliveryId = (result as { data?: { id?: string } | null } | null)?.data?.id;
   if (result?.error) {
-    throw new Error(`Resend rejected alert email: ${result.error.name} (${result.error.statusCode ?? "unknown"})`);
+    if (deliveryId) throw new Error("Email provider returned conflicting delivery status");
+    throw emailProviderError(result.error);
+  }
+  if (!deliveryId) {
+    throw new Error("Email provider returned no delivery ID");
   }
 }
 
@@ -367,6 +419,7 @@ export async function sendDigestEmail(
   items: Array<{ alert: PriceAlert; currentPrice: number }>,
   /** Top deals of the week from the deals engine — shown at top of weekly digest */
   topDeals: LiveDeal[] = [],
+  idempotencyKey?: string,
 ): Promise<boolean> {
   if (items.length === 0 && topDeals.length === 0) return false;
 
@@ -572,10 +625,11 @@ export async function sendDigestEmail(
       subject,
       text: plainText,
       html,
-    });
+    }, idempotencyKey);
     return true;
   } catch (err) {
     logError("[alerts] digest email failed:", err);
+    if (err instanceof DefinitiveEmailRejectionError) throw err;
     return false;
   }
 }
@@ -844,7 +898,8 @@ export async function sendAlertConfirmationEmail(alert: PriceAlert): Promise<boo
 
 export async function sendOnboardingJ3Email(
   alert: PriceAlert,
-  currentPrice: number | null
+  currentPrice: number | null,
+  idempotencyKey?: string,
 ): Promise<boolean> {
   const manageToken = createManageAlertsToken(alert.email);
   const manageUrl = withUtm(
@@ -939,15 +994,16 @@ export async function sendOnboardingJ3Email(
           <img src="${emailOpenPixelUrl("onboarding-j3", alert.email)}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
         </div>
       `,
-    });
+    }, idempotencyKey);
     return true;
   } catch (err) {
     logError("[alerts] onboarding j3 email failed:", err);
+    if (err instanceof DefinitiveEmailRejectionError) throw err;
     return false;
   }
 }
 
-export async function sendOnboardingJ7Email(alert: PriceAlert): Promise<boolean> {
+export async function sendOnboardingJ7Email(alert: PriceAlert, idempotencyKey?: string): Promise<boolean> {
   const manageToken = createManageAlertsToken(alert.email);
   const manageUrl = withUtm(
     `${SITE_URL}/alertes?email=${encodeURIComponent(alert.email)}&token=${encodeURIComponent(manageToken ?? "")}`,
@@ -1019,10 +1075,11 @@ export async function sendOnboardingJ7Email(alert: PriceAlert): Promise<boolean>
           <img src="${emailOpenPixelUrl("onboarding-j7", alert.email)}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
         </div>
       `,
-    });
+    }, idempotencyKey);
     return true;
   } catch (err) {
     logError("[alerts] onboarding j7 email failed:", err);
+    if (err instanceof DefinitiveEmailRejectionError) throw err;
     return false;
   }
 }

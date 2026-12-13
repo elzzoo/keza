@@ -42,13 +42,13 @@ export function AdminOverviewSection({
         <div className="mt-4">
           <StatCard
             label="Backup Redis"
-            value={backupStatus.lastAt ? (backupStatus.meta?.emailed ? "Envoyé" : "Snapshot") : "—"}
+            value={backupStatus.lastAt ? (backupStatus.meta?.warning ? "À vérifier" : backupStatus.meta?.emailed ? "Envoyé" : "Snapshot") : "—"}
             sub={
               backupStatus.lastAt
-                ? `${formatDate(backupStatus.lastAt)}${backupStatus.meta?.warning ? " · email non configuré" : ""}`
+                ? `${formatDate(backupStatus.lastAt)}${backupStatus.meta?.warning ? ` · ${backupStatus.meta.warning}` : ""}`
                 : "aucun backup enregistré"
             }
-            color={backupStatus.lastAt ? (backupStatus.meta?.emailed ? "green" : "amber") : "purple"}
+            color={backupStatus.lastAt ? (backupStatus.meta?.warning ? "amber" : backupStatus.meta?.emailed ? "green" : "amber") : "purple"}
           />
         </div>
       )}

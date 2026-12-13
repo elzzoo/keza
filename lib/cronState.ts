@@ -4,8 +4,8 @@ import { logWarn } from "@/lib/logger";
 
 export const CRON_STATE_TTL_SECONDS = 7 * 24 * 60 * 60;
 
-export type CronRunStatus = "dispatched" | "completed" | "failed";
-export type CronJobStatus = "dispatching" | "accepted" | "rejected" | "dispatch_error";
+export type CronRunStatus = "dispatched" | "running" | "completed" | "failed";
+export type CronJobStatus = "dispatching" | "accepted" | "completed" | "rejected" | "dispatch_error";
 
 export interface CronRunState {
   runId: string;
@@ -53,10 +53,15 @@ export async function recordCronState(
   key: string,
   value: CronRunState | CronJobState,
   ttlSeconds = CRON_STATE_TTL_SECONDS,
-): Promise<void> {
-  await redis.set(key, value, { ex: ttlSeconds }).catch((err) => {
+): Promise<boolean> {
+  try {
+    const recorded = await redis.set(key, value, { ex: ttlSeconds }) === "OK";
+    if (!recorded) logWarn("[cronState] failed to record state", "Redis write not confirmed", { key });
+    return recorded;
+  } catch (err) {
     logWarn("[cronState] failed to record state", String(err), { key });
-  });
+    return false;
+  }
 }
 
 export function deriveCronHealth(
@@ -75,7 +80,7 @@ export function deriveCronHealth(
     return "degraded";
   }
   if (jobs.some((job) => job?.status === "dispatching" || job === null || job === undefined)) {
-    return "running";
+    return now.getTime() - startedAt > 10 * 60 * 60 * 1000 ? "degraded" : "running";
   }
 
   return "ok";

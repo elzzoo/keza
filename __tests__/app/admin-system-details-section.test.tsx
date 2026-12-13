@@ -52,4 +52,23 @@ describe("SystemDetailsSection", () => {
     expect(screen.getAllByText("Jamais exécuté")).toHaveLength(2);
     expect(screen.getByText("Vide")).toBeInTheDocument();
   });
+
+  it("keeps the warning visible alongside an emailed backup", () => {
+    render(
+      <SystemDetailsSection
+        stats={stats}
+        backupStatus={{
+          lastAt: "2026-09-25T09:00:00.000Z",
+          counts: { missingPriceAlerts: 1 },
+          meta: {
+            exportedAt: "2026-09-25T09:00:00.000Z",
+            emailed: true,
+            warning: "Sauvegarde partielle : 1 alerte indexée absente de Redis",
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText(/email envoyé ; Sauvegarde partielle/)).toBeInTheDocument();
+  });
 });

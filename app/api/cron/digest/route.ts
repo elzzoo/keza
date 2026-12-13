@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { observeDailyCron } from "@/lib/observedCron";
+import { claimCronEmail, confirmCronEmail, releaseRejectedCronEmail } from "@/lib/cronEmailClaim";
+import { DefinitiveEmailRejectionError } from "@/lib/emailDeliveryError";
+import { createHash } from "node:crypto";
 import {
   getAllActiveRoutes,
   getAlertsByRoute,
@@ -19,7 +23,7 @@ import type { LiveDeal } from "@/lib/dealsEngine";
 
 // GET /api/cron/digest — send daily/weekly digest emails
 // Called by Vercel Cron daily (separate schedule from /api/cron/alerts)
-export async function GET(req: NextRequest) {
+async function runDailyCron(req: NextRequest) {
   const limited = await rateLimitResponse(req, {
     namespace: "api:cron:digest",
     limit: 5,
@@ -29,6 +33,12 @@ export async function GET(req: NextRequest) {
 
   if (!hasCronSecret(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!process.env.TRAVELPAYOUTS_TOKEN || process.env.TRAVELPAYOUTS_TOKEN === "xxx") {
+    return NextResponse.json({ ok: false, error: "Calendar provider unavailable" }, { status: 503 });
+  }
+  if (!process.env.RESEND_API_KEY || process.env.RESEND_API_KEY === "xxx") {
+    return NextResponse.json({ ok: false, error: "Email provider unavailable" }, { status: 503 });
   }
 
   return Sentry.withMonitor("cron-digest", async () => {
@@ -58,7 +68,8 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const routes = await getAllActiveRoutes();
+    const routes = await getAllActiveRoutes({ strictRedisFallback: true });
+    const sourceErrors: string[] = [];
 
     // 1. Fetch prices for all routes
     const routePrices = new Map<string, number>();
@@ -71,20 +82,24 @@ export async function GET(req: NextRequest) {
         const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
         const month2 = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, "0")}`;
 
-        const [prices1, prices2] = await Promise.all([
-          fetchCalendarPrices(from, to, month1).catch(() => []),
-          fetchCalendarPrices(from, to, month2).catch(() => []),
+        const [firstMonth, secondMonth] = await Promise.allSettled([
+          fetchCalendarPrices(from, to, month1, { requireProviderSuccess: true }),
+          fetchCalendarPrices(from, to, month2, { requireProviderSuccess: true }),
         ]);
+        if (firstMonth.status === "rejected" || secondMonth.status === "rejected") {
+          sourceErrors.push(`${routeKey}: calendar unavailable`);
+          continue;
+        }
 
         const allPrices = [
-          ...prices1.map((day) => day.price),
-          ...prices2.map((day) => day.price),
+          ...firstMonth.value.map((day) => day.price),
+          ...secondMonth.value.map((day) => day.price),
         ].filter((p) => typeof p === "number" && p > 0);
 
         if (allPrices.length === 0) continue;
         routePrices.set(routeKey as string, Math.min(...allPrices));
       } catch {
-        // skip routes that fail
+        sourceErrors.push(`${routeKey}: calendar unavailable`);
       }
     }
 
@@ -94,13 +109,18 @@ export async function GET(req: NextRequest) {
         const [from, to] = (routeKey as string).split(":");
         if (!from || !to) return [routeKey, [] as PriceAlert[]];
         try {
-          const alerts = await getAlertsByRoute(from, to);
+          const alerts = await getAlertsByRoute(from, to, { strictRedisFallback: true });
           return [routeKey, alerts];
         } catch {
+          sourceErrors.push(`${routeKey}: alerts unavailable`);
           return [routeKey, [] as PriceAlert[]];
         }
       })
     );
+
+    if (sourceErrors.length > 0) {
+      return NextResponse.json({ ok: false, routes: routes.length, errors: sourceErrors }, { status: 503 });
+    }
 
     // 3. Group "daily" and (on Mondays) "weekly" alerts by email
     const byEmail = new Map<string, Array<{ alert: PriceAlert; currentPrice: number }>>();
@@ -130,22 +150,49 @@ export async function GET(req: NextRequest) {
     // 5. Send one digest email per email
     let sent = 0;
     let skipped = 0;
+    let alreadySent = 0;
     const errors: string[] = [];
 
     for (const [email, items] of Array.from(byEmail)) {
       try {
-        const ok = await sendDigestEmail(email, items, isMonday ? topDeals : []);
+        const recipient = createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
+        const claimKey = `cron:email:digest:${today.toISOString().slice(0, 10)}:${recipient}`;
+        const claim = await claimCronEmail(claimKey);
+        if (claim.status === "sent") {
+          alreadySent++;
+          continue;
+        }
+        if (claim.status === "unresolved") {
+          errors.push(`${email}: digest delivery requires reconciliation`);
+          continue;
+        }
+
+        let ok: boolean;
+        try {
+          ok = await sendDigestEmail(email, items, isMonday ? topDeals : [], claimKey);
+        } catch (error) {
+          if (error instanceof DefinitiveEmailRejectionError) {
+            await releaseRejectedCronEmail(claimKey, claim.token);
+          }
+          throw error;
+        }
         if (ok) {
+          await confirmCronEmail(claimKey, claim.token);
           sent++;
           // 6. Batch-update lastCheckedAt for all alerts in parallel
-          await Promise.all(
+          const updates = await Promise.allSettled(
             items.map(({ alert, currentPrice }) =>
-              updateAlertAfterCheck(alert.id, currentPrice, true).catch(() => {})
+              updateAlertAfterCheck(alert.id, currentPrice, true, { requireConfirmedWrite: true })
             )
           );
+          const failedUpdates = updates.filter((update) => update.status === "rejected").length;
+          if (failedUpdates > 0) {
+            errors.push(`${email}: ${failedUpdates} alert update(s) failed after delivery`);
+          }
           trackServerEvent("Digest Sent", { email_count: 1 }).catch(() => {});
         } else {
           skipped++;
+          errors.push(`${email}: digest email was not accepted`);
         }
       } catch (err) {
         errors.push(`${email}: ${(err as Error).message}`);
@@ -156,11 +203,12 @@ export async function GET(req: NextRequest) {
     notifyCronSummary({ routes: routes.length, checked: byEmail.size, notified: sent, errors }).catch(() => {});
 
     return NextResponse.json({
-      ok: true,
+      ok: errors.length === 0,
       routes: routes.length,
       totalEmails: byEmail.size,
       sent,
       skipped,
+      alreadySent,
       errors: errors.length > 0 ? errors : undefined,
       ts: new Date().toISOString(),
     });
@@ -173,3 +221,4 @@ export async function GET(req: NextRequest) {
   }
   }, { schedule: { type: "crontab", value: "0 10 * * *" } });
 }
+export const GET = observeDailyCron("/api/cron/digest", runDailyCron);

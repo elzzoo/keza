@@ -54,4 +54,25 @@ describe("AdminOverviewSection", () => {
     expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText("Backup Redis")).not.toBeInTheDocument();
   });
+
+  it("shows a partial backup warning instead of labeling it as a missing email configuration", () => {
+    render(
+      <AdminOverviewSection
+        stats={stats}
+        backupStatus={{
+          lastAt: "2026-09-25T09:00:00.000Z",
+          counts: { missingPriceAlerts: 1 },
+          meta: {
+            exportedAt: "2026-09-25T09:00:00.000Z",
+            emailed: true,
+            warning: "Sauvegarde partielle : 1 alerte indexée absente de Redis",
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText("À vérifier")).toBeInTheDocument();
+    expect(screen.getByText(/Sauvegarde partielle/)).toBeInTheDocument();
+    expect(screen.queryByText(/email non configuré/)).not.toBeInTheDocument();
+  });
 });

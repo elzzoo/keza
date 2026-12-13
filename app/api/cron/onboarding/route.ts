@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { observeDailyCron } from "@/lib/observedCron";
+import { claimCronEmail, confirmCronEmail, releaseRejectedCronEmail } from "@/lib/cronEmailClaim";
+import { DefinitiveEmailRejectionError } from "@/lib/emailDeliveryError";
 import {
   getAllActiveRoutes,
   getAlertsByRoute,
@@ -8,13 +11,13 @@ import {
 import { fetchCalendarPrices, CABIN_MULTIPLIER } from "@/lib/engine";
 import { hasCronSecret } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/ratelimit";
-import { redis } from "@/lib/redis";
+import { strictRedisGet } from "@/lib/redis";
 import { logError } from "@/lib/logger";
 import * as Sentry from "@sentry/nextjs";
 
 // GET /api/cron/onboarding — send J3 and J7 onboarding emails
 // Called by Vercel Cron daily at 11am UTC (after digest at 10am)
-export async function GET(req: NextRequest) {
+async function runDailyCron(req: NextRequest) {
   const limited = await rateLimitResponse(req, {
     namespace: "api:cron:onboarding",
     limit: 5,
@@ -25,22 +28,23 @@ export async function GET(req: NextRequest) {
   if (!hasCronSecret(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!process.env.RESEND_API_KEY || process.env.RESEND_API_KEY === "xxx") {
+    return NextResponse.json({ ok: false, error: "Email provider unavailable" }, { status: 503 });
+  }
 
   return Sentry.withMonitor("cron-onboarding", async () => {
-  const THIRTY_DAYS = 30 * 86400;
-
   let j3Sent = 0;
   let j7Sent = 0;
   const errors: string[] = [];
 
   try {
-    const routes = await getAllActiveRoutes();
+    const routes = await getAllActiveRoutes({ strictRedisFallback: true });
 
     for (const routeKey of routes) {
       const [from, to] = (routeKey as string).split(":");
       if (!from || !to) continue;
 
-      const alerts = await getAlertsByRoute(from, to);
+      const alerts = await getAlertsByRoute(from, to, { strictRedisFallback: true });
 
       for (const alert of alerts) {
         if (!alert.active) continue;
@@ -56,8 +60,12 @@ export async function GET(req: NextRequest) {
         try {
           if (isJ3Window) {
             const j3Key = `keza:onboarding:${alert.id}:j3`;
-            const alreadySent = await redis.exists(j3Key);
-            if (alreadySent) continue;
+            const existingClaim = await strictRedisGet<string>(j3Key);
+            if (existingClaim === "1") continue;
+            if (existingClaim !== null) {
+              errors.push(`${alert.id}: J3 delivery requires reconciliation`);
+              continue;
+            }
 
             // Fetch current price for J3 email
             let currentPrice: number | null = null;
@@ -86,22 +94,53 @@ export async function GET(req: NextRequest) {
               // proceed with null price
             }
 
-            const ok = await sendOnboardingJ3Email(alert, currentPrice);
+            const claim = await claimCronEmail(j3Key);
+            if (claim.status === "sent") continue;
+            if (claim.status === "unresolved") {
+              errors.push(`${alert.id}: J3 delivery requires reconciliation`);
+              continue;
+            }
+
+            let ok: boolean;
+            try {
+              ok = await sendOnboardingJ3Email(alert, currentPrice, j3Key);
+            } catch (error) {
+              if (error instanceof DefinitiveEmailRejectionError) {
+                await releaseRejectedCronEmail(j3Key, claim.token);
+              }
+              throw error;
+            }
             if (ok) {
-              await redis.set(j3Key, "1", { ex: THIRTY_DAYS });
+              await confirmCronEmail(j3Key, claim.token);
               j3Sent++;
+            } else {
+              errors.push(`${alert.id}: J3 email was not accepted`);
             }
           }
 
           if (isJ7Window) {
             const j7Key = `keza:onboarding:${alert.id}:j7`;
-            const alreadySent = await redis.exists(j7Key);
-            if (alreadySent) continue;
+            const claim = await claimCronEmail(j7Key);
+            if (claim.status === "sent") continue;
+            if (claim.status === "unresolved") {
+              errors.push(`${alert.id}: J7 delivery requires reconciliation`);
+              continue;
+            }
 
-            const ok = await sendOnboardingJ7Email(alert);
+            let ok: boolean;
+            try {
+              ok = await sendOnboardingJ7Email(alert, j7Key);
+            } catch (error) {
+              if (error instanceof DefinitiveEmailRejectionError) {
+                await releaseRejectedCronEmail(j7Key, claim.token);
+              }
+              throw error;
+            }
             if (ok) {
-              await redis.set(j7Key, "1", { ex: THIRTY_DAYS });
+              await confirmCronEmail(j7Key, claim.token);
               j7Sent++;
+            } else {
+              errors.push(`${alert.id}: J7 email was not accepted`);
             }
           }
         } catch (err) {
@@ -111,7 +150,7 @@ export async function GET(req: NextRequest) {
     }
 
     return NextResponse.json({
-      ok: true,
+      ok: errors.length === 0,
       j3Sent,
       j7Sent,
       errors: errors.length > 0 ? errors : undefined,
@@ -127,3 +166,4 @@ export async function GET(req: NextRequest) {
   }
   }, { schedule: { type: "crontab", value: "0 11 * * *" } });
 }
+export const GET = observeDailyCron("/api/cron/onboarding", runDailyCron);

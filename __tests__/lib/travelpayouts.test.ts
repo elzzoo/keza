@@ -1,4 +1,4 @@
-import { buildAviasalesUrl, getTravelpayoutsDepartureDay } from "../../lib/engine/travelpayouts";
+import { buildAviasalesUrl, fetchCalendarPrices, getTravelpayoutsDepartureDay } from "../../lib/engine/travelpayouts";
 
 // Regression guard for a production audit finding: Aviasales' /search path
 // parser expects DDMM (day + month, 4 digits, NO year) per date segment.
@@ -82,5 +82,30 @@ describe("Travelpayouts departure date parsing", () => {
     expect(getTravelpayoutsDepartureDay("")).toBeNull();
     expect(getTravelpayoutsDepartureDay("bad-date")).toBeNull();
     expect(getTravelpayoutsDepartureDay("2026-6-1")).toBeNull();
+  });
+});
+
+describe("strict calendar availability for scheduled digests", () => {
+  const originalFetch = global.fetch;
+  const originalToken = process.env.TRAVELPAYOUTS_TOKEN;
+
+  beforeEach(() => { process.env.TRAVELPAYOUTS_TOKEN = "test-token"; });
+  afterEach(() => { global.fetch = originalFetch; });
+  afterAll(() => {
+    if (originalToken === undefined) delete process.env.TRAVELPAYOUTS_TOKEN;
+    else process.env.TRAVELPAYOUTS_TOKEN = originalToken;
+  });
+
+  it("rejects upstream HTTP failures instead of treating them as no fares", async () => {
+    global.fetch = jest.fn(async () => ({ ok: false, status: 503 })) as unknown as typeof fetch;
+    await expect(fetchCalendarPrices("DSS", "CDG", "2026-11", { requireProviderSuccess: true }))
+      .rejects.toThrow("Travelpayouts calendar unavailable");
+    await expect(fetchCalendarPrices("DSS", "CDG", "2026-11")).resolves.toEqual([]);
+  });
+
+  it("still accepts a genuine empty response", async () => {
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ data: [] }) })) as unknown as typeof fetch;
+    await expect(fetchCalendarPrices("DSS", "CDG", "2026-11", { requireProviderSuccess: true }))
+      .resolves.toEqual([]);
   });
 });

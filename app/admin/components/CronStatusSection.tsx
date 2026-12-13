@@ -16,7 +16,7 @@ export function CronStatusSection({ cronStatus }: { cronStatus: DailyCronStatus 
           color={cronHealthColor(cronStatus.health)}
         />
         <StatCard
-          label="Dernier dispatch"
+          label="Dernier déclenchement"
           value={cronStatus.lastRun ? "✅" : "—"}
           sub={formatDate(cronStatus.lastRun?.startedAt ?? null)}
           color={cronStatus.lastRun ? "green" : "amber"}
@@ -24,7 +24,7 @@ export function CronStatusSection({ cronStatus }: { cronStatus: DailyCronStatus 
         <StatCard
           label="Jobs suivis"
           value={cronStatus.jobs.length}
-          sub={`${cronStatus.jobs.filter((job) => job.state?.status === "accepted").length} accepté(s)`}
+          sub={`${cronStatus.jobs.filter((job) => job.state?.status === "completed" || job.state?.status === "accepted").length} réussi(s)`}
           color="blue"
         />
       </div>
