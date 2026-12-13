@@ -107,6 +107,18 @@ describe("buildCostOptions", () => {
       const { milesOptions } = buildCostOptions(BASE, new Map());
       expect(milesOptions.length).toBeLessThanOrEqual(12);
     });
+    it("keeps the calculated options beyond the preview available for the itinerary", () => {
+      const fixtures: FlightInput[] = [
+        BASE,
+        { ...BASE, from: "LHR", to: "JFK", airlines: ["British Airways"], totalPrice: 4000, cardMarket: "US" },
+        { ...BASE, from: "SIN", to: "LAX", airlines: ["Singapore Airlines"], totalPrice: 4000, cardMarket: "US" },
+      ];
+      const comparisons = fixtures.map((flight) => buildCostOptions(flight, new Map()));
+      const expanded = comparisons.find((comparison) => comparison.itineraryMilesOptions);
+      expect(expanded).toBeDefined();
+      expect(expanded!.itineraryMilesOptions).toEqual(expect.arrayContaining(expanded!.milesOptions));
+      expect(expanded!.itineraryMilesOptions!.length).toBeGreaterThan(expanded!.milesOptions.length);
+    });
   });
 });
 

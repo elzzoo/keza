@@ -7,6 +7,7 @@ import { AIRPORTS as airportsMap } from "@/data/airports";
 import { bookingDetails } from "@/lib/bookingDetails";
 import { isMilesPurchase } from "@/lib/milesOption";
 import { trackAwardCheckClick, trackBookClick } from "@/lib/analytics";
+import { ItineraryPaymentOptions } from "./ItineraryPaymentOptions";
 import { isSyntheticFlight } from "@/lib/flightResultTrust";
 import { getOrAssignVariant } from "@/lib/abtest";
 import { isBusinessMode as checkBusinessMode, buildBusinessChips } from "@/lib/businessMode";
@@ -185,7 +186,7 @@ function priceSize(formatted: string): string {
 
 export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, isGlobalBest = false, cheapestCash, searchDate }: Props) {
   const fr = lang === "fr";
-  const { currency, exchangeRates } = useProfile();
+  const { currency, exchangeRates, profile } = useProfile();
 
   // Use provided formatPrice, or convert USD to user's currency and format
   const fmt = formatPrice ?? ((usd: number) => formatUsdAmount(usd, currency, exchangeRates));
@@ -220,7 +221,6 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
   const isNearParity = !isSynthetic && !losesToCheaperTicket && savingsRatio < 0.05 && bestOption !== null;
   const isBusinessMode = checkBusinessMode(flight.cabin);
 
-  const [showAlts,   setShowAlts]   = useState(false);
   const [isFav,      setIsFav]      = useState(false);
   useEffect(() => { setIsFav(isFavoriteRoute(flight.from, flight.to)); }, [flight.from, flight.to]);
   const handleFav = useCallback((e: React.MouseEvent) => {
@@ -598,12 +598,6 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
                 {chip.label}{chip.highTaxes ? "*" : ""}
               </span>
             ))}
-            <button
-              onClick={() => setShowAlts(v => !v)}
-              className="text-[10px] text-primary hover:text-primary-hover transition-colors font-medium"
-            >
-              {fr ? "Voir tous" : "See all"} →
-            </button>
           </div>
           {businessChips.some(c => c.highTaxes) && (
             <div className="text-[9px] text-muted/40 mt-1.5">
@@ -613,63 +607,14 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
         </div>
       )}
 
-      {/* ALTERNATIVES — top 2-3 other options */}
-      {alternatives.length > 0 && (
-        <div className="border-t border-border">
-          {/* Toggle button hidden in Business mode — the chips row handles expand there */}
-          {!isBusinessMode && (
-            <button
-              onClick={() => setShowAlts(v => !v)}
-              className="w-full px-5 py-2.5 flex items-center justify-between text-[11px] text-muted hover:text-fg transition-colors"
-            >
-              <span>{fr ? `${alternatives.length} autre${alternatives.length > 1 ? "s" : ""} option${alternatives.length > 1 ? "s" : ""}` : `${alternatives.length} more option${alternatives.length > 1 ? "s" : ""}`}</span>
-              <span className="text-subtle">{showAlts ? "▲" : "▼"}</span>
-            </button>
-          )}
-          {showAlts && (
-            <div className="px-5 pb-3 space-y-2">
-              {alternatives.map((opt, i) => {
-                const scenType = opt.type;
-                const typeColors: Record<string, string> = {
-                  DIRECT:   "bg-blue-500/10 text-blue-400 border-blue-500/20",
-                  ALLIANCE: "bg-purple-500/10 text-purple-400 border-purple-500/20",
-                  TRANSFER: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-                };
-                const typeLabels: Record<string, { fr: string; en: string }> = {
-                  DIRECT:   { fr: "Direct",    en: "Direct" },
-                  ALLIANCE: { fr: "Alliance",  en: "Alliance" },
-                  TRANSFER: { fr: "Transfert", en: "Transfer" },
-                };
-                const confScore = opt.confidence === "HIGH" ? 95 : opt.confidence === "MEDIUM" ? 70 : 45;
-                return (
-                  <div key={i} className="flex items-center justify-between text-[11px] py-1.5 border-t border-border/50 first:border-t-0">
-                    <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                      <span className={clsx("text-[9px] font-bold px-1.5 py-0.5 rounded border shrink-0", typeColors[scenType])}>
-                        {fr ? typeLabels[scenType].fr : typeLabels[scenType].en}
-                      </span>
-                      <span className="text-muted font-semibold truncate">{opt.program}</span>
-                      {opt.via && (
-                        <span className="text-subtle shrink-0">via {opt.via}</span>
-                      )}
-                      {opt.promoApplied && (
-                        <span className="inline-flex items-center gap-1 text-[9px] text-success font-bold shrink-0">
-                          <FlightCardIcon name="gift" className="h-3 w-3" />
-                          {opt.promoBonusPct ? `+${opt.promoBonusPct}%` : "bonus"}
-                          {opt.promoValidUntil &&
-                            ` ${fr ? "jusqu'au" : "until"} ${new Date(`${opt.promoValidUntil}T00:00:00Z`).toLocaleDateString(fr ? "fr-FR" : "en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-right shrink-0 ml-2 space-y-0.5">
-                      <div className="font-bold text-fg">{fmt(opt.totalMilesCost)}</div>
-                      <div className="text-subtle text-[9px]">{formatMiles(opt.milesRequired)} {opt.type === "TRANSFER" ? "pts" : "miles"} · {confScore}%</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+      {!isSynthetic && (
+        <ItineraryPaymentOptions
+          flight={flight}
+          lang={lang}
+          formatPrice={fmt}
+          balances={profile?.balances}
+          bankPoints={profile?.bankPoints}
+        />
       )}
 
       {/* Airlines + stops */}

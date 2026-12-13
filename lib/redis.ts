@@ -41,6 +41,10 @@ function getRedis(): Redis {
 }
 
 // Cron execution must distinguish a missing key from an unavailable Redis service.
+export async function strictRedisEval<T>(script: string, keys: string[], args: (string | number)[]): Promise<T> {
+  return getRedis().eval<typeof args, T>(script, prefixRedisKeys(keys), args);
+}
+
 export async function strictRedisGet<T = unknown>(key: string): Promise<T | null> {
   return getRedis().get<T>(prefixRedisKey(key));
 }

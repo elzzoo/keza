@@ -15,7 +15,7 @@ type Lang = "fr" | "en";
 
 const T = {
   fr: {
-    title: "Tous les moyens de payer ce trajet",
+    title: "Meilleures options de paiement",
     sub: "Du moins cher au plus cher. Les chiffres en miles sont des estimations.",
     verdict: {
       PAY_CASH: "Payez en argent",
@@ -40,7 +40,7 @@ const T = {
     cashCheaper: (x: string) => `Écart estimé en faveur de l'argent : ${x}`,
     direct: "direct",
     stopsN: (n: number) => (n > 1 ? `${n} escales` : "1 escale"),
-    allTitle: "Programmes de miles à vérifier pour ce vol",
+    allTitle: "Sélection de programmes pour le vol le moins cher",
     allNote: "Estimations issues de notre référentiel, aucune place prime n'est confirmée. Alliance :",
     allUnknown: "Alliance inconnue pour :",
     morePaths: (n: number) => (n > 1 ? `Voir ${n} autres moyens de payer` : "Voir 1 autre moyen de payer"),
@@ -64,7 +64,7 @@ const T = {
     deadline: (d: string) => `Promotion en cours jusqu'au ${d}. Ce n'est pas une raison d'acheter sans place disponible.`,
   },
   en: {
-    title: "Every way to pay for this trip",
+    title: "Best payment options",
     sub: "Cheapest first. Miles figures are estimates.",
     verdict: {
       PAY_CASH: "Pay cash",
@@ -89,7 +89,7 @@ const T = {
     cashCheaper: (x: string) => `Estimated gap in favour of cash: ${x}`,
     direct: "nonstop",
     stopsN: (n: number) => (n > 1 ? `${n} stops` : "1 stop"),
-    allTitle: "Miles programs to check for this flight",
+    allTitle: "Selected programs for the cheapest flight",
     allNote: "Estimates from our reference data: flight eligibility and the award seat still have to be confirmed with the program. Alliance:",
     allUnknown: "Alliance unknown for:",
     morePaths: (n: number) => (n > 1 ? `Show ${n} other ways to pay` : "Show 1 other way to pay"),

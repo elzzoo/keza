@@ -81,7 +81,8 @@ export interface FlightResult {
    *  recommendation is forced to "IF_HAVE_MILES" and the UI must show a disclaimer. */
   priceIsEstimate?: boolean;
   bestOption: MilesOption | null;         // cheapest miles scenario
-  milesOptions: MilesOption[];            // all options for detail view
+  milesOptions: MilesOption[];            // ranked preview
+  itineraryMilesOptions?: MilesOption[];  // complete list when the preview is capped
   explanation: string;                    // human-readable reason
   displayMessage: string;
   disclaimer: string;

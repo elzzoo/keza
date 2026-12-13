@@ -128,7 +128,7 @@ describe("PaymentPaths", () => {
 
     rerender(<PaymentPaths results={results} lang="en" fmt={fmt} />);
 
-    expect(screen.getByRole("region", { name: "Every way to pay for this trip" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Best payment options" })).toBeInTheDocument();
     expect(screen.getByText("Check for an award seat first")).toBeInTheDocument();
     expect(screen.getByText(/don't transfer or buy miles/)).toBeInTheDocument();
     expect(screen.getByText("Still to verify")).toBeInTheDocument();

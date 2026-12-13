@@ -72,7 +72,8 @@ export interface CostComparison {
   savings: number;                // cashCost - milesCost: positive = miles cheaper, negative = cash cheaper
   recommendation: Recommendation; // USE_MILES or USE_CASH — binary, no ambiguity
   bestOption: MilesOption | null; // the cheapest miles scenario
-  milesOptions: MilesOption[];    // all computed options for detail view
+  milesOptions: MilesOption[];    // ranked preview
+  itineraryMilesOptions?: MilesOption[]; // complete calculated list when the preview is capped
   scenarios?: Scenario[];         // NEW — same data as milesOptions, typed as Scenario[]
   explanation: string;            // kept for backward compat
   displayMessage: string;         // "🔥 Tu économises $X" or "❌ Les miles coûtent $X de plus"
@@ -409,6 +410,7 @@ export function buildCostOptions(
     disclaimer,
     bestOption,
     milesOptions: dedupedOptions,
+    ...(sortedOptions.length > dedupedOptions.length ? { itineraryMilesOptions: sortedOptions } : {}),
     scenarios: buildScenarios(dedupedOptions),
     explanation,
     verdictLabel,

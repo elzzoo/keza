@@ -135,6 +135,7 @@ export function enrich(
     recommendation:      safeRecommendation,
     bestOption:          comparison.bestOption,
     milesOptions:        comparison.milesOptions,
+    itineraryMilesOptions: comparison.itineraryMilesOptions,
     explanation:         comparison.explanation,
     displayMessage:      comparison.displayMessage,
     disclaimer:          comparison.disclaimer,

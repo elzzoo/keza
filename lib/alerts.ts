@@ -1,6 +1,8 @@
 import "server-only";
 import { randomUUID } from "crypto";
-import { redis, strictRedisGet, strictRedisSet, strictRedisSmembers } from "./redis";
+import { prefixRedisKey, redis, strictRedisEval, strictRedisGet, strictRedisSet } from "./redis";
+import { getStrictIdsFromIndex } from "./priceAlertIndexes";
+import { CREATE_PRICE_ALERT_SCRIPT } from "./priceAlertCreateScript";
 import { Resend } from "resend";
 import { logError } from "@/lib/logger";
 import { DefinitiveEmailRejectionError, emailProviderError } from "@/lib/emailDeliveryError";
@@ -63,48 +65,13 @@ function generateId(): string {
 // ─── Index helpers (atomic SET ops) ─────────────────────────────────────────
 
 const INDEX_TTL = 90 * 86400;
-const MIGRATED_KEYS = new Set<string>(); // Track keys that have been migrated to prevent re-migration
-
-// Reads IDs from a Redis SET index. If the key was written in the old JSON-array
-// format (pre-D2), migrates it transparently to a SET on first access.
+// Older indexes are stored as JSON arrays. Preserve their format when
+// reading them, so this path never overwrites a concurrent creation.
 async function getIdsFromIndex(key: string): Promise<string[]> {
-  // If already migrated this session, skip the catch block
-  if (MIGRATED_KEYS.has(key)) {
-    return (await redis.smembers(key)) as string[];
-  }
-
-  const members = await redis.smembers(key).catch(async (_err) => {
-    // WRONGTYPE error: key is an old JSON string — migrate to SET (one-time)
-    const ids = (await redis.get<string[]>(key)) ?? [];
-    if (ids.length > 0) {
-      await redis.del(key);
-      await redis.sadd(key, ids[0], ...ids.slice(1));
-      await redis.expire(key, INDEX_TTL);
-    }
-    MIGRATED_KEYS.add(key); // Mark as migrated so future reads skip this
-    return ids;
-  });
-
-  MIGRATED_KEYS.add(key); // Mark as migrated
-  return members as string[];
-}
-
-async function getStrictIdsFromIndex(key: string): Promise<string[]> {
-  try {
-    return await strictRedisSmembers<string>(key);
-  } catch (error) {
-    if (!/WRONGTYPE/i.test(String(error))) throw error;
-    const legacyIds = await strictRedisGet<unknown>(key);
-    if (!Array.isArray(legacyIds) || !legacyIds.every((id) => typeof id === "string")) {
-      throw new Error(`Invalid legacy alert index: ${key}`);
-    }
-    return legacyIds;
-  }
-}
-
-async function addToIndex(key: string, id: string): Promise<void> {
-  await redis.sadd(key, id);
-  await redis.expire(key, INDEX_TTL); // refresh TTL on every write
+  const members = await redis.smembers<string[]>(key);
+  if (members.length > 0) return members;
+  const legacy = await redis.get<unknown>(key);
+  return Array.isArray(legacy) ? legacy.filter((id): id is string => typeof id === "string") : [];
 }
 
 async function removeFromIndex(key: string, id: string): Promise<void> {
@@ -140,7 +107,7 @@ async function readFromPostgresOrRedis<T>(
 
 // ─── Create alert ───────────────────────────────────────────────────────────
 
-export async function createAlert(params: {
+interface CreatePriceAlertParams {
   email: string;
   from: string;
   to: string;
@@ -149,7 +116,31 @@ export async function createAlert(params: {
   targetPrice?: number;  // Optional custom target — defaults to currentPrice × 0.9
   notifFrequency?: "instant" | "daily" | "weekly";
   milesAlert?: { program: string; targetCpp: number; baseCpp: number };
-}): Promise<PriceAlert> {
+}
+
+type CreatePriceAlertResult =
+  | { status: "created"; alert: PriceAlert; first: boolean }
+  | { status: "limit"; current: number }
+  | { status: "duplicate"; existingId: string };
+
+export async function createAlert(params: CreatePriceAlertParams): Promise<PriceAlert> {
+  const result = await persistPriceAlert(params, null, false);
+  if (result.status !== "created") throw new Error("Unexpected alert creation result");
+  return result.alert;
+}
+
+export async function createAlertWithinQuota(
+  params: CreatePriceAlertParams,
+  limit: number | null,
+): Promise<CreatePriceAlertResult> {
+  return persistPriceAlert(params, limit, true);
+}
+
+async function persistPriceAlert(
+  params: CreatePriceAlertParams,
+  limit: number | null,
+  enforceUniqueness: boolean,
+): Promise<CreatePriceAlertResult> {
   const id = generateId();
   // Use provided targetPrice if valid (> 0 and < currentPrice), else 90% default.
   const computedTarget = params.targetPrice && params.targetPrice > 0 && params.targetPrice < params.currentPrice
@@ -174,13 +165,32 @@ export async function createAlert(params: {
     ...(params.milesAlert ? { milesAlert: params.milesAlert } : {}),
   };
 
-  await redis.set(ALERT_KEY(id), alert, { ex: INDEX_TTL });
-  await addToIndex(ALERTS_BY_EMAIL(alert.email), id);
-  await addToIndex(ALERTS_BY_ROUTE(alert.from, alert.to), id);
-  await redis.sadd(ALL_ROUTES_KEY, `${alert.from}:${alert.to}`);
-  await syncAlertRecord(alert);
+  // The mirror can still hold active records after their Redis TTL expires.
+  // Redis merges these with its current records, including concurrent writes
+  // that have yet to reach the mirror, before making the atomic decision.
+  const mirrored = process.env.PRICE_ALERTS_POSTGRES_SYNC === "1" && enforceUniqueness
+    ? await (await import("@/lib/alertsPostgres")).getActivePriceAlertsByEmailFromPostgres(alert.email)
+    : [];
+  const route = `${alert.from}:${alert.to}`;
+  const [status, detail] = await strictRedisEval<[string, number | string | undefined]>(
+    CREATE_PRICE_ALERT_SCRIPT,
+    [ALERT_KEY(id), ALERTS_BY_EMAIL(alert.email), ALERTS_BY_ROUTE(alert.from, alert.to), ALL_ROUTES_KEY],
+    [
+      JSON.stringify(alert),
+      prefixRedisKey(ALERT_KEY("")),
+      INDEX_TTL,
+      route,
+      limit ?? -1,
+      enforceUniqueness ? 1 : 0,
+      JSON.stringify(mirrored.map(({ id, from, to, cabin }) => ({ id, from, to, cabin, active: true }))),
+    ],
+  );
+  if (status === "limit" && typeof detail === "number") return { status, current: detail };
+  if (status === "duplicate" && typeof detail === "string") return { status, existingId: detail };
+  if (status !== "created" || typeof detail !== "number") throw new Error("Redis did not confirm alert creation");
 
-  return alert;
+  await syncAlertRecord(alert);
+  return { status, alert, first: detail === 0 };
 }
 
 // ─── Get alerts ─────────────────────────────────────────────────────────────
@@ -328,10 +338,14 @@ export async function deactivateAlert(id: string): Promise<boolean> {
   await removeFromIndex(ALERTS_BY_ROUTE(alert.from, alert.to), id);
 
   // Remove route from active-routes Set if no active alerts remain on it
-  const remaining = await getAlertsByRoute(alert.from, alert.to);
-  if (remaining.length === 0) {
-    await redis.srem(ALL_ROUTES_KEY, `${alert.from}:${alert.to}`);
-  }
+  await strictRedisEval(
+    `if redis.call('EXISTS', KEYS[1]) == 0 then
+      return redis.call('SREM', KEYS[2], ARGV[1])
+    end
+    return 0`,
+    [ALERTS_BY_ROUTE(alert.from, alert.to), ALL_ROUTES_KEY],
+    [`${alert.from}:${alert.to}`],
+  ).catch((err) => logError("[alerts] route index cleanup failed", err));
   await syncAlertRecord(alert);
 
   return true;

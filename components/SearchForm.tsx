@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
+import { useState, useCallback, useEffect, useRef, useImperativeHandle, useId, forwardRef } from "react";
 import type { FlightResult } from "@/lib/engine";
 import type { SearchDraft } from "@/lib/homeLocaleHandoff";
 import { AirportPicker } from "./AirportPicker";
@@ -81,6 +81,7 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
   const [busy,       setBusy]       = useState(false);
   const [showCalendar, setShowCalendar] = useState<"dep" | "ret" | null>(null);
   const { state: onboardingState } = useOnboarding();
+  const programsId = useId();
 
   useImperativeHandle(ref, () => ({
     getDraft: () => ({ from, to, tripType, depDate, retDate, cabin, passengers, programs }),
@@ -383,7 +384,7 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
               {/* The date input is overlaid transparently over the button so the
                   native date picker opens on click — this works cross-browser,
                   including iOS Safari which doesn't support showPicker(). */}
-              <div className="relative flex-1 cursor-pointer">
+              <div className="relative flex-1 cursor-pointer rounded-xl focus-within:ring-2 focus-within:ring-primary">
                 <div className="flex items-center gap-2.5 bg-surface-2 border border-border rounded-xl px-4 py-3 text-sm text-fg pointer-events-none">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-4 h-4 text-muted flex-shrink-0">
                     <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
@@ -429,7 +430,7 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
                 {fr ? "Date retour" : "Return"}
               </label>
               <div className="flex gap-1.5">
-                <div className="relative flex-1 cursor-pointer">
+                <div className="relative flex-1 cursor-pointer rounded-xl focus-within:ring-2 focus-within:ring-primary">
                   <div className="flex items-center gap-2.5 bg-surface-2 border border-border rounded-xl px-4 py-3 text-sm text-fg pointer-events-none">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-4 h-4 text-muted flex-shrink-0">
                       <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
@@ -545,11 +546,11 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
 
         {/* Miles programs */}
         <div>
-          <label className="text-[11px] sm:text-[10px] font-bold text-muted uppercase tracking-widest mb-1.5 flex items-center gap-2">
+          <label htmlFor={programsId} className="text-[11px] sm:text-[10px] font-bold text-muted uppercase tracking-widest mb-1.5 flex items-center gap-2">
             {fr ? "Programmes miles" : "Miles programs"}
             <span className="font-normal normal-case text-subtle tracking-normal">— {fr ? "optionnel" : "optional"}</span>
           </label>
-          <ProgramsPicker value={programs} onChange={setPrograms} lang={lang} />
+          <ProgramsPicker id={programsId} value={programs} onChange={setPrograms} lang={lang} />
         </div>
 
         <CardMarketSelect lang={lang} />

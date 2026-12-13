@@ -5,6 +5,7 @@ import { PROGRAM_TO_AIRLINE } from "@/lib/programEngine";
 import clsx from "clsx";
 
 interface Props {
+  id: string;
   value: string; // comma-separated program names
   onChange: (programs: string) => void;
   lang: "fr" | "en";
@@ -13,7 +14,7 @@ interface Props {
 // Get all available program names sorted
 const AVAILABLE_PROGRAMS = Object.keys(PROGRAM_TO_AIRLINE).sort();
 
-export function ProgramsPicker({ value, onChange, lang }: Props) {
+export function ProgramsPicker({ id, value, onChange, lang }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -75,7 +76,7 @@ export function ProgramsPicker({ value, onChange, lang }: Props) {
     const option = listboxRef.current.querySelector<HTMLElement>(
       `[id="${listboxId}-option-${activeIndex}"]`
     );
-    option?.scrollIntoView({ block: "nearest" });
+    option?.scrollIntoView?.({ block: "nearest" });
   }, [activeIndex, listboxId]);
 
   // Focus input when dropdown opens
@@ -96,13 +97,12 @@ export function ProgramsPicker({ value, onChange, lang }: Props) {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!open && e.key !== "Enter" && e.key !== "Escape") return;
-
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
         if (!open) {
           setOpen(true);
+          setActiveIndex(filtered.length > 0 ? 0 : -1);
         } else {
           setActiveIndex((i) => Math.min(i + 1, filtered.length - 1));
         }
@@ -112,6 +112,7 @@ export function ProgramsPicker({ value, onChange, lang }: Props) {
         setActiveIndex((i) => Math.max(i - 1, -1));
         break;
       case "Enter":
+        if (!open) break;
         e.preventDefault();
         if (open && activeIndex >= 0 && filtered[activeIndex]) {
           selectProgram(filtered[activeIndex]);
@@ -119,7 +120,9 @@ export function ProgramsPicker({ value, onChange, lang }: Props) {
         }
         break;
       case "Escape":
+        if (!open) break;
         e.preventDefault();
+        e.stopPropagation();
         setOpen(false);
         setQuery("");
         break;
@@ -134,6 +137,7 @@ export function ProgramsPicker({ value, onChange, lang }: Props) {
   };
 
   const fr = lang === "fr";
+  const expanded = open && filtered.length > 0;
 
   return (
     <div ref={containerRef} className="relative">
@@ -154,6 +158,7 @@ export function ProgramsPicker({ value, onChange, lang }: Props) {
                 e.stopPropagation();
                 removeProgram(program);
               }}
+              aria-label={fr ? `Retirer ${program}` : `Remove ${program}`}
               className="ml-0.5 hover:text-primary/70 transition-colors"
             >
               ✕
@@ -163,6 +168,7 @@ export function ProgramsPicker({ value, onChange, lang }: Props) {
 
         {/* Input field */}
         <input
+          id={id}
           ref={inputRef}
           type="text"
           value={query}
@@ -172,17 +178,23 @@ export function ProgramsPicker({ value, onChange, lang }: Props) {
           }}
           onKeyDown={handleKeyDown}
           onFocus={() => setOpen(true)}
+          onBlur={() => {
+            setOpen(false);
+            setQuery("");
+            setActiveIndex(-1);
+          }}
           placeholder={selectedPrograms.length === 0 ? (fr ? "Chercher des programmes (ex: Flying Blue)" : "Search programs (e.g., Flying Blue)") : ""}
           className="flex-1 min-w-[120px] bg-transparent outline-none text-fg placeholder:text-muted/40 text-sm"
           role="combobox"
           aria-autocomplete="list"
-          aria-controls={open ? listboxId : undefined}
-          aria-expanded={open}
+          aria-controls={expanded ? listboxId : undefined}
+          aria-expanded={expanded}
+          aria-activedescendant={expanded && filtered[activeIndex] ? `${listboxId}-option-${activeIndex}` : undefined}
         />
       </div>
 
       {/* Dropdown */}
-      {open && filtered.length > 0 && (
+      {expanded && (
         <div
           ref={listboxRef}
           id={listboxId}
@@ -194,6 +206,8 @@ export function ProgramsPicker({ value, onChange, lang }: Props) {
               key={program}
               id={`${listboxId}-option-${index}`}
               role="option"
+              tabIndex={-1}
+              onMouseDown={(event) => event.preventDefault()}
               aria-selected={index === activeIndex}
               type="button"
               onClick={() => selectProgram(program)}
@@ -213,7 +227,7 @@ export function ProgramsPicker({ value, onChange, lang }: Props) {
 
       {/* No results message */}
       {open && query && filtered.length === 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-border rounded-xl px-4 py-3 text-sm text-muted z-50">
+        <div role="status" className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-border rounded-xl px-4 py-3 text-sm text-muted z-50">
           {fr ? "Aucun programme trouvé" : "No programs found"}
         </div>
       )}

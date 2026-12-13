@@ -30,6 +30,7 @@ const L = {
     next: "Suivant →",
     done: "Commencer →",
     later: "Plus tard",
+    back: "← Retour",
     placeholder: "ex : 45000",
     miles: "miles",
     selectAll: "Tout sélectionner",
@@ -45,6 +46,7 @@ const L = {
     next: "Next →",
     done: "Get started →",
     later: "Later",
+    back: "← Back",
     placeholder: "e.g. 45000",
     miles: "miles",
     selectAll: "Select all",
@@ -63,6 +65,9 @@ export function OnboardingWizard({ lang = "fr" }: Props) {
   const [step, setStep] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
   const [balances, setLocalBalances] = useState<Record<string, string>>({});
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const laterRef = useRef<HTMLButtonElement>(null);
   const skippedFirstPromptThisLoad = useRef(false);
   const t = L[lang];
 
@@ -90,21 +95,39 @@ export function OnboardingWizard({ lang = "fr" }: Props) {
     return () => clearTimeout(timer);
   }, [isLoaded, profile]);
 
-  // Standard dialog behavior — Escape dismisses, same as the explicit "Plus
-  // tard"/"Later" button (inlined rather than calling handleSkip directly so
-  // this effect doesn't need that function, which is redefined every render,
-  // in its dependency array).
   useEffect(() => {
-    if (!visible) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        update({ hasOnboarded: true });
-        setVisible(false);
+    const dialog = dialogRef.current;
+    if (!visible || !dialog) return;
+    const previous = document.activeElement;
+    laterRef.current?.focus();
+
+    function keepFocus(event: FocusEvent) {
+      if (!dialog?.contains(event.target as Node)) laterRef.current?.focus();
+    }
+    document.addEventListener("focusin", keepFocus);
+    return () => {
+      document.removeEventListener("focusin", keepFocus);
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
+  }, [visible]);
+
+  function handleDialogKeys(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      handleSkip();
+    } else if (event.key === "Tab") {
+      const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)"));
+      const first = controls[0];
+      const last = controls.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
       }
     }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [visible, update]);
+  }
 
   if (!visible) return null;
 
@@ -125,6 +148,7 @@ export function OnboardingWizard({ lang = "fr" }: Props) {
       return;
     }
     setStep(2);
+    headingRef.current?.focus();
   }
 
   function handleDone() {
@@ -149,16 +173,19 @@ export function OnboardingWizard({ lang = "fr" }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
       <div
+        ref={dialogRef}
+        onKeyDown={handleDialogKeys}
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-wizard-title"
+        aria-describedby="onboarding-wizard-description"
         className="w-full max-w-md bg-surface rounded-2xl shadow-2xl border border-border overflow-hidden"
       >
         {/* Header */}
         <div className="bg-gradient-to-r from-blue-900/60 to-surface px-6 py-5 border-b border-border">
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs text-muted">{t.progress(step)}</span>
-            <button onClick={handleSkip} className="text-xs text-muted hover:text-fg transition-colors">
+            <button ref={laterRef} type="button" onClick={handleSkip} className="text-xs text-muted hover:text-fg transition-colors">
               {t.later}
             </button>
           </div>
@@ -169,10 +196,10 @@ export function OnboardingWizard({ lang = "fr" }: Props) {
               style={{ width: `${step === 1 ? 50 : 100}%` }}
             />
           </div>
-          <h2 id="onboarding-wizard-title" className="text-lg font-bold text-fg mt-3">
+          <h2 ref={headingRef} tabIndex={-1} id="onboarding-wizard-title" className="text-lg font-bold text-fg mt-3">
             {step === 1 ? t.step1Title : t.step2Title}
           </h2>
-          <p className="text-sm text-muted mt-0.5">
+          <p id="onboarding-wizard-description" className="text-sm text-muted mt-0.5">
             {step === 1 ? t.step1Desc : t.step2Desc}
           </p>
         </div>
@@ -187,6 +214,7 @@ export function OnboardingWizard({ lang = "fr" }: Props) {
                   return (
                     <button
                       key={name}
+                      aria-pressed={active}
                       onClick={() => toggleProgram(name)}
                       className={`text-left px-3 py-2.5 rounded-xl border transition-all ${
                         active
@@ -230,6 +258,7 @@ export function OnboardingWizard({ lang = "fr" }: Props) {
                     <input
                       type="text"
                       inputMode="numeric"
+                      aria-label={prog}
                       placeholder={t.placeholder}
                       value={balances[prog] ?? ""}
                       onChange={(e) => setLocalBalances(prev => ({ ...prev, [prog]: e.target.value }))}
@@ -242,10 +271,10 @@ export function OnboardingWizard({ lang = "fr" }: Props) {
             </div>
             <div className="px-4 pb-4 pt-2 flex gap-2">
               <button
-                onClick={() => setStep(1)}
+                onClick={() => { setStep(1); headingRef.current?.focus(); }}
                 className="flex-1 py-2.5 rounded-xl border border-border text-muted text-sm font-medium hover:bg-card transition-colors"
               >
-                ← Back
+                {t.back}
               </button>
               <button
                 onClick={handleDone}

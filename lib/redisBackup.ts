@@ -9,6 +9,8 @@ import {
   strictRedisZrange,
 } from "@/lib/redis";
 
+import { getStrictIdsFromIndex } from "@/lib/priceAlertIndexes";
+
 export const REDIS_BACKUP_LAST_KEY = "keza:backup:redis:last";
 export const REDIS_BACKUP_COUNTS_KEY = "keza:backup:redis:last_counts";
 export const REDIS_BACKUP_META_KEY = "keza:backup:redis:last_meta";
@@ -74,11 +76,11 @@ export function parseJsonMember<T>(value: unknown): T | unknown {
 }
 
 async function exportPriceAlerts() {
-  const routes = await strictRedisSmembers<string>(ALERTS_ROUTES_KEY);
+  const routes = await getStrictIdsFromIndex(ALERTS_ROUTES_KEY);
   const routeIndexes = await Promise.all(
     routes.map(async (route) => ({
       route,
-      alertIds: await strictRedisSmembers<string>(routeAlertIndexKey(route)),
+      alertIds: await getStrictIdsFromIndex(routeAlertIndexKey(route)),
     })),
   );
 

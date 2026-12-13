@@ -61,3 +61,25 @@ describe("OnboardingWizard", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
+
+it("focuses the dialog, cycles Tab and restores the previous focus", async () => {
+  const user = userEvent.setup();
+  localStorage.setItem("keza_onboarding_seen_first_visit", "1");
+  render(
+    <ProfileProvider>
+      <button>Recherche</button>
+      <OnboardingWizard lang="fr" />
+    </ProfileProvider>
+  );
+  const opener = screen.getByRole("button", { name: "Recherche" });
+  opener.focus();
+  await screen.findByRole("dialog", undefined, { timeout: 7000 });
+  const later = screen.getByRole("button", { name: "Plus tard" });
+  expect(later).toHaveFocus();
+  await user.tab({ shift: true });
+  expect(screen.getByRole("button", { name: "Passer" })).toHaveFocus();
+  await user.tab();
+  expect(later).toHaveFocus();
+  await user.keyboard("{Escape}");
+  expect(opener).toHaveFocus();
+});

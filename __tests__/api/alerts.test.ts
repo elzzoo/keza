@@ -1,29 +1,49 @@
 import { POST } from "@/app/api/alerts/route";
 import { NextRequest } from "next/server";
-import { getAlertsByEmail } from "@/lib/alerts";
+import type { PriceAlert } from "@/lib/alerts";
+import { sendAlertConfirmationEmail } from "@/lib/alerts";
+import { strictRedisEval } from "@/lib/redis";
+import { getReferralCredits } from "@/lib/referral";
 import { getTrialStatus } from "@/lib/lemonsqueezy";
 
 // Mock dependencies
 jest.mock("@/lib/alerts", () => ({
-  createAlert: jest.fn(async (params) => ({
-    id: "alt_test123",
-    email: params.email,
-    from: params.from,
-    to: params.to,
-    cabin: params.cabin,
-    basePrice: params.currentPrice,
-    targetPrice: params.targetPrice || params.currentPrice * 0.9,
-    createdAt: new Date().toISOString(),
-    notifCount: 0,
-    active: true,
-    notifFrequency: params.notifFrequency || "instant",
-    milesAlert: params.milesAlert,
-  })),
-  getAlertsByEmail: jest.fn(async () => []),
+  ...jest.requireActual("@/lib/alerts"),
   sendAlertConfirmationEmail: jest.fn(async () => true),
-  getAlertById: jest.fn(),
-  updateAlertFrequency: jest.fn(),
 }));
+
+jest.mock("@/lib/redis", () => ({
+  prefixRedisKey: (key: string) => `test:${key}`,
+  strictRedisEval: jest.fn(),
+}));
+
+const stored = new Map<string, PriceAlert[]>();
+function seedAlerts(email: string, count: number) {
+  stored.set(email, Array.from({ length: count }, (_, i) => ({
+    id: `alt_existing_${i}`, email, from: "SIN", to: ["CDG", "JFK", "DXB"][i],
+    cabin: "economy", active: true,
+  } as PriceAlert)));
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  stored.clear();
+  jest.mocked(strictRedisEval).mockImplementation(async <T>(_script: string, keys: string[], args: (string | number)[]) => {
+    const alert: PriceAlert = JSON.parse(String(args[0]));
+    expect(keys).toEqual([
+      `keza:alert:${alert.id}`, `keza:alerts:email:${alert.email}`,
+      `keza:alerts:route:${alert.from}:${alert.to}`, "keza:alerts:routes",
+    ]);
+    expect(args[1]).toBe("test:keza:alert:");
+    const existing = stored.get(alert.email) ?? [];
+    const limit = Number(args[4]);
+    if (limit >= 0 && existing.length >= limit) return ["limit", existing.length] as T;
+    const duplicate = existing.find((other) => other.from === alert.from && other.to === alert.to && other.cabin === alert.cabin);
+    if (duplicate) return ["duplicate", duplicate.id] as T;
+    stored.set(alert.email, [...existing, alert]);
+    return ["created", existing.length] as T;
+  });
+});
 
 jest.mock("@/lib/lemonsqueezy", () => ({
   isProUser: jest.fn(async () => false),
@@ -54,9 +74,7 @@ describe("POST /api/alerts with milesAlert", () => {
 
   it("does not lift the quota for a visitor who typed someone else's address", async () => {
     mockSession.mockResolvedValue({ user: { email: "attacker@example.com" } });
-    jest.mocked(getAlertsByEmail).mockResolvedValueOnce(
-      Array.from({ length: 3 }, () => ({ active: true, from: "CDG", to: "JFK" })) as Awaited<ReturnType<typeof getAlertsByEmail>>,
-    );
+    seedAlerts("user@example.com", 3);
     jest.mocked(getTrialStatus).mockResolvedValueOnce({ createdAt: new Date(0).toISOString(), expiresAt: new Date(Date.now() + 60000).toISOString() });
     const response = await POST(new NextRequest("http://localhost/api/alerts", {
       method: "POST",
@@ -67,9 +85,7 @@ describe("POST /api/alerts with milesAlert", () => {
 
   it.each([true, false])("applies the paid quota only while the trial is active (%s)", async (active) => {
     mockSession.mockResolvedValue({ user: { email: "user@example.com" } });
-    jest.mocked(getAlertsByEmail).mockResolvedValueOnce(
-      Array.from({ length: 3 }, () => ({ active: true, from: "CDG", to: "JFK" })) as Awaited<ReturnType<typeof getAlertsByEmail>>,
-    );
+    seedAlerts("user@example.com", 3);
     jest.mocked(getTrialStatus).mockResolvedValueOnce({
       createdAt: new Date(0).toISOString(),
       expiresAt: new Date(Date.now() + (active ? 60000 : -60000)).toISOString(),
@@ -203,7 +219,7 @@ describe("POST /api/alerts with milesAlert", () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          email: "user@example.com",
+          email: `range-${cpp}@example.com`,
           from: "SIN",
           to: "LAX",
           cabin: "business",
@@ -289,4 +305,37 @@ describe("POST /api/alerts with milesAlert", () => {
     const data = await response.json();
     expect(data.error).toBe("Invalid JSON body");
   });
+});
+
+it("allows only one concurrent creation when one free slot remains", async () => {
+  const secondRequest = (to: string) => new NextRequest("http://localhost/api/alerts", {
+    method: "POST",
+    body: JSON.stringify({ email: "quota@example.com", from: "SIN", to, currentPrice: 500 }),
+  });
+  seedAlerts("quota@example.com", 2);
+  const responses = await Promise.all([POST(secondRequest("LAX")), POST(secondRequest("LHR"))]);
+  expect(responses.map((response) => response.status).sort()).toEqual([201, 429]);
+  expect(stored.get("quota@example.com")).toHaveLength(3);
+  expect(sendAlertConfirmationEmail).toHaveBeenCalledTimes(1);
+});
+
+it("rejects concurrent duplicate routes even when the cabin was omitted", async () => {
+  const request = () => new NextRequest("http://localhost/api/alerts", {
+    method: "POST",
+    body: JSON.stringify({ email: "duplicate@example.com", from: "SIN", to: "LAX", currentPrice: 500 }),
+  });
+  const responses = await Promise.all([POST(request()), POST(request())]);
+  expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+});
+
+it("passes referral credits to the atomic quota and fails closed when the store is unavailable", async () => {
+  jest.mocked(getReferralCredits).mockResolvedValueOnce(2);
+  jest.mocked(strictRedisEval).mockRejectedValueOnce(new Error("offline storage unavailable"));
+  const response = await POST(new NextRequest("http://localhost/api/alerts", {
+    method: "POST",
+    body: JSON.stringify({ email: "NEW@example.com", from: "SIN", to: "LAX", currentPrice: 500 }),
+  }));
+  expect(jest.mocked(strictRedisEval).mock.calls[0][2][4]).toBe(5);
+  expect(response.status).toBe(500);
+  expect(sendAlertConfirmationEmail).not.toHaveBeenCalled();
 });

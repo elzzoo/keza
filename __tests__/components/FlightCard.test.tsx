@@ -301,3 +301,34 @@ it("shows outbound and return promotion conditions separately from the quoted pr
   expect(screen.getByText(/2027-01-15/)).toBeInTheDocument();
   expect(screen.getByText(/JFK-CDG/)).toBeInTheDocument();
 });
+
+it("exposes every calculated acquisition method on a cash-winning itinerary", () => {
+  const transfer = {
+    ...bestOption, type: "TRANSFER" as const, via: "Amex MR",
+    milesRequired: 24000, targetMilesRequired: 30000, promoBonusPct: 25, promoValidUntil: "2099-12-31",
+  };
+  const purchase = {
+    ...transfer, via: "Achat Flying Blue", acquisitionMethod: "direct_purchase" as const,
+    milesRequired: 30000, targetMilesRequired: undefined, promoBonusPct: undefined, promoValidUntil: undefined,
+  };
+  const flight = {
+    ...baseFlight, source: "DUFFEL", recommendation: "USE_CASH",
+    itineraryMilesOptions: [
+      bestOption, transfer, purchase,
+      ...Array.from({ length: 12 }, (_, i) => ({ ...bestOption, program: `Programme ${i + 1}` })),
+    ],
+  } satisfies FlightResult;
+
+  render(<FlightCard flight={flight} lang="fr" />);
+  fireEvent.click(screen.getByRole("button", { name: /Tous les programmes et moyens de paiement/ }));
+  expect(screen.getByText("Programme 12")).toBeVisible();
+  expect(screen.getByText("Transfert de points · Amex MR")).toBeVisible();
+  expect(screen.getByText(/Bonus \+25% jusqu’au/)).toBeVisible();
+  expect(screen.getByText("Achat de miles · Flying Blue")).toBeVisible();
+  fireEvent.change(screen.getByLabelText(/Taxes maximales/), { target: { value: "100" } });
+  expect(screen.queryByText("Programme 12")).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText(/Taxes maximales/), { target: { value: "150" } });
+  fireEvent.change(screen.getByLabelText("Niveau de preuve"), { target: { value: "purchase" } });
+  expect(screen.getByText("Achat de miles · Flying Blue")).toBeVisible();
+  expect(screen.queryByText("Transfert de points · Amex MR")).not.toBeInTheDocument();
+});

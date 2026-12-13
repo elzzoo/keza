@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  createAlert,
+  createAlertWithinQuota,
   getAlertById,
   getAlertsByEmail,
   sendAlertConfirmationEmail,
@@ -79,44 +79,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "currentPrice must be a positive number up to 50000" }, { status: 400 });
     }
 
-    const FREE_ALERT_LIMIT = 3;
-
-    // Freemium gate: max (3 + referral credits) active alerts on free plan (Pro skips)
-    const [existing, proAccess, referralCredits] = await Promise.all([
-      getAlertsByEmail(email),
-      checkProAccess(email),
-      getReferralCredits(email),
+    const normalizedEmail = email.trim().toLowerCase();
+    const [proAccess, referralCredits] = await Promise.all([
+      checkProAccess(normalizedEmail),
+      getReferralCredits(normalizedEmail),
     ]);
-    const activeExisting = existing.filter((a) => a.active);
-    const effectiveLimit = FREE_ALERT_LIMIT + referralCredits;
-    // A trial lifts the quota only for the signed-in owner of the address:
-    // anyone can type someone else's email.
+    const effectiveLimit = 3 + (Number.isSafeInteger(referralCredits) ? Math.max(0, referralCredits) : 0);
     let unlimited = proAccess.isPro;
-    if (!unlimited && proAccess.hasTrial && activeExisting.length >= effectiveLimit) {
+    if (!unlimited && proAccess.hasTrial) {
       const session = await getServerSession(authOptions).catch(() => null);
-      unlimited = session?.user?.email?.toLowerCase() === email.trim().toLowerCase();
-    }
-    if (!unlimited && activeExisting.length >= effectiveLimit) {
-      return NextResponse.json(
-        {
-          error: `Limite atteinte (${effectiveLimit} alertes maximum). Parrainez des amis ou passez en Pro pour débloquer plus d'alertes.`,
-          code: "FREE_LIMIT_REACHED",
-          limit: effectiveLimit,
-          current: activeExisting.length,
-        },
-        { status: 429 }
-      );
-    }
-
-    // Check for duplicate (same route + cabin)
-    const duplicate = existing.find(
-      (a) => a.from === from.toUpperCase() && a.to === to.toUpperCase() && a.cabin === cabin
-    );
-    if (duplicate) {
-      return NextResponse.json(
-        { error: "Alert already exists for this route and cabin", existingId: duplicate.id },
-        { status: 409 }
-      );
+      unlimited = session?.user?.email?.toLowerCase() === normalizedEmail;
     }
 
     // Optional custom target price — validated: must be > 0, < currentPrice, finite, and no more than 2 decimals
@@ -129,8 +101,8 @@ export async function POST(req: NextRequest) {
       Math.round(targetPrice * 100) / 100 === targetPrice // Validate at most 2 decimal places (cents)
     ) ? Math.round(targetPrice * 100) / 100 : undefined;
 
-    const alert = await createAlert({
-      email,
+    const result = await createAlertWithinQuota({
+      email: normalizedEmail,
       from,
       to,
       cabin: cabin || "economy",
@@ -138,15 +110,33 @@ export async function POST(req: NextRequest) {
       targetPrice: validatedTargetPrice,
       notifFrequency: freq,
       ...(validatedMilesAlert ? { milesAlert: validatedMilesAlert } : {}),
-    });
+    }, unlimited ? null : effectiveLimit);
+    if (result.status === "limit") {
+      return NextResponse.json(
+        {
+          error: `Limite atteinte (${effectiveLimit} alertes maximum). Parrainez des amis ou passez en Pro pour débloquer plus d'alertes.`,
+          code: "FREE_LIMIT_REACHED",
+          limit: effectiveLimit,
+          current: result.current,
+        },
+        { status: 429 }
+      );
+    }
+    if (result.status === "duplicate") {
+      return NextResponse.json(
+        { error: "Alert already exists for this route and cabin", existingId: result.existingId },
+        { status: 409 }
+      );
+    }
+
+    const { alert, first } = result;
 
     // Fire-and-forget: confirmation email — do not await, must not block the response
     sendAlertConfirmationEmail(alert).catch((e) => logError("[api/alerts] confirmation email", e));
 
     // Fire-and-forget: process referral conversion if ref code provided
-    if (ref && typeof ref === "string" && existing.length === 0) {
-      // Only credit on first alert creation (existing was empty before this alert)
-      processReferralConversion(email, ref).catch(() => {});
+    if (ref && typeof ref === "string" && first) {
+      processReferralConversion(normalizedEmail, ref).catch(() => {});
     }
 
     return NextResponse.json({ ok: true, alert }, { status: 201 });

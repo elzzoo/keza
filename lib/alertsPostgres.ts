@@ -3,7 +3,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { getPrismaClient } from "@/lib/db";
 import { logWarn } from "@/lib/logger";
-import { buildCriticalRedisBackup } from "@/lib/redisBackup";
+import { buildCriticalRedisBackup, type CriticalRedisBackup } from "@/lib/redisBackup";
 import type { PriceAlert } from "@/lib/alerts";
 
 export function isPriceAlertPostgresSyncEnabled(): boolean {
@@ -260,14 +260,34 @@ export async function getPriceAlertsStoreParity(): Promise<PriceAlertsStoreParit
 
 export async function backfillPriceAlertsToPostgres({ dryRun = true } = {}): Promise<PriceAlertsBackfillResult> {
   const backup = await buildCriticalRedisBackup();
-  const alerts = backup.sources.priceAlerts.alerts
-    .map((entry) => entry.value)
-    .filter(isPriceAlertRecord);
+  return importPriceAlertRecords(backup.sources.priceAlerts.alerts, dryRun);
+}
 
+export async function restorePriceAlertsToPostgres(backup: CriticalRedisBackup): Promise<PriceAlertsBackfillResult> {
+  if (backup.formatVersion !== 2) throw new Error("Unsupported Redis backup format");
+  const { alerts, missingAlertIds, routeIndexes } = backup.sources.priceAlerts;
+  const ids = new Set(alerts.map(({ id }) => id));
+  if (
+    missingAlertIds.length ||
+    alerts.length !== backup.counts.priceAlerts ||
+    ids.size !== alerts.length ||
+    routeIndexes.some(({ alertIds }) => alertIds.some((id) => !ids.has(id))) ||
+    alerts.some(({ id, value }) => !isPriceAlertRecord(value) || value.id !== id)
+  ) {
+    throw new Error("Incomplete or invalid price alert backup");
+  }
+  return importPriceAlertRecords(alerts, false);
+}
+
+async function importPriceAlertRecords(
+  entries: CriticalRedisBackup["sources"]["priceAlerts"]["alerts"],
+  dryRun: boolean,
+): Promise<PriceAlertsBackfillResult> {
+  const alerts = entries.map(({ value }) => value).filter(isPriceAlertRecord);
   if (dryRun) {
     return {
       dryRun,
-      scanned: backup.sources.priceAlerts.alerts.length,
+      scanned: entries.length,
       valid: alerts.length,
       upserted: 0,
       failed: 0,
@@ -284,7 +304,7 @@ export async function backfillPriceAlertsToPostgres({ dryRun = true } = {}): Pro
 
   return {
     dryRun,
-    scanned: backup.sources.priceAlerts.alerts.length,
+    scanned: entries.length,
     valid: alerts.length,
     upserted,
     failed,
