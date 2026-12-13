@@ -48,7 +48,7 @@ describe("OnboardingClient", () => {
 
     expect(screen.getByTestId("header")).toHaveTextContent("fr");
     expect(screen.getByTestId("footer")).toHaveTextContent("fr");
-    expect(screen.getByRole("heading", { name: "Configure ton profil" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Configurez votre profil" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Plus tard" })).toBeInTheDocument();
   });
 

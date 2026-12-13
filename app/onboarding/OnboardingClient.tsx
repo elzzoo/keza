@@ -41,16 +41,16 @@ const COPY: Record<Lang, {
   homeHref: string;
 }> = {
   fr: {
-    title: "Configure ton profil",
+    title: "Configurez votre profil",
     description:
-      "Quels programmes de fidelite utilises-tu ? Nous afficherons les meilleurs deals de redemption.",
+      "Quels programmes de fidélité utilisez-vous ? Nous afficherons les meilleures offres pour utiliser vos miles.",
     skip: "Plus tard",
     continue: "Continuer",
     saving: "Enregistrement...",
     success: "Profil configure.",
     failure: "Impossible d'enregistrer le profil",
     error: "Erreur pendant l'enregistrement",
-    note: "Tu peux modifier ces choix a tout moment dans ton compte.",
+    note: "Vous pouvez modifier ces choix à tout moment dans votre compte.",
     homeHref: "/",
   },
   en: {

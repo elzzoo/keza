@@ -84,16 +84,16 @@ export function RouteAlertCta({ from, to, fromCity, toCity, lang }: Props) {
         if (body.code === "FREE_LIMIT_REACHED") {
           setShowUpgrade(true);
         } else {
-          setErrorMsg(fr ? "Trop de requêtes — réessaie dans quelques secondes." : "Too many requests — try again in a few seconds.");
+          setErrorMsg(fr ? "Trop de requêtes — réessayez dans quelques secondes." : "Too many requests — try again in a few seconds.");
           setStep("error");
         }
       } else {
         const body = await res.json().catch(() => ({}));
-        setErrorMsg((body as { error?: string }).error ?? (fr ? "Erreur — réessaie plus tard." : "Error — try again later."));
+        setErrorMsg((body as { error?: string }).error ?? (fr ? "Erreur — réessayez plus tard." : "Error — try again later."));
         setStep("error");
       }
     } catch {
-      setErrorMsg(fr ? "Erreur réseau — réessaie plus tard." : "Network error — try again later.");
+      setErrorMsg(fr ? "Erreur réseau — réessayez plus tard." : "Network error — try again later.");
       setStep("error");
     }
   }

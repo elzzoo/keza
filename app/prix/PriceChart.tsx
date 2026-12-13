@@ -33,7 +33,7 @@ const REC_COLORS: Record<DealRecommendation, string> = {
 
 const REC_LABELS_FR: Record<DealRecommendation, string> = {
   USE_MILES: "MILES GAGNENT",
-  NEUTRAL:   "SI TU AS LES MILES",
+  NEUTRAL:   "SI VOUS AVEZ LES MILES",
   USE_CASH:  "CASH GAGNE",
 };
 
@@ -226,7 +226,7 @@ function PriceChartInner({ histories, destinations, lang }: Props) {
 
         {/* Hint text */}
         <p className="text-[11px] text-muted mb-1">
-          {lang === "fr" ? "Clique sur un mois pour voir sa recommandation" : "Click a month to see its recommendation"}
+          {lang === "fr" ? "Cliquez sur un mois pour voir sa recommandation" : "Click a month to see its recommendation"}
         </p>
 
         {/* Sparkline SVG */}
@@ -346,7 +346,7 @@ function PriceChartInner({ histories, destinations, lang }: Props) {
               <strong style={{ color: REC_COLORS[displayMonth.recommendation] }}>
                 {monthLabel(displayMonth)}
               </strong>
-              , tes miles valent{" "}
+              , vos miles valent{" "}
               <strong style={{ color: REC_COLORS[displayMonth.recommendation] }}>
                 {displayMonth.cpm.toFixed(1)}¢/mile
               </strong>{" "}

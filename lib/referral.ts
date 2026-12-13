@@ -130,25 +130,25 @@ async function sendReferralNotificationEmail(
   await resend.emails.send({
     from: fromAddress,
     to: referrerEmail,
-    subject: "🎉 Ton ami a rejoint Xalifly — +1 alerte débloquée !",
+    subject: "🎉 Votre ami a rejoint Xalifly — +1 alerte débloquée !",
     html: `
       <div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#f1f5f9;background:#0f172a;padding:32px;border-radius:12px">
         <h1 style="font-size:24px;font-weight:900;margin:0 0 8px">
           <span style="color:#3b82f6">Xali</span>fly
         </h1>
         <h2 style="font-size:18px;font-weight:700;margin:24px 0 8px">
-          🎉 Ton ami a rejoint Xalifly !
+          🎉 Votre ami a rejoint Xalifly !
         </h2>
         <p style="color:#94a3b8;font-size:14px;line-height:1.6">
-          <strong style="color:#f1f5f9">${maskedEmail}</strong> vient de créer sa première alerte prix grâce à ton lien de parrainage.
+          <strong style="color:#f1f5f9">${maskedEmail}</strong> vient de créer sa première alerte prix grâce à votre lien de parrainage.
         </p>
         <div style="background:#1e293b;border-radius:8px;padding:16px;margin:20px 0;text-align:center">
-          <p style="color:#94a3b8;font-size:12px;margin:0 0 4px">Ton bonus</p>
+          <p style="color:#94a3b8;font-size:12px;margin:0 0 4px">Votre bonus</p>
           <p style="color:#3b82f6;font-size:24px;font-weight:900;margin:0">+1 alerte débloquée</p>
-          <p style="color:#94a3b8;font-size:12px;margin:4px 0 0">Automatiquement appliqué sur ton compte</p>
+          <p style="color:#94a3b8;font-size:12px;margin:4px 0 0">Bonus appliqué automatiquement à votre compte</p>
         </div>
         <p style="color:#64748b;font-size:12px;margin-top:24px">
-          Continue à partager ton lien pour débloquer encore plus d'alertes gratuites.
+          Continuez à partager votre lien pour débloquer encore plus d'alertes gratuites.
         </p>
       </div>
     `,

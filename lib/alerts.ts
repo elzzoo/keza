@@ -522,7 +522,7 @@ export async function sendDigestEmail(
 
   /* ── Subject + preheader ─────────────────────────────────────────────────── */
   const subject = isWeekly
-    ? `🔥 Top deals miles de la semaine + tes alertes — Xalifly`
+    ? `🔥 Top deals miles de la semaine + vos alertes — Xalifly`
     : `✈ Récap Xalifly — ${items.length} route${items.length > 1 ? "s" : ""} surveillée${items.length > 1 ? "s" : ""}`;
 
   const preheader = isWeekly && topDeals[0]
@@ -541,7 +541,7 @@ export async function sendDigestEmail(
       "",
     ] : []),
     ...(items.length > 0 ? [
-      "TES ALERTES :",
+      "VOS ALERTES :",
       ...items.map(({ alert: a, currentPrice: cp }) =>
         `${a.from}→${a.to} (${CABIN_LABELS[a.cabin]}) — cible $${a.targetPrice}${cp ? ` | actuel : $${cp}` : ""}`
       ),
@@ -550,7 +550,7 @@ export async function sendDigestEmail(
     `Comparer les vols :`,
     homeUrl,
     "",
-    `Gérer tes alertes :`,
+    `Gérer vos alertes :`,
     manageUrl,
   ].join("\n");
 
@@ -579,7 +579,7 @@ export async function sendDigestEmail(
       </td>
       <td style="text-align:right;">
         <span style="background:#1e3a5f;color:#60a5fa;font-size:11px;font-weight:700;padding:5px 12px;border-radius:20px;border:1px solid #2d4a6f;">
-          ${isWeekly ? "📬 Digest hebdo" : "✈ Recap alertes"}
+          ${isWeekly ? "📬 Digest hebdo" : "✈ Récap alertes"}
         </span>
       </td>
     </tr></table>
@@ -598,8 +598,8 @@ export async function sendDigestEmail(
 
     ${items.length > 0 ? `
     <!-- ALERTS SECTION -->
-    <p style="margin:0 0 4px;font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;">📊 Tes alertes actives</p>
-    <p style="margin:0 0 16px;font-size:13px;color:#64748b;">Prix actuel vs ton objectif</p>
+    <p style="margin:0 0 4px;font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;">📊 Vos alertes actives</p>
+    <p style="margin:0 0 16px;font-size:13px;color:#64748b;">Prix actuel par rapport à votre objectif</p>
     ${alertRows}
     <div style="height:16px;"></div>
     ` : ""}
@@ -620,7 +620,7 @@ export async function sendDigestEmail(
   <!-- FOOTER -->
   <tr><td style="padding:16px 32px;border-top:1px solid #1e293b;">
     <p style="margin:0;font-size:10px;color:#334155;text-align:center;">
-      Tu reçois cet email car tu as des alertes actives sur
+      Vous recevez cet e-mail car vous avez des alertes actives sur
       <a href="${homeUrl}" style="color:#475569;text-decoration:none;">Xalifly</a>.
       &nbsp;·&nbsp;
       <a href="${manageUrl}" style="color:#475569;text-decoration:none;">Se désabonner</a>
@@ -855,7 +855,7 @@ export async function sendAlertConfirmationEmail(alert: PriceAlert): Promise<boo
         ``,
         `Route : ${alert.from} → ${alert.to} (${CABIN_LABELS[alert.cabin]})`,
         `Prix de référence : $${alert.basePrice}`,
-        `On t'écrit dès que le prix descend sous $${alert.targetPrice} (−10 %)`,
+        `Nous vous écrirons dès que le prix descendra sous $${alert.targetPrice} (−10 %)`,
         ``,
         `Gérer mes alertes :`,
         manageUrl,
@@ -872,7 +872,7 @@ export async function sendAlertConfirmationEmail(alert: PriceAlert): Promise<boo
 
           <div style="padding:24px;">
             <p style="margin:0 0 16px;font-size:15px;color:#e2e8f0;font-weight:600;">
-              Ton alerte est active ✅
+              Votre alerte est active ✅
             </p>
 
             <div style="background:#1a1a2e;border-radius:12px;padding:20px;margin-bottom:16px;">
@@ -880,7 +880,7 @@ export async function sendAlertConfirmationEmail(alert: PriceAlert): Promise<boo
                 ${alert.from} → ${alert.to} · ${CABIN_LABELS[alert.cabin]}
               </p>
               <p style="margin:10px 0 0;font-size:15px;color:#e2e8f0;">
-                On t'écrit dès que le prix descend sous
+                Nous vous écrirons dès que le prix descendra sous
                 <strong style="color:#10b981;">$${alert.targetPrice}</strong>
               </p>
               <p style="margin:6px 0 0;font-size:12px;color:#475569;">
@@ -947,7 +947,7 @@ export async function sendOnboardingJ3Email(
     await sendAlertEmail({
       from: FROM_EMAIL,
       to: alert.email,
-      subject: `✈ Mise à jour Xalifly — ta route ${alert.from} → ${alert.to}`,
+      subject: `✈ Mise à jour Xalifly — votre route ${alert.from} → ${alert.to}`,
       text: [
         `✈ Xalifly — 3 jours de surveillance`,
         ``,
@@ -986,7 +986,7 @@ export async function sendOnboardingJ3Email(
             ${priceBlock}
 
             <p style="margin:0 0 16px;font-size:13px;color:#94a3b8;line-height:1.6;">
-              Xalifly surveille les prix en continu — on t'alertera dès qu'une baisse se présente.
+              Xalifly surveille les prix en continu et vous alertera dès qu'un prix baissera.
             </p>
 
             <a href="${ctaUrl}"
@@ -1002,7 +1002,7 @@ export async function sendOnboardingJ3Email(
 
           <div style="padding:16px 24px;border-top:1px solid #1e293b;text-align:center;">
             <p style="margin:0;font-size:10px;color:#334155;">
-              Tu reçois cet email car tu as une alerte active sur Xalifly.
+              Vous recevez cet e-mail car vous avez une alerte active sur Xalifly.
             </p>
           </div>
           <img src="${emailOpenPixelUrl("onboarding-j3")}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
@@ -1031,11 +1031,11 @@ export async function sendOnboardingJ7Email(alert: PriceAlert, idempotencyKey?: 
     await sendAlertEmail({
       from: FROM_EMAIL,
       to: alert.email,
-      subject: `🎯 Xalifly — invite un ami et débloquez des avantages`,
+      subject: `🎯 Xalifly — invitez un ami et débloquez des avantages`,
       text: [
-        `Xalifly — Ta route est surveillée depuis 7 jours`,
+        `Xalifly — Votre route est surveillée depuis 7 jours`,
         ``,
-        `Partage Xalifly avec un ami qui voyage et accède en avant-première à Xalifly Pro`,
+        `Partagez Xalifly avec un ami qui voyage et accédez en avant-première à Xalifly Pro`,
         `(alertes illimitées, digest personnalisé).`,
         ``,
         `Partager Xalifly :`,
@@ -1056,11 +1056,11 @@ export async function sendOnboardingJ7Email(alert: PriceAlert, idempotencyKey?: 
 
           <div style="padding:24px;">
             <p style="margin:0 0 16px;font-size:15px;color:#e2e8f0;font-weight:600;">
-              Ta route est surveillée depuis 7 jours 🎯
+              Votre route est surveillée depuis 7 jours 🎯
             </p>
 
             <p style="margin:0 0 20px;font-size:14px;color:#94a3b8;line-height:1.7;">
-              Partage Xalifly avec un ami qui voyage aussi — et accède en avant-première à
+              Partagez Xalifly avec un ami qui voyage aussi — et accédez en avant-première à
               <strong style="color:#e2e8f0;">Xalifly Pro</strong>
               (alertes illimitées, digest personnalisé).
             </p>
@@ -1083,7 +1083,7 @@ export async function sendOnboardingJ7Email(alert: PriceAlert, idempotencyKey?: 
 
           <div style="padding:16px 24px;border-top:1px solid #1e293b;text-align:center;">
             <p style="margin:0;font-size:10px;color:#334155;">
-              Tu reçois cet email car tu as une alerte active sur Xalifly.
+              Vous recevez cet e-mail car vous avez une alerte active sur Xalifly.
             </p>
           </div>
           <img src="${emailOpenPixelUrl("onboarding-j7")}" width="1" height="1" style="display:block;width:1px;height:1px;opacity:0;" alt="" />
@@ -1113,11 +1113,11 @@ export async function sendManageAlertsEmail(email: string, alerts: PriceAlert[])
     await sendAlertEmail({
       from: FROM_EMAIL,
       to: normalizedEmail,
-      subject: `Gérer tes alertes prix | Xalifly`,
+      subject: `Gérer vos alertes prix | Xalifly`,
       text: [
-        `Xalifly — Accéder à tes alertes`,
+        `Xalifly — Accéder à vos alertes`,
         ``,
-        `Tu as ${alerts.length} alerte${alerts.length > 1 ? "s" : ""} active${alerts.length > 1 ? "s" : ""}.`,
+        `Vous avez ${alerts.length} alerte${alerts.length > 1 ? "s" : ""} active${alerts.length > 1 ? "s" : ""}.`,
         ``,
         `Gérer mes alertes (lien valable 7 jours) :`,
         manageUrl,
@@ -1130,7 +1130,7 @@ export async function sendManageAlertsEmail(email: string, alerts: PriceAlert[])
           </div>
           <div style="padding:24px;">
             <p style="margin:0 0 16px;font-size:15px;color:#e2e8f0;font-weight:600;">
-              Accède à tes ${alerts.length} alerte${alerts.length > 1 ? "s" : ""} active${alerts.length > 1 ? "s" : ""}
+              Accédez à vos ${alerts.length} alerte${alerts.length > 1 ? "s" : ""} active${alerts.length > 1 ? "s" : ""}
             </p>
             <a href="${manageUrl}"
                style="display:block;text-align:center;background:#3b82f6;color:white;text-decoration:none;padding:14px;border-radius:12px;font-weight:600;font-size:14px;">

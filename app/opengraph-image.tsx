@@ -40,7 +40,7 @@ export default async function Image() {
             Cash ou Miles ?
           </span>
           <span style={{ color: "#a5b4fc", fontSize: 22 }}>
-            Compare le vrai coût de chaque vol depuis Dakar
+            Comparez le vrai coût de chaque vol depuis Dakar
           </span>
         </div>
         {ogBottomBar("24 destinations · mise à jour mensuelle")}

@@ -21,7 +21,7 @@ describe("NewsletterSignup", () => {
 
     render(<NewsletterSignup lang="fr" />);
 
-    fireEvent.change(screen.getByPlaceholderText("ton@email.com"), {
+    fireEvent.change(screen.getByPlaceholderText("vous@exemple.com"), {
       target: { value: "amina@example.com" },
     });
     fireEvent.click(screen.getByRole("button", { name: /recevoir les deals/i }));

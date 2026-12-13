@@ -40,7 +40,7 @@ export function ReferralCard({ email, token, lang = "fr" }: Props) {
   function shareWhatsApp() {
     if (!data) return;
     const text = lang === "fr"
-      ? `Utilise Xalifly pour comparer les prix de vols cash vs miles: ${data.url}`
+      ? `Utilisez Xalifly pour comparer les prix de vols cash vs miles: ${data.url}`
       : `Use Xalifly to compare flight prices cash vs miles: ${data.url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   }

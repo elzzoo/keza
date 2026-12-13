@@ -55,7 +55,7 @@ describe("homepage trust copy", () => {
     expect(home).toContain("Exemple fictif");
     expect(home).toContain("Illustrative example");
     expect(home).not.toMatch(/prix live|live fare|Prix cash en temps réel|Live cash prices/);
-    expect(destination).toContain('"Entre tes dates pour comparer les prix disponibles :"');
+    expect(destination).toContain('"Saisissez vos dates pour comparer les prix disponibles :"');
     expect(destination).toContain('"Enter your dates to compare available prices:"');
     expect(destination).not.toMatch(/Prix live|Live prices — enter your dates/);
   });

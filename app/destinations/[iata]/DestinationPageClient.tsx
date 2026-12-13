@@ -42,7 +42,7 @@ const REC_COLORS: Record<DealRecommendation, string> = {
 
 const REC_LABELS_FR: Record<DealRecommendation, string> = {
   USE_MILES: "MILES GAGNENT",
-  NEUTRAL:   "SI TU AS LES MILES",
+  NEUTRAL:   "SI VOUS AVEZ LES MILES",
   USE_CASH:  "CASH GAGNE",
 };
 
@@ -373,7 +373,7 @@ export function DestinationPageClient({ dest, cpm, recommendation, history, init
             <DestinationIcon name="tip" className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-primary" />
             <span>
               {fr
-                ? `En ${destinationMonthLabel(cheapestMonth, lang)}, tes miles valent ${cheapestMonth.cpm.toFixed(1)}¢/mile → ${REC_LABELS_FR[cheapestMonth.recommendation]}`
+                ? `En ${destinationMonthLabel(cheapestMonth, lang)}, vos miles valent ${cheapestMonth.cpm.toFixed(1)}¢/mile → ${REC_LABELS_FR[cheapestMonth.recommendation]}`
                 : `In ${destinationMonthLabel(cheapestMonth, lang)}, your miles are worth ${cheapestMonth.cpm.toFixed(1)}¢/mile → ${REC_LABELS_EN[cheapestMonth.recommendation]}`
               }
             </span>
@@ -384,7 +384,7 @@ export function DestinationPageClient({ dest, cpm, recommendation, history, init
         <div className="mb-2">
           <p className="text-xs text-muted mb-3">
             {fr
-              ? "Entre tes dates pour comparer les prix disponibles :"
+              ? "Saisissez vos dates pour comparer les prix disponibles :"
               : "Enter your dates to compare available prices:"
             }
           </p>

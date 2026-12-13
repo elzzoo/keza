@@ -78,7 +78,7 @@ export function CompteClient() {
         setSyncMsg("Erreur lors de la synchronisation.");
       }
     } catch {
-      setSyncMsg("Erreur — réessaie.");
+      setSyncMsg("Erreur — réessayez.");
     }
     setSyncing(false);
   }
@@ -104,7 +104,8 @@ export function CompteClient() {
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
               <LockIcon />
             </div>
-            <p className="text-sm text-muted">Tu n&apos;es pas connecté.</p>
+            <h1 className="text-2xl font-black text-fg">Mon compte</h1>
+            <p className="text-sm text-muted">Vous n&apos;avez pas ouvert de session.</p>
             <Link href="/connexion" className="inline-block px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:bg-primary/90 transition-colors">
               Se connecter →
             </Link>
@@ -144,7 +145,7 @@ export function CompteClient() {
         <div className="bg-surface rounded-2xl border border-border p-5 space-y-3">
           <h2 className="text-sm font-black text-fg">Synchronisation des données</h2>
           <p className="text-xs text-muted">
-            Ton wallet miles, tes favoris et tes recherches peuvent être synchronisés entre tous tes appareils.
+            Votre wallet miles, vos favoris et vos recherches peuvent être synchronisés entre tous vos appareils.
           </p>
 
           {serverProfile ? (

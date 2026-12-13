@@ -231,18 +231,18 @@ export function MilesAlertsClient({ initialLang = "fr" }: MilesAlertsClientProps
         <div className="space-y-6">
           {/* Search Form */}
           <form onSubmit={handleSearch} className="bg-surface border border-border rounded-2xl p-5">
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="your@email.com"
-                className="flex-1 px-4 py-2 bg-bg border border-border rounded-xl text-fg placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+                className="w-full min-w-0 sm:flex-1 px-4 py-2 bg-bg border border-border rounded-xl text-fg placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
               />
               <button
                 type="submit"
                 disabled={loading}
-                className="px-6 py-2 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                className="shrink-0 px-6 py-2 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 disabled:opacity-50 transition-colors"
               >
                 {loading ? t.loading : t.search}
               </button>

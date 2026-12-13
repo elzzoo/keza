@@ -13,8 +13,8 @@ test.describe("/destinations/[iata] page", () => {
 
   test("shows cash vs miles recommendation badge", async ({ page }) => {
     await page.goto("/destinations/cdg");
-    // Recommendation badge: MILES GAGNENT, CASH GAGNE, or SI TU AS LES MILES
-    const badge = page.getByText(/miles gagnent|cash gagne|si tu as les miles|miles win|cash wins/i).first();
+    // Recommendation badge: MILES GAGNENT, CASH GAGNE, or SI VOUS AVEZ LES MILES
+    const badge = page.getByText(/miles gagnent|cash gagne|si vous avez les miles|miles win|cash wins/i).first();
     await expect(badge).toBeVisible();
   });
 

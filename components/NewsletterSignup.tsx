@@ -51,7 +51,7 @@ export function NewsletterSignup({ lang, variant = "inline" }: Props) {
         </p>
         <p className="text-xs text-muted mt-1">
           {fr
-            ? "Regarde ta boîte mail — les deals arrivent dès la semaine prochaine."
+            ? "Consultez votre boîte mail — les deals arrivent dès la semaine prochaine."
             : "Check your inbox — deals start arriving next week."}
         </p>
       </Card>
@@ -65,7 +65,7 @@ export function NewsletterSignup({ lang, variant = "inline" }: Props) {
           type="email"
           value={email}
           onChange={e => setEmail(e.target.value)}
-          placeholder={fr ? "ton@email.com" : "your@email.com"}
+          placeholder={fr ? "vous@exemple.com" : "your@email.com"}
           required
           className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-surface-2 border border-border text-xs text-fg placeholder:text-muted focus:outline-none focus:border-primary/50 transition-colors"
         />
@@ -119,7 +119,7 @@ export function NewsletterSignup({ lang, variant = "inline" }: Props) {
           type="email"
           value={email}
           onChange={e => setEmail(e.target.value)}
-          placeholder={fr ? "ton@email.com" : "your@email.com"}
+          placeholder={fr ? "vous@exemple.com" : "your@email.com"}
           required
           className="flex-1 px-4 py-2.5 rounded-xl bg-surface-2 border border-border text-sm text-fg placeholder:text-muted focus:outline-none focus:border-primary/50 transition-colors"
         />
@@ -137,7 +137,7 @@ export function NewsletterSignup({ lang, variant = "inline" }: Props) {
 
       {status === "error" && (
         <FieldMessage tone="danger" className="px-3 py-2 text-xs">
-          {fr ? "Une erreur est survenue, réessaie." : "Something went wrong, try again."}
+          {fr ? "Une erreur est survenue, réessayez." : "Something went wrong, try again."}
         </FieldMessage>
       )}
       {status === "duplicate" && (

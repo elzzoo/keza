@@ -24,13 +24,13 @@ type Props = { params: Promise<{ iata: string }> };
 /** Badge colors per deal recommendation */
 const BADGE_STYLES = {
   USE_MILES: {
-    text: "Utilise tes miles",
+    text: "Utilisez vos miles",
     bg: "rgba(99,102,241,0.2)",
     border: "rgba(99,102,241,0.4)",
     color: "#818cf8",
   },
   USE_CASH: {
-    text: "Utilise le cash",
+    text: "Utilisez le cash",
     bg: "rgba(239,68,68,0.2)",
     border: "rgba(239,68,68,0.4)",
     color: "#f87171",

@@ -2,9 +2,9 @@ import { OnboardingClient } from "./OnboardingClient";
 import { SITE_URL } from "@/lib/siteConfig";
 
 export const metadata = {
-  title: "Configurer ton profil | Xalifly",
+  title: "Configurer votre profil | Xalifly",
   description:
-    "Choisis tes programmes de fidelite pour personnaliser les recommandations cash ou miles.",
+    "Choisissez vos programmes de fidélité pour personnaliser les recommandations cash ou miles.",
   alternates: {
     canonical: `${SITE_URL}/onboarding`,
     languages: {

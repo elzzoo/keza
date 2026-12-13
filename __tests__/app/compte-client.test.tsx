@@ -38,7 +38,8 @@ describe("CompteClient layout", () => {
 
     expect(screen.getByTestId("header")).toHaveTextContent("fr");
     expect(screen.getByTestId("footer")).toHaveTextContent("fr");
-    expect(screen.getByText(/tu n'es pas connecté/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Mon compte" })).toBeVisible();
+    expect(screen.getByText("Vous n'avez pas ouvert de session.")).toBeInTheDocument();
   });
 
   it("uses the global layout when the user is signed in", async () => {

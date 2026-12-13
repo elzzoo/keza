@@ -12,7 +12,7 @@ export default function Image() {
         {ogTopBar("Calculateur de miles")}
         <div style={{ display: "flex", flexDirection: "column" }}>
           <span style={{ color: "#ffffff", fontSize: 64, fontWeight: 900, lineHeight: 1.1, letterSpacing: "-2px", marginBottom: 16 }}>
-            Tes miles valent{" "}
+            Vos miles valent{" "}
             <span style={{ color: "#f59e0b" }}>combien ?</span>
           </span>
           <span style={{ color: "#a5b4fc", fontSize: 22 }}>

@@ -275,7 +275,7 @@ const COPY = {
     addMilesHint: "Ajoutez vos miles dans l'onglet Wallet pour découvrir vos options.",
     setupWallet: "Configurer mon wallet →",
     noAffordable: "Aucune route correspondante dans notre sélection.",
-    noAffordableHint: "Vérifie le programme ou accumule plus de miles.",
+    noAffordableHint: "Vérifiez le programme ou accumulez plus de miles.",
     bankPointsHint: "Vos points bancaires ne sont pas encore des miles. Transférez-les vers un programme partenaire avant de comparer les routes.",
     businessAvailable: "Business possible (est.)",
     economy: "Éco",

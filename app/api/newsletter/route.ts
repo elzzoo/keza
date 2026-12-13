@@ -96,8 +96,8 @@ function buildFrEmail(): string {
       <div style="padding:24px;">
         <p style="margin:0 0 16px;font-size:15px;font-weight:600;">Bienvenue dans la newsletter Xalifly ✅</p>
         <p style="margin:0 0 16px;font-size:14px;color:#94a3b8;">
-          Chaque semaine, tu recevras les meilleures opportunités miles pour tes routes préférées —
-          quand miles valent vraiment plus que cash.
+          Chaque semaine, vous recevrez les meilleures opportunités miles pour vos routes préférées —
+          quand les miles offrent une meilleure valeur que le paiement en espèces.
         </p>
         <div style="background:#1a1a2e;border-radius:12px;padding:16px;margin-bottom:16px;">
           <p style="margin:0;font-size:13px;color:#64748b;">Au programme :</p>
@@ -113,7 +113,7 @@ function buildFrEmail(): string {
         </a>
       </div>
       <div style="padding:12px 24px;text-align:center;font-size:11px;color:#475569;border-top:1px solid #1a1a2e;">
-        Tu peux te désabonner à tout moment.
+        Vous pouvez vous désabonner à tout moment.
       </div>
     </div>
   `;

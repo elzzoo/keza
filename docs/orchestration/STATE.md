@@ -2,6 +2,12 @@
 
 Updated: 2026-12-13 (Africa/Dakar)
 
+## Checkpoint local du 2026-12-13
+
+- Lot demandé terminé dans le checkout `codex/batch-h` à partir de `d8fee28`. Vouvoiement de l’interface, des métadonnées et des images OpenGraph. Relecture des objets et gabarits des e-mails d’alertes, de parrainage, de newsletter et de liste d’attente Pro. Formulaire `/miles-alerts` empilé sur mobile et titre H1 visible sur `/compte` hors connexion.
+- Test de non-régression en échec avant correction. Jest hors ligne avec une clé Resend factice : 2 700 tests réussis, 13 ignorés. TypeScript, lint et `git diff --check` réussis. Formulaire isolé vérifié dans Chromium hors ligne à 390 px, y compris pendant le chargement, et à 800 px. Suite E2E et build de production non lancés.
+- Aucun commit ni déploiement, aucun accès externe. Reprise master ou Claude : partir du diff local pour la revue. Aucun travailleur assigné. `.tutoiement.txt` reste disponible dans le checkout.
+
 ## Lot technique du 13/12
 
 - Branche `codex/batch-g`, base `d8fee28`. Correctifs locaux, sans commit ni déploiement. Aucun worker actif.

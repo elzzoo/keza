@@ -12,8 +12,8 @@ export default function Image() {
         {ogTopBar("Alertes prix")}
         <div style={{ display: "flex", flexDirection: "column" }}>
           <span style={{ color: "#ffffff", fontSize: 64, fontWeight: 900, lineHeight: 1.1, letterSpacing: "-2px", marginBottom: 16 }}>
-            Suis les prix,{" "}
-            <span style={{ color: "#10b981" }}>ne rate rien</span>
+            Suivez les prix,{" "}
+            <span style={{ color: "#10b981" }}>ne ratez rien</span>
           </span>
           <span style={{ color: "#a5b4fc", fontSize: 22 }}>
             Recevez une alerte dès que le prix chute sous votre seuil

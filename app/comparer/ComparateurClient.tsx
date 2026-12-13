@@ -140,7 +140,7 @@ export function ComparateurClient({ initialLang = "fr" }: { initialLang?: "fr" |
           </h1>
           <p className="text-sm text-muted">
             {fr
-              ? "Sélectionne jusqu'à 3 destinations pour les comparer"
+              ? "Sélectionnez jusqu'à 3 destinations pour les comparer"
               : "Select up to 3 destinations to compare"}
           </p>
         </div>

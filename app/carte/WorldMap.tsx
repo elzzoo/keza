@@ -45,7 +45,7 @@ const REC_COLORS: Record<DealRecommendation, string> = {
 
 const REC_LABELS_FR: Record<DealRecommendation, string> = {
   USE_MILES: "MILES GAGNENT",
-  NEUTRAL:   "SI TU AS LES MILES",
+  NEUTRAL:   "SI VOUS AVEZ LES MILES",
   USE_CASH:  "CASH GAGNE",
 };
 
@@ -258,7 +258,7 @@ export function WorldMap({ destinations, lang }: Props) {
 
       {/* Hint text */}
       <p className="text-[11px] text-muted mt-2">
-        {lang === "fr" ? "Clique sur un point pour voir les prix cash & miles" : "Click a point to see cash & miles prices"}
+        {lang === "fr" ? "Cliquez sur un point pour voir les prix cash & miles" : "Click a point to see cash & miles prices"}
       </p>
 
       {/* Legend */}

@@ -76,7 +76,7 @@ export interface CostComparison {
   itineraryMilesOptions?: MilesOption[]; // complete calculated list when the preview is capped
   scenarios?: Scenario[];         // NEW — same data as milesOptions, typed as Scenario[]
   explanation: string;            // kept for backward compat
-  displayMessage: string;         // "🔥 Tu économises $X" or "❌ Les miles coûtent $X de plus"
+  displayMessage: string;         // "🔥 Vous économisez $X" or "❌ Les miles coûtent $X de plus"
   disclaimer: string;             // trust disclaimer shown on every result
   verdictLabel?: Verdict;         // explicit verdict: MILES_WINS | CASH_WINS | NO_OPTION
 }

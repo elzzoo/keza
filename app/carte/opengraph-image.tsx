@@ -29,7 +29,7 @@ export default async function Image() {
               marginBottom: 16,
             }}
           >
-            Explore le monde
+            Explorez le monde
           </span>
           <span style={{ color: "#a5b4fc", fontSize: 22 }}>
             24 destinations depuis Dakar — miles ou cash ?

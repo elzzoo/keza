@@ -133,7 +133,7 @@ function PushAlertButtonInner({ lang, email, token }: InnerProps) {
       } else {
         const errMsg = res.status === 401
           ? (fr ? "Token invalide" : "Invalid token")
-          : (fr ? "Erreur — réessaie plus tard" : "Error — try again later");
+          : (fr ? "Erreur — réessayez plus tard" : "Error — try again later");
         toast.error(errMsg);
         setState("idle");
       }

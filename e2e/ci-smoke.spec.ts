@@ -549,7 +549,7 @@ test.describe("CI smoke", () => {
 
       await page.goto("/alertes");
       await expect(page.getByRole("heading", { name: "Mes alertes prix" })).toBeVisible();
-      await page.getByPlaceholder("ton@email.com").fill("  ALEX@EXAMPLE.COM  ");
+      await page.getByPlaceholder("vous@exemple.com").fill("  ALEX@EXAMPLE.COM  ");
       await page.getByRole("button", { name: /recevoir le lien/i }).click();
 
       await expect(page.getByText(/Lien envoyé à cet email/)).toBeVisible();
@@ -635,7 +635,7 @@ test.describe("CI smoke", () => {
 
     await expect(page).toHaveTitle(/Connexion/);
     await expect(page.getByRole("button", { name: "Continuer avec Google" })).toBeVisible();
-    await expect(page.getByText("Tes données ne sont jamais vendues ou louées.")).toBeVisible();
+    await expect(page.getByText("Vos données ne sont jamais vendues ou louées.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Politique de confidentialité" })).toHaveAttribute("href", "/confidentialite");
   });
 
@@ -652,7 +652,7 @@ test.describe("CI smoke", () => {
     test.use({ serviceWorkers: "block" });
 
     for (const variant of [
-      { pagePath: "/pro", signInPath: "/connexion", emailPlaceholder: "ton@email.com", button: /Passer en Pro — 9\$ \/ mois/, signInButton: "Continuer avec Google" },
+      { pagePath: "/pro", signInPath: "/connexion", emailPlaceholder: "vous@exemple.com", button: /Passer en Pro — 9\$ \/ mois/, signInButton: "Continuer avec Google" },
       { pagePath: "/en/pro", signInPath: "/en/connexion", emailPlaceholder: "you@example.com", button: /Upgrade to Pro — \$9 \/ month/, signInButton: "Continue with Google" },
     ]) {
       test(`${variant.pagePath} requires sign-in before checkout`, async ({ page }) => {
@@ -695,7 +695,7 @@ test.describe("CI smoke", () => {
       });
 
       await page.goto("/pro");
-      await expect(page.getByPlaceholder("ton@email.com")).toHaveValue(email);
+      await expect(page.getByPlaceholder("vous@exemple.com")).toHaveValue(email);
       await page.getByRole("button", { name: /Passer en Pro — 9\$ \/ mois/ }).click();
 
       await expect(page.getByText("Vous êtes sur la liste !")).toBeVisible();
@@ -732,7 +732,7 @@ test.describe("CI smoke", () => {
       }));
 
       await page.goto("/pro");
-      await expect(page.getByPlaceholder("ton@email.com")).toHaveValue(email);
+      await expect(page.getByPlaceholder("vous@exemple.com")).toHaveValue(email);
       await page.getByRole("button", { name: /Passer en Pro — 9\$ \/ mois/ }).click();
 
       await expect(page).toHaveURL(checkoutUrl);

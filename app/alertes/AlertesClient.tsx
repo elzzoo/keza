@@ -396,7 +396,7 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
         {/* Error */}
         {fetchError && (
           <p className="text-sm text-red-400 mb-4">
-            {fr ? "Erreur de chargement, réessaie." : "Loading error, please retry."}
+            {fr ? "Erreur de chargement, réessayez." : "Loading error, please retry."}
           </p>
         )}
 

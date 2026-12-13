@@ -432,7 +432,7 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
                     bg: "bg-success/10",
                     text: "text-success",
                     border: "border-success/25",
-                    label: lang === "fr" ? "SI TU AS LES MILES" : "IF YOU HAVE MILES",
+                    label: lang === "fr" ? "SI VOUS AVEZ LES MILES" : "IF YOU HAVE MILES",
                     desc: lang === "fr"
                       ? "Valeur correcte. Bon choix selon votre programme et vos points disponibles."
                       : "Decent value. Good choice depending on your program and available points.",
