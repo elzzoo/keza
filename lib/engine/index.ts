@@ -3,7 +3,7 @@ import { redis } from "../redis";
 import { loadPromotions, applyPromotions } from "../promotions/engine";
 import type { NormalizedFlight } from "../promotions/engine";
 import { getEffectivePrices } from "../costEngine";
-import { fetchFromDuffel } from "../duffelProvider";
+import { fetchFromDuffel, type DuffelFetchOptions } from "../duffelProvider";
 import { fetchFromAmadeus } from "../amadeusProvider";
 import type { SearchParams, FlightResult } from "./types";
 import { fetchFromTravelpayouts } from "./travelpayouts";
@@ -54,10 +54,20 @@ export interface SearchEngineStats {
   fromCache: boolean;
 }
 
+/**
+ * Optional, caller-specific behaviour that must not change the cached result.
+ * `duffel` is used by background jobs (prewarm) to trade latency for staying
+ * inside Duffel's rate limit; user searches leave it unset.
+ */
+export interface SearchEngineOptions {
+  duffel?: DuffelFetchOptions;
+}
+
 export async function searchEngine(
   params: SearchParams,
   requestId?: string,
-  stats?: SearchEngineStats
+  stats?: SearchEngineStats,
+  engineOptions?: SearchEngineOptions,
 ): Promise<FlightResult[]> {
   const travelpayoutsDeadline = Date.now() + TRAVELPAYOUTS_SEARCH_BUDGET_MS;
   try {
@@ -119,15 +129,24 @@ export async function searchEngine(
   // If TP finishes with results, we exit early instead of waiting for slow Duffel.
   // This reduces p99 latency by 2-3s and lowers timeout partial rate from 8-10% to <2%.
 
+  // Only pass the 6th argument when a caller asked for it, so user searches
+  // call fetchFromDuffel exactly as before.
+  const duffelOptions = engineOptions?.duffel;
+  const callDuffel = (origin: string, destination: string, day: string) =>
+    (duffelOptions
+      ? fetchFromDuffel(origin, destination, day, cabin, passengers, duffelOptions)
+      : fetchFromDuffel(origin, destination, day, cabin, passengers)
+    ).catch((): NormalizedFlight[] => []);
+
   const fetchPromises = [
     fetchFromTravelpayouts(from, to, date, directOnly, travelpayoutsDeadline),
-    fetchFromDuffel(from, to, date, cabin, passengers).catch((): NormalizedFlight[] => []),
+    callDuffel(from, to, date),
     fetchFromAmadeus(from, to, date, cabin, passengers).catch((): NormalizedFlight[] => []),
     isRoundtrip
       ? fetchFromTravelpayouts(to, from, returnDate!, directOnly, travelpayoutsDeadline)
       : Promise.resolve([] as NormalizedFlight[]),
     isRoundtrip
-      ? fetchFromDuffel(to, from, returnDate!, cabin, passengers).catch((): NormalizedFlight[] => [])
+      ? callDuffel(to, from, returnDate!)
       : Promise.resolve([] as NormalizedFlight[]),
     isRoundtrip
       ? fetchFromAmadeus(to, from, returnDate!, cabin, passengers).catch((): NormalizedFlight[] => [])

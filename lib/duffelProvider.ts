@@ -8,6 +8,7 @@ import { logError, logWarn } from "@/lib/logger";
 import { roundPrice } from "@/lib/roundPrice";
 import { DUFFEL_TIMEOUT_MS } from "@/lib/config";
 import { sanitizeProviderErrorBody } from "@/lib/providerErrorSanitizer";
+import { acquireDuffelSlot, blockDuffelUntil, parseDuffelRateLimitReset } from "@/lib/duffelRateLimit";
 
 const DUFFEL_ERROR_TRACKING_KEY = "duffel:errors:1m";
 
@@ -181,12 +182,29 @@ export function sanitizeDuffelErrorBody(body: string): string {
  * @param cabin Cabin class (defaults to economy)
  * @param passengers Number of adults (defaults to 1)
  */
+export interface DuffelFetchOptions {
+  /** Per-attempt timeout. Defaults to DUFFEL_TIMEOUT_MS (user-search budget). */
+  timeoutMs?: number;
+  /** Re-send once after a timeout or 5xx. Default true. */
+  retryOnTimeout?: boolean;
+  /**
+   * How long the caller can wait for a free slot in the shared Duffel budget,
+   * and for Duffel's window to reset after a 429. 0 (default) = never wait:
+   * user searches skip Duffel and keep Travelpayouts/Amadeus results.
+   */
+  maxWaitMs?: number;
+}
+
+/** Keep a few requests in reserve: past this, everyone waits for the reset. */
+const RATELIMIT_REMAINING_FLOOR = 2;
+
 export async function fetchFromDuffel(
   from: string,
   to: string,
   date: string,
   cabin: Cabin = "economy",
   passengers = 1,
+  options: DuffelFetchOptions = {},
 ): Promise<NormalizedFlight[]> {
   const apiKey = process.env.DUFFEL_API_KEY;
   if (!apiKey || apiKey === "xxx") {
@@ -209,10 +227,15 @@ export async function fetchFromDuffel(
     },
   };
 
+  const timeoutMs = options.timeoutMs ?? DUFFEL_TIMEOUT;
+  const maxRetries = options.retryOnTimeout === false ? 0 : MAX_RETRIES;
+  const waitDeadline = startMs + Math.max(0, options.maxWaitMs ?? 0);
+  const remainingWaitMs = () => Math.max(0, waitDeadline - Date.now());
+
   // Helper: single attempt with its own abort controller
   async function attemptFetch(): Promise<Response> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), DUFFEL_TIMEOUT);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const r = await fetch(`${DUFFEL_BASE}/air/offer_requests`, {
         method:  "POST",
@@ -236,24 +259,61 @@ export async function fetchFromDuffel(
   try {
     let res: Response | null = null;
     let lastErr: unknown;
+    let rateLimitRetried = false;
 
-    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-      try {
-        res = await attemptFetch();
-        // Don't retry on 4xx (client errors) — only on network failures or 5xx
-        if (res.ok || (res.status >= 400 && res.status < 500)) break;
-        // 5xx: retry
-        lastErr = new Error(`[duffel] ${res.status}`);
-      } catch (err) {
-        lastErr = err;
-        const name = (err as Error).name;
-        if (name === "AbortError") {
-          logWarn(`[duffel] timeout attempt ${attempt + 1} for ${from}→${to}`);
+    sendLoop: for (;;) {
+      res = null;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        // Every attempt spends one request of the shared per-minute budget,
+        // including attempts that end in our own timeout.
+        const slot = await acquireDuffelSlot({ maxWaitMs: remainingWaitMs() });
+        if (!slot) {
+          logWarn(`[duffel] request budget spent for this minute, skipping ${from}→${to}`);
+          return [];
+        }
+        try {
+          res = await attemptFetch();
+          // Don't retry on 4xx (client errors) — only on network failures or 5xx
+          if (res.ok || (res.status >= 400 && res.status < 500)) break;
+          // 5xx: retry
+          lastErr = new Error(`[duffel] ${res.status}`);
+        } catch (err) {
+          lastErr = err;
+          const name = (err as Error).name;
+          if (name === "AbortError") {
+            logWarn(`[duffel] timeout attempt ${attempt + 1} for ${from}→${to}`);
+          }
+        }
+        if (attempt < maxRetries) {
+          await new Promise(r => setTimeout(r, RETRY_BACKOFF_MS[attempt] ?? 1200));
         }
       }
-      if (attempt < MAX_RETRIES) {
-        await new Promise(r => setTimeout(r, RETRY_BACKOFF_MS[attempt] ?? 1200));
+
+      if (!res) throw lastErr;
+
+      const rlLimit = res.headers.get("ratelimit-limit");
+      const rlRemaining = res.headers.get("ratelimit-remaining");
+      const rlReset = res.headers.get("ratelimit-reset");
+      const rlContext = `limit=${rlLimit ?? "?"} remaining=${rlRemaining ?? "?"} reset=${rlReset ?? "?"}`;
+
+      if (res.status === 429) {
+        const resetAt = await blockDuffelUntil(parseDuffelRateLimitReset(res.headers));
+        const waitMs = resetAt - Date.now();
+        if (!rateLimitRetried && waitMs <= remainingWaitMs()) {
+          rateLimitRetried = true;
+          logWarn(`[duffel] 429 for ${from}→${to} (${rlContext}), waiting ${waitMs}ms for the window to reset`);
+          await res.text().catch(() => "");
+          await new Promise(r => setTimeout(r, Math.max(0, waitMs)));
+          continue sendLoop;
+        }
+      } else if (rlRemaining !== null) {
+        const remaining = Number(rlRemaining);
+        if (Number.isFinite(remaining) && remaining <= RATELIMIT_REMAINING_FLOOR) {
+          logWarn(`[duffel] rate-limit window nearly spent (${rlContext}), pausing Duffel calls until reset`);
+          await blockDuffelUntil(parseDuffelRateLimitReset(res.headers));
+        }
       }
+      break;
     }
 
     if (!res) throw lastErr;
@@ -271,6 +331,10 @@ export async function fetchFromDuffel(
       logError(`[duffel] ${res.status} for ${from}→${to}: ${sanitized}`);
       // Check for 429 rate limiting
       if (res.status === 429) {
+        logWarn(
+          `[duffel] rate limited for ${from}→${to} (limit=${res.headers.get("ratelimit-limit") ?? "?"} ` +
+          `remaining=${res.headers.get("ratelimit-remaining") ?? "?"} reset=${res.headers.get("ratelimit-reset") ?? "?"})`
+        );
         const retryAfter = res.headers.get("retry-after");
         if (retryAfter) {
           logWarn(`[duffel] rate limited (retry after ${retryAfter}s), falling back to Travelpayouts`);

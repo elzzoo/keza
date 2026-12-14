@@ -28,6 +28,14 @@ export const DUFFEL_TIMEOUT_MS = parseInt(
   10
 );
 
+/**
+ * Shared Duffel request budget per clock minute, counted across every caller
+ * (user searches and crons). Duffel documents 60 requests / 60s per token, but
+ * the 2026-12-14 prewarm was refused after ~30 calls, so the default leaves
+ * headroom. Raise it once the logged `ratelimit-limit` header confirms more.
+ */
+export const DUFFEL_RPM = parseInt(process.env.DUFFEL_RPM ?? "25", 10);
+
 /** Travelpayouts fallback timeout in milliseconds */
 export const TRAVELPAYOUTS_TIMEOUT_MS = parseInt(
   process.env.TRAVELPAYOUTS_TIMEOUT_MS ?? "3000",
@@ -125,6 +133,10 @@ export function validateConfig(): string[] {
     errors.push(
       `DUFFEL_TIMEOUT_MS out of range: ${DUFFEL_TIMEOUT_MS}ms (expected 1000-30000)`
     );
+  }
+
+  if (!Number.isFinite(DUFFEL_RPM) || DUFFEL_RPM < 5 || DUFFEL_RPM > 60) {
+    errors.push(`DUFFEL_RPM out of range: ${DUFFEL_RPM} (expected 5-60)`);
   }
 
   if (TRIAL_DURATION_DAYS < 1 || TRIAL_DURATION_DAYS > 90) {
