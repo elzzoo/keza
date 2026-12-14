@@ -291,13 +291,15 @@ export async function fetchFromDuffel(
 
       if (!res) throw lastErr;
 
-      const rlLimit = res.headers.get("ratelimit-limit");
-      const rlRemaining = res.headers.get("ratelimit-remaining");
-      const rlReset = res.headers.get("ratelimit-reset");
+      // Some test doubles and proxies return no headers object at all.
+      const headers = res.headers ?? new Headers();
+      const rlLimit = headers.get("ratelimit-limit");
+      const rlRemaining = headers.get("ratelimit-remaining");
+      const rlReset = headers.get("ratelimit-reset");
       const rlContext = `limit=${rlLimit ?? "?"} remaining=${rlRemaining ?? "?"} reset=${rlReset ?? "?"}`;
 
       if (res.status === 429) {
-        const resetAt = await blockDuffelUntil(parseDuffelRateLimitReset(res.headers));
+        const resetAt = await blockDuffelUntil(parseDuffelRateLimitReset(headers));
         const waitMs = resetAt - Date.now();
         if (!rateLimitRetried && waitMs <= remainingWaitMs()) {
           rateLimitRetried = true;
@@ -310,7 +312,7 @@ export async function fetchFromDuffel(
         const remaining = Number(rlRemaining);
         if (Number.isFinite(remaining) && remaining <= RATELIMIT_REMAINING_FLOOR) {
           logWarn(`[duffel] rate-limit window nearly spent (${rlContext}), pausing Duffel calls until reset`);
-          await blockDuffelUntil(parseDuffelRateLimitReset(res.headers));
+          await blockDuffelUntil(parseDuffelRateLimitReset(headers));
         }
       }
       break;
@@ -332,8 +334,8 @@ export async function fetchFromDuffel(
       // Check for 429 rate limiting
       if (res.status === 429) {
         logWarn(
-          `[duffel] rate limited for ${from}→${to} (limit=${res.headers.get("ratelimit-limit") ?? "?"} ` +
-          `remaining=${res.headers.get("ratelimit-remaining") ?? "?"} reset=${res.headers.get("ratelimit-reset") ?? "?"})`
+          `[duffel] rate limited for ${from}→${to} (limit=${res.headers?.get("ratelimit-limit") ?? "?"} ` +
+          `remaining=${res.headers?.get("ratelimit-remaining") ?? "?"} reset=${res.headers?.get("ratelimit-reset") ?? "?"})`
         );
         const retryAfter = res.headers.get("retry-after");
         if (retryAfter) {
