@@ -68,6 +68,19 @@ Fil conducteur : le moteur repond a "quel est le prix net le plus bas, pour MON 
 | E-10 | moyen | moyen | Modes alternatifs (train+avion, bus, ferry, covoiturage) quand ils battent l'avion sur le cout total. |
 | E-11 | moyen | moyen | Reclamation apres coup (indemnite retard/annulation, jusqu'a 600 EUR en Europe) : assistant qui pre-remplit le dossier. |
 
+Revue critique par Codex le 15/12 (investisseur sceptique + juridique/donnees) : ordre revu. Pilote sur UN corridor (Paris <-> Dakar, deux sens separes, 1 a 2 bagages), a mesurer sur 30 recherches et 10 entretiens : prix retrouve au paiement, economie face au meilleur tarif public, temps de verification.
+
+Ordre : E-09 (cout total, besoin de Duffel reel = accord) > E-01 (autonome, en cours) > E-05 > E-02 + E-03. Rabaisses : E-04, E-06, E-11 ; E-07 (empilement) abandonne pour l'instant ; E-08 devient un test sur le montant final payable, pas un conseil generique.
+Libelles obligatoires : "billets separes, correspondance a votre charge" (E-05) ; "eligibilite et disponibilite a confirmer" (E-01) ; "indicatif" tant qu'aucun devis du programme (E-02). Portefeuille : saisie declarative, aucun identifiant ni numero de carte (RGPD, E-03). Ville cachee : exclue, etiquette "risque contractuel" si jamais affichee.
+
+| ID | Idee ajoutee par la revue |
+| --- | --- |
+| E-12 | "Qui paie le billet ?" : carte du payeur en France contre transfert d'argent puis achat local, frais et change compris (diaspora). |
+| E-13 | Seuil de rentabilite du billet flexible : a partir de quelle probabilite de changement il devient interessant. |
+| E-14 | Fenetre de presence ("a Dakar du 20 au 27") : dates autour de la fenetre, nuits reellement payees (hebergement chez des proches). |
+| E-15 | Deux voyages deja prevus : deux A/R contre quatre allers simples contre offres multi-trajets. |
+| E-16 | Devis d'agence locale contre prix en ligne sur le meme vol (franchise, conditions, frais d'emission). |
+
 ### Decisions exterieures
 
 Duffel en production, message a Seats.aero, avis juridique, premier corridor et 10 entretiens.
