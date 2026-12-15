@@ -11,6 +11,8 @@ describe("localizedPath", () => {
     ["/profil", "en", "/en/profile"],
     ["/compte", "en", "/en/profile"],
     ["/en/profile", "fr", "/profil"],
+    ["/tarifs-speciaux", "en", "/en/special-fares"],
+    ["/en/special-fares", "fr", "/tarifs-speciaux"],
     ["/programmes/flying-blue", "en", "/en/programmes/flying-blue"],
     ["/en/vol/dss-cdg", "fr", "/vol/dss-cdg"],
     ["/deals", "en", "/en/deals"],

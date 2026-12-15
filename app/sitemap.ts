@@ -112,6 +112,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
       alternates: { languages: { fr: `${BASE_URL}/programmes`, en: `${BASE_URL}/en/programmes` } },
     },
     {
+      url: `${BASE_URL}/tarifs-speciaux`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.8,
+      alternates: { languages: { fr: `${BASE_URL}/tarifs-speciaux`, en: `${BASE_URL}/en/special-fares` } },
+    },
+    {
+      url: `${BASE_URL}/en/special-fares`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.75,
+      alternates: { languages: { fr: `${BASE_URL}/tarifs-speciaux`, en: `${BASE_URL}/en/special-fares` } },
+    },
+    {
       url: `${BASE_URL}/carte`,
       lastModified: now,
       changeFrequency: "monthly",

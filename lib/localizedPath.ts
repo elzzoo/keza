@@ -5,12 +5,14 @@ const FR_TO_EN: Record<string, string> = {
   "/confidentialite": "/en/privacy",
   "/profil": "/en/profile",
   "/compte": "/en/profile",
+  "/tarifs-speciaux": "/en/special-fares",
 };
 
 const EN_TO_FR: Record<string, string> = {
   "/en/legal": "/mentions-legales",
   "/en/privacy": "/confidentialite",
   "/en/profile": "/profil",
+  "/en/special-fares": "/tarifs-speciaux",
 };
 
 const PARALLEL_ROOTS = new Set([

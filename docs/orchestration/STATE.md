@@ -1,6 +1,13 @@
 # Xalifly Orchestration State
 
-Updated: 2026-12-13 (Africa/Dakar)
+Updated: 2026-12-15 (Africa/Dakar)
+
+## E-01 · Pages locales des tarifs réservés à un statut
+
+- Vérifié localement sur `codex/batch-k`, base `50168cc`. `/tarifs-speciaux` et `/en/special-fares` partagent un explorateur qui affiche le catalogue complet sans âge et applique `getEligibleSpecialFares` avec un âge valide. Les fiches indiquent les conditions, la source et la date de vérification. `data/specialFares.ts` correspond à `HEAD`.
+- Les métadonnées, le sitemap, le pied de page et le sélecteur de langue relient les deux versions. Les traductions des fiches sont dans `app/tarifs-speciaux/fareTranslations.ts`.
+- `npx tsc --noEmit`, `npm run lint` et `git diff --check` réussis. Avec une clé Resend factice, 9 tests Jest pour l’explorateur et les données et 28 pour le sitemap, le pied de page et les chemins localisés réussis. Build et E2E non exécutés.
+- Aucun blocage local, commit, push, déploiement, port ouvert ni worker. Reprise master ou Claude : relire le diff local avant toute intégration ultérieure.
 
 ## P3-01 · Découpage local des alertes prix
 
