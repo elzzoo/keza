@@ -50,6 +50,24 @@ Reste sans accord : mesure de performance mobile (P2-05), mises a jour majeures 
 | V-06 | P1 | `/api/health` peut envoyer un email ; sauvegarde et restauration d'alertes non prouvees. **fait en partie 13/12 (sauvegarde/restauration non prouvee).** **restauration testee hors ligne 13/12 ; a repeter sur une vraie base.** | base, emails |
 | V-07 | P1 | Alertes "sieges" et "miles" qui ne surveillent pas des places prime : renommer (autonome) puis refaire (base). **libelles corriges 13/12 (surveillance reelle a construire).** **Surveillance reelle bloquee : aucune source de disponibilite prime (accord fournisseur requis).** | base |
 
+### Economies de voyage - vision du 15/12 (prix net le plus bas de A a B)
+
+Fil conducteur : le moteur repond a "quel est le prix net le plus bas, pour MON profil et MON portefeuille ?". Chaque donnee affichee porte une source et une date de verification. Les pratiques contraires aux conditions des compagnies (ville cachee, billets jetables) ne sont jamais proposees sans etiquette de risque.
+
+| ID | Impact | Faisabilite | Idee |
+| --- | --- | --- | --- |
+| E-01 | fort | facile | Tarifs reserves a un statut (etudiant, jeune, senior, enseignant, ONG, diaspora/visite famille, pelerin, marin), jeu de donnees source et date. |
+| E-02 | fort | moyen | Prix net : taxes par pays de depart (taxe de solidarite FR, APD UK, Allemagne) et surcharges carburant des billets en miles = cout reel en euros des miles. |
+| E-03 | fort | moyen | Profil de portefeuille (pays, cartes, soldes, statuts) : le meme vol a un prix net different par personne. |
+| E-04 | moyen | facile | Escales gratuites ou offertes (hotel, nuit) : deux destinations pour un billet. Jeu de donnees petit. |
+| E-05 | fort | moyen | Positionnement : depart depuis un hub voisin ou billets separes (risque de correspondance chiffre, trajet vers l'aeroport inclus). |
+| E-06 | moyen | facile | Calendrier des bonus de transfert et promos de miles : "attendez, un bonus est prevu dans 3 semaines" + alerte. Base des bonus deja presente. |
+| E-07 | moyen | moyen | Empilement : carte a points + cashback + bon d'achat remise + assurance carte, total detaille. |
+| E-08 | faible | difficile | Paiement en devise locale / pays de vente (conseil d'abord, pas d'automatisation). |
+| E-09 | moyen | moyen | Cout total du voyage : bagages, sieges, transfert aeroport, nuit d'hotel (points). |
+| E-10 | moyen | moyen | Modes alternatifs (train+avion, bus, ferry, covoiturage) quand ils battent l'avion sur le cout total. |
+| E-11 | moyen | moyen | Reclamation apres coup (indemnite retard/annulation, jusqu'a 600 EUR en Europe) : assistant qui pre-remplit le dossier. |
+
 ### Decisions exterieures
 
 Duffel en production, message a Seats.aero, avis juridique, premier corridor et 10 entretiens.
