@@ -1,11 +1,52 @@
 import type { SpecialFare } from "@/data/specialFares";
 
+type Language = "fr" | "en";
+
+export const fareConfidenceLabels = {
+  fr: {
+    official: "Confirmé sur le site de la compagnie",
+    partial: "À confirmer auprès de la compagnie",
+  },
+  en: {
+    official: "Confirmed on the airline’s website",
+    partial: "Check with the airline",
+  },
+};
+
+const fareLabels = {
+  fr: {
+    ageRange: (min: number, max: number) => `De ${min} à ${max} ans`,
+    ageFrom: (min: number) => `À partir de ${min} ans`,
+    ageTo: (max: number) => `Jusqu’à ${max} ans`,
+    upTo: (pct: string) => `Jusqu’à ${pct}`,
+    locale: "fr-FR",
+  },
+  en: {
+    ageRange: (min: number, max: number) => `Ages ${min} to ${max}`,
+    ageFrom: (min: number) => `Ages ${min} and up`,
+    ageTo: (max: number) => `Ages ${max} and under`,
+    upTo: (pct: string) => `Up to ${pct}`,
+    locale: "en-GB",
+  },
+};
+
+export function formatFareAge({ ageMin, ageMax }: Pick<SpecialFare, "ageMin" | "ageMax">, lang: Language) {
+  const copy = fareLabels[lang];
+  if (ageMin === null) return ageMax === null ? null : copy.ageTo(ageMax);
+  return ageMax === null ? copy.ageFrom(ageMin) : copy.ageRange(ageMin, ageMax);
+}
+
+export function formatFareDiscount(pct: number, lang: Language) {
+  const { locale, upTo } = fareLabels[lang];
+  return upTo(new Intl.NumberFormat(locale, { style: "percent" }).format(pct / 100));
+}
+
 type FareTranslation = Pick<SpecialFare, "conditions"> &
   Partial<Pick<SpecialFare, "airline" | "name" | "extraBaggage">> & {
     discountScope?: string;
   };
 
-export const fareTranslations: Partial<Record<string, Record<"fr" | "en", FareTranslation>>> = {
+export const fareTranslations: Partial<Record<string, Record<Language, FareTranslation>>> = {
   "af-jeune": {
     fr: {
       conditions: [

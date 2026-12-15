@@ -17,6 +17,7 @@ import { convertPrice, formatUsdAmount } from "@/lib/convertCurrency";
 import { resolveDisplayCurrency } from "@/lib/currency";
 import { CashAlternatives } from "@/components/CashAlternatives";
 import { PaymentPaths } from "@/components/PaymentPaths";
+import { StatusFareHints } from "@/components/StatusFareHints";
 import { addExcluded, filterExcluded, readExcluded, removeExcluded } from "@/lib/excludedAirlines";
 import { browserStore } from "@/lib/awardSeenStore";
 import { useProfile } from "@/hooks/useProfile";
@@ -480,6 +481,8 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
       )}
 
       {results.length > 0 && !loading && <PaymentPaths results={stopsFiltered} lang={lang} fmt={fmt} unit={{ code: resolveDisplayCurrency(currency, exchangeRates), toUsd: (v) => convertPrice(v, resolveDisplayCurrency(currency, exchangeRates), "USD", exchangeRates) }} onExclude={(c) => setExcluded(addExcluded(browserStore(), c))} />}
+
+      <StatusFareHints results={stopsFiltered} lang={lang} fmt={fmt} />
 
       {results.length > 0 && !loading && stopsFiltered[0] && <CashAlternatives from={stopsFiltered[0].from} to={stopsFiltered[0].to} lang={lang} />}
 
