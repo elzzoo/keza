@@ -38,6 +38,7 @@ jest.mock("@/lib/ratelimit", () => ({
 jest.mock("@/lib/logger", () => ({
   logError: jest.fn(),
   logWarn: jest.fn(),
+  logInfo: jest.fn(),
 }));
 
 import { POST } from "@/app/api/search/route";

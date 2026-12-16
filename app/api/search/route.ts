@@ -9,7 +9,7 @@ import { trackSearchPerformance } from "@/lib/performance";
 export const maxDuration = 10;
 import { getForexRate } from "@/lib/autoCalibrate";
 import { rateLimitResponse } from "@/lib/ratelimit";
-import { logError, logWarn } from "@/lib/logger";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 import { redis } from "@/lib/redis";
 import { TOTAL_SAVINGS_KEY } from "@/lib/redisKeys";
 import { parseSearchParams } from "@/lib/searchInput";
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
           results = cached;
           fromCache = true;
           // Log cache hit to Sentry for monitoring
-          Sentry.captureMessage(`Cache hit: ${from}→${to} from ${ver}`, "debug");
+          logInfo(`Cache hit: ${from}→${to} from ${ver}`);
           break;
         }
       }
@@ -121,11 +121,10 @@ export async function POST(request: Request) {
     } else {
       results = engineResult;
       fromCache = engineStats.fromCache;
-      Sentry.captureMessage(
+      logInfo(
         fromCache
           ? `Cache hit: ${from}→${to} from engine's own cache (${results.length} results)`
-          : `Cache miss: ${from}→${to} computed ${results.length} results`,
-        "debug"
+          : `Cache miss: ${from}→${to} computed ${results.length} results`
       );
     }
 

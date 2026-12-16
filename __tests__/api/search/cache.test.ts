@@ -12,6 +12,7 @@ const mockRedisZincrby = jest.fn();
 const mockRateLimitResponse = jest.fn();
 const mockLogWarn = jest.fn();
 const mockSentryCaptureMessage = jest.fn();
+const mockLogInfo = jest.fn();
 
 jest.mock("@/lib/engine", () => ({
   searchEngine: (...args: unknown[]) => mockSearchEngine(...args),
@@ -41,6 +42,7 @@ jest.mock("@/lib/ratelimit", () => ({
 jest.mock("@/lib/logger", () => ({
   logError: jest.fn(),
   logWarn: (...args: unknown[]) => mockLogWarn(...args),
+  logInfo: (...args: unknown[]) => mockLogInfo(...args),
 }));
 
 jest.mock("@sentry/nextjs", () => ({
@@ -105,10 +107,7 @@ describe("POST /api/search — cache hit/miss tracking", () => {
     expect(body.fromCache).toBe(false);
 
     // Verify cache miss message logged to Sentry
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      "Cache miss: CDG→DSS computed 1 results",
-      "debug"
-    );
+    expect(mockLogInfo).toHaveBeenCalledWith("Cache miss: CDG→DSS computed 1 results");
   });
 
   it("includes route info (FROM→TO) in cache miss message", async () => {
@@ -119,16 +118,10 @@ describe("POST /api/search — cache hit/miss tracking", () => {
     expect(res.status).toBe(200);
 
     // Verify route is in message
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      expect.stringContaining("LAX→NRT"),
-      "debug"
-    );
+    expect(mockLogInfo).toHaveBeenCalledWith(expect.stringContaining("LAX→NRT"));
 
     // Verify result count is in message
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      expect.stringContaining("computed 3 results"),
-      "debug"
-    );
+    expect(mockLogInfo).toHaveBeenCalledWith(expect.stringContaining("computed 3 results"));
   });
 
   it("logs cache hit to Sentry when cached results returned on timeout", async () => {
@@ -144,16 +137,10 @@ describe("POST /api/search — cache hit/miss tracking", () => {
     expect(body.fromCache).toBe(true);
 
     // Verify cache hit message logged to Sentry
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      expect.stringContaining("Cache hit: CDG→DSS"),
-      "debug"
-    );
+    expect(mockLogInfo).toHaveBeenCalledWith(expect.stringContaining("Cache hit: CDG→DSS"));
 
     // Verify version info is in message
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      expect.stringContaining("from vTEST"),
-      "debug"
-    );
+    expect(mockLogInfo).toHaveBeenCalledWith(expect.stringContaining("from vTEST"));
   });
 
   it("includes route info in cache hit message", async () => {
@@ -165,10 +152,7 @@ describe("POST /api/search — cache hit/miss tracking", () => {
     expect(res.status).toBe(200);
 
     // Verify route is in cache hit message
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      expect.stringContaining("Cache hit: SIN→LAX"),
-      "debug"
-    );
+    expect(mockLogInfo).toHaveBeenCalledWith(expect.stringContaining("Cache hit: SIN→LAX"));
   });
 
   it("never reads a legacy cache after a current-version miss", async () => {
@@ -188,7 +172,7 @@ describe("POST /api/search — cache hit/miss tracking", () => {
     expect(res.status).toBe(200);
 
     // Verify only cache miss message, no cache hit
-    const calls = mockSentryCaptureMessage.mock.calls;
+    const calls = mockLogInfo.mock.calls;
     expect(calls.some((call) => call[0]?.includes("Cache hit"))).toBe(false);
     expect(calls.some((call) => call[0]?.includes("Cache miss"))).toBe(true);
   });
@@ -201,7 +185,7 @@ describe("POST /api/search — cache hit/miss tracking", () => {
     expect(res.status).toBe(200);
 
     // Verify only cache hit message, no cache miss
-    const calls = mockSentryCaptureMessage.mock.calls;
+    const calls = mockLogInfo.mock.calls;
     expect(calls.some((call) => call[0]?.includes("Cache miss"))).toBe(false);
     expect(calls.some((call) => call[0]?.includes("Cache hit"))).toBe(true);
   });
@@ -219,23 +203,21 @@ describe("POST /api/search — cache hit/miss tracking", () => {
     expect(body.fromCache).toBe(false);
 
     // Verify no cache hit was logged (no results to hit)
-    const hitCalls = mockSentryCaptureMessage.mock.calls.filter((call) =>
+    const hitCalls = mockLogInfo.mock.calls.filter((call) =>
       call[0]?.includes("Cache hit")
     );
     expect(hitCalls).toHaveLength(0);
   });
 
-  it("uses debug level for cache hit/miss messages", async () => {
+  it("reports cache hit/miss as routine information, not as a Sentry issue", async () => {
     mockSearchEngine.mockResolvedValue([FLIGHT_RESULT]);
 
     const res = await POST(makeRequest(VALID_BODY));
     expect(res.status).toBe(200);
 
-    // Verify debug level is used
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      expect.any(String),
-      "debug"
-    );
+    // Routine information only: no Sentry message is captured
+    expect(mockSentryCaptureMessage).not.toHaveBeenCalled();
+    expect(mockLogInfo).toHaveBeenCalledWith(expect.any(String));
   });
 
   it("tracks cache hit for different routes correctly", async () => {
@@ -260,9 +242,6 @@ describe("POST /api/search — cache hit/miss tracking", () => {
     expect(res2.status).toBe(200);
 
     // Verify each route's cache hit is logged with correct route
-    expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
-      expect.stringContaining("Cache hit: LAX→NRT"),
-      "debug"
-    );
+    expect(mockLogInfo).toHaveBeenCalledWith(expect.stringContaining("Cache hit: LAX→NRT"));
   });
 });
