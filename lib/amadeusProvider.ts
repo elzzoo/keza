@@ -3,7 +3,7 @@ import "server-only";
 import { iataToAirline, VIRTUAL_IATA_CODES } from "./iataAirlines";
 import type { NormalizedFlight } from "./promotions/engine";
 import { redis } from "@/lib/redis";
-import { logError, logWarn } from "@/lib/logger";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 import { toUsd, parseDurationMinutes } from "./duffelProvider";
 import { AMADEUS_TIMEOUT_MS } from "@/lib/config";
 import { sanitizeProviderErrorBody } from "@/lib/providerErrorSanitizer";
@@ -206,7 +206,7 @@ export async function fetchFromAmadeus(
     if (!res) throw lastErr;
 
     const elapsedMs = Date.now() - startMs;
-    if (res.ok) logWarn(`[amadeus] latency ${elapsedMs}ms for ${from}→${to}`);
+    if (res.ok) logInfo(`[amadeus] latency ${elapsedMs}ms for ${from}→${to}`);
 
     if (!res.ok) {
       const body = await res.text().catch(() => "");

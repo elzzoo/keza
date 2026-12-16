@@ -1,5 +1,5 @@
 // A search for one day must never be priced with another day's fare.
-jest.mock("@/lib/logger", () => ({ logError: jest.fn(), logWarn: jest.fn() }));
+jest.mock("@/lib/logger", () => ({ logError: jest.fn(), logWarn: jest.fn(), logInfo: jest.fn() }));
 
 import { fetchFromTravelpayouts, fetchV3, fetchMonthMatrix } from "@/lib/engine/travelpayouts";
 

@@ -54,10 +54,11 @@ export async function trackSearchPerformance(
 
     // Log structured message for easy Sentry filtering
     const status = fromCache ? "cache_hit" : partial ? "partial" : "complete";
-    Sentry.captureMessage(
-      `Search latency [${status}] ${route}: provider=${provider} total=${totalTime}ms results=${totalResultCount}`,
-      "info"
-    );
+    Sentry.addBreadcrumb({
+      category: "search",
+      level: "info",
+      message: `Search latency [${status}] ${route}: provider=${provider} total=${totalTime}ms results=${totalResultCount}`,
+    });
 
     // Detailed transaction event with measurements
     Sentry.captureEvent({

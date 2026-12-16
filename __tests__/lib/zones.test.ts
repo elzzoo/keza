@@ -38,3 +38,11 @@ describe("getZone", () => {
     expect(getZone("cDG")).toBe("EUROPE");
   });
 });
+
+describe("getZone — Oceania", () => {
+  it("maps Australian and New Zealand airports instead of falling back to Europe", () => {
+    for (const code of ["SYD", "MEL", "BNE", "PER", "AKL", "WLG"]) {
+      expect(getZone(code)).toBe("ASIA");
+    }
+  });
+});

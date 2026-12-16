@@ -29,7 +29,7 @@ jest.mock("@/lib/costEngine", () => ({
   getEffectivePrices: jest.fn(async () => new Map()),
 }));
 jest.mock("@/lib/autoCalibrate", () => ({ recordObservation: jest.fn() }));
-jest.mock("@/lib/logger", () => ({ logError: jest.fn(), logWarn: jest.fn() }));
+jest.mock("@/lib/logger", () => ({ logError: jest.fn(), logWarn: jest.fn(), logInfo: jest.fn() }));
 
 import { searchCacheTtl } from "@/lib/engine/searchCache";
 import { searchEngine } from "@/lib/engine";

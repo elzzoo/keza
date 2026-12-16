@@ -69,6 +69,16 @@ export function logWarn(message: string, detail?: string, context?: Record<strin
 }
 
 /**
+ * Log routine information (counts, latencies, success summaries).
+ * Console only plus a Sentry breadcrumb: it never creates a Sentry issue, so
+ * it cannot bury real errors. Use logWarn for something that needs attention.
+ */
+export function logInfo(message: string, context?: Record<string, unknown>): void {
+  console.info(message, context ?? "");
+  Sentry.addBreadcrumb({ category: "info", level: "info", message, data: context });
+}
+
+/**
  * Log a Redis operation error with full context: operation type, key, and error details.
  *
  * @param operation Redis operation type (e.g., 'GET', 'SET', 'DEL', 'SADD', 'SMEMBERS')

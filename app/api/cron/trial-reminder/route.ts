@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { redis } from "@/lib/redis";
-import { logWarn, logError } from "@/lib/logger";
+import { logInfo, logWarn, logError } from "@/lib/logger";
 import { rateLimitResponse } from "@/lib/ratelimit";
 import { needsTrialReminder } from "@/lib/lemonsqueezy";
 import { sendTrialReminderEmail } from "@/lib/resend";
@@ -39,7 +39,7 @@ async function handleTrialReminder() {
       }
     }
 
-    logWarn(`[cron/trial-reminder] Reminded ${reminded} users`);
+    logInfo(`[cron/trial-reminder] Reminded ${reminded} users`);
     return { reminded, success: true };
   } catch (err) {
     logWarn("[cron/trial-reminder] Failed", String(err));

@@ -2,6 +2,7 @@ const mockCaptureEvent = jest.fn();
 
 jest.mock("@sentry/nextjs", () => ({
   captureMessage: jest.fn(),
+  addBreadcrumb: jest.fn(),
   captureEvent: (...args: unknown[]) => mockCaptureEvent(...args),
   getActiveSpan: () => null,
 }));

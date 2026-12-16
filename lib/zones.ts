@@ -240,6 +240,10 @@ const ZONE_MAP: Record<string, Zone> = {
   CMB: "ASIA", MLE: "ASIA", KTM: "ASIA", DAC: "ASIA",
   CGP: "ASIA",
   // Southeast Asia
+  // Oceania: award charts treat Australia, New Zealand and the Pacific as part of ASIA.
+  SYD: "ASIA", MEL: "ASIA", BNE: "ASIA", PER: "ASIA", ADL: "ASIA", CBR: "ASIA",
+  OOL: "ASIA", CNS: "ASIA", DRW: "ASIA", HBA: "ASIA", AKL: "ASIA", WLG: "ASIA",
+  CHC: "ASIA", ZQN: "ASIA", NAN: "ASIA", PPT: "ASIA", NOU: "ASIA",
   SIN: "ASIA", KUL: "ASIA", BKK: "ASIA", DMK: "ASIA",
   HKT: "ASIA", CNX: "ASIA", HDY: "ASIA",
   SGN: "ASIA", HAN: "ASIA", DAD: "ASIA", HPH: "ASIA",

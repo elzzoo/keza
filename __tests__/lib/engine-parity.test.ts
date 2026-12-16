@@ -67,6 +67,7 @@ jest.mock("@/lib/autoCalibrate", () => ({
 jest.mock("@/lib/logger", () => ({
   logError: jest.fn(),
   logWarn: jest.fn(),
+  logInfo: jest.fn(),
 }));
 
 import { searchEngine } from "@/lib/engine";

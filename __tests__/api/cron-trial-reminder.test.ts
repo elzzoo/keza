@@ -34,6 +34,7 @@ jest.mock("@/lib/cronAlerting", () => ({ maybeSendDailyCronHealthAlert: (...args
 
 jest.mock("@/lib/logger", () => ({
   logWarn: jest.fn(),
+  logInfo: jest.fn(),
   logError: jest.fn(),
 }));
 

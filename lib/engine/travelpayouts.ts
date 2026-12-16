@@ -3,7 +3,7 @@ import "server-only";
 import type { NormalizedFlight } from "../promotions/engine";
 import { iataToAirline } from "../iataAirlines";
 import { metroFor } from "../metroCodes";
-import { logError, logWarn } from "../logger";
+import { logError, logInfo, logWarn } from "../logger";
 import type { CalendarDay } from "./types";
 
 export const TP_BASE = "https://api.travelpayouts.com";
@@ -501,7 +501,7 @@ export async function fetchFromTravelpayouts(
       if (Date.now() >= deadline) return [];
       const v3 = await fetchV3(o, d, date, direct, token, deadline);
       if (v3.length > 0) {
-        logWarn(`[engine] fetchFromTP: v3 returned ${v3.length} results for ${from}→${to}`);
+        logInfo(`[engine] fetchFromTP: v3 returned ${v3.length} results for ${from}→${to}`);
         return rebrandRoute(v3, from, to);
       }
     }
@@ -516,7 +516,7 @@ export async function fetchFromTravelpayouts(
       if (Date.now() >= deadline) return [];
       const mm = await fetchMonthMatrix(o, d, date, direct, token, deadline);
       if (mm.length > 0) {
-        logWarn(`[engine] fetchFromTP: month-matrix returned ${mm.length} results for ${from}→${to}`);
+        logInfo(`[engine] fetchFromTP: month-matrix returned ${mm.length} results for ${from}→${to}`);
         mmFlights = rebrandRoute(mm, from, to);
         break;
       }
@@ -532,7 +532,7 @@ export async function fetchFromTravelpayouts(
     const routeAirlines = await discoverRouteAirlines(attempts, token, deadline);
 
     if (routeAirlines.length > 0) {
-      logWarn(`[engine] fetchFromTP: Discovered ${routeAirlines.length} airlines for ${from}→${to}`);
+      logInfo(`[engine] fetchFromTP: Discovered ${routeAirlines.length} airlines for ${from}→${to}`);
       // Assign discovered airlines to each month-matrix flight.
       // This enables the cost engine to compute miles options.
       for (const f of mmFlights) {

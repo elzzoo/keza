@@ -20,6 +20,7 @@ jest.mock("@/lib/redis", () => ({
 jest.mock("@/lib/logger", () => ({
   logError: (...args: unknown[]) => mockLogError(...args),
   logWarn: (...args: unknown[]) => mockLogWarn(...args),
+  logInfo: jest.fn(),
 }));
 
 import { fetchFromAmadeus } from "@/lib/amadeusProvider";
