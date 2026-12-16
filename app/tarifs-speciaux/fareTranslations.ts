@@ -207,6 +207,80 @@ export const fareTranslations: Partial<Record<string, Record<Language, FareTrans
       ],
     },
   },
+  "xk-jeune": {
+    fr: {
+      name: "Tarif jeune",
+      conditions: [
+        "L’âge est calculé au moment du voyage.",
+        "Le billet est valable un an. Selon le tarif, il est modifiable ou remboursable, avec ou sans frais.",
+        "Le pourcentage de réduction n’est pas publié sur la page consultée. Confirmez-le auprès de la compagnie.",
+      ],
+    },
+    en: {
+      name: "Youth Fare",
+      conditions: [
+        "Age is calculated on the day of travel.",
+        "The ticket is valid for one year. Depending on the fare, it can be changed or refunded, with or without fees.",
+        "The discount percentage is not published on the page we read. Confirm it with the airline.",
+      ],
+    },
+  },
+  "xk-etudiant": {
+    fr: {
+      name: "Tarif étudiant",
+      conditions: [
+        "Présentez un justificatif de scolarité ou d’inscription dans l’enseignement supérieur à l’enregistrement, le jour du départ.",
+        "L’âge est calculé au moment du voyage.",
+        "Le pourcentage de réduction n’est pas publié sur la page consultée. Confirmez-le auprès de la compagnie.",
+      ],
+    },
+    en: {
+      name: "Student Fare",
+      conditions: [
+        "Show proof of enrolment in higher education at check-in on the day of departure.",
+        "Age is calculated on the day of travel.",
+        "The discount percentage is not published on the page we read. Confirm it with the airline.",
+      ],
+    },
+  },
+  "ram-flight-pass-student": {
+    fr: {
+      name: "RAM Flight Pass (tarif étudiant)",
+      extraBaggage: "Bagage inclus",
+      conditions: [
+        "Forfait prépayé de 3 allers-retours, valable 12 mois. Réservez jusqu’à 30 jours avant le départ.",
+        "Cabine Économique, séjour minimum de 3 jours.",
+        "Le tarif étudiant est réservé au titulaire du compte. Les autres passagers paient le tarif normal.",
+        "L’âge et la réduction ne sont pas précisés sur la page consultée. Confirmez-les auprès de la compagnie.",
+      ],
+    },
+    en: {
+      name: "RAM Flight Pass (student fare)",
+      extraBaggage: "Baggage included",
+      conditions: [
+        "Prepaid pack of 3 round trips, valid for 12 months. Book up to 30 days before departure.",
+        "Economy cabin, minimum stay of 3 days.",
+        "The student fare applies to the account holder only. Other passengers pay the standard fare.",
+        "Age and discount are not stated on the page we read. Confirm them with the airline.",
+      ],
+    },
+  },
+  "tu-etudiant": {
+    fr: {
+      name: "Tarif étudiant",
+      conditions: [
+        "D’après la presse tunisienne (mai 2026) : tarif permanent d’environ 30 % sur le tarif en vigueur, 32 kg de bagage et modifications gratuites. Non confirmé sur le site de la compagnie.",
+        "Les promotions précédentes visaient les 18 à 30 ans avec justificatif. L’âge du tarif actuel est à confirmer.",
+      ],
+    },
+    en: {
+      name: "Student Fare",
+      conditions: [
+        "According to Tunisian press (May 2026): a permanent fare of about 30% off the prevailing fare, 32 kg of baggage and free changes. Not confirmed on the airline’s website.",
+        "Earlier promotions targeted ages 18 to 30 with proof of status. The age for the current fare is unconfirmed.",
+      ],
+    },
+  },
   "ah-jeune": {
     fr: {
       airline: "Air Algérie",
