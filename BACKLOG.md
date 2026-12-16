@@ -68,6 +68,8 @@ Fil conducteur : le moteur repond a "quel est le prix net le plus bas, pour MON 
 | E-10 | moyen | moyen | Modes alternatifs (train+avion, bus, ferry, covoiturage) quand ils battent l'avion sur le cout total. |
 | E-11 | moyen | moyen | Reclamation apres coup (indemnite retard/annulation, jusqu'a 600 EUR en Europe) : assistant qui pre-remplit le dossier. |
 
+Avance 16/12 (E-02) : `data/departureTaxes.ts` (GB et DE officiels, FR a confirmer). Pas encore affiche : il faut classer chaque route en bande de distance et comparer les aeroports voisins.
+
 Revue critique par Codex le 15/12 (investisseur sceptique + juridique/donnees) : ordre revu. Pilote sur UN corridor (Paris <-> Dakar, deux sens separes, 1 a 2 bagages), a mesurer sur 30 recherches et 10 entretiens : prix retrouve au paiement, economie face au meilleur tarif public, temps de verification.
 
 Ordre : E-09 (cout total, besoin de Duffel reel = accord) > E-01 (autonome, en cours) > E-05 > E-02 + E-03. Rabaisses : E-04, E-06, E-11 ; E-07 (empilement) abandonne pour l'instant ; E-08 devient un test sur le montant final payable, pas un conseil generique.
