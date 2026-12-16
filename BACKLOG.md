@@ -68,7 +68,7 @@ Fil conducteur : le moteur repond a "quel est le prix net le plus bas, pour MON 
 | E-10 | moyen | moyen | Modes alternatifs (train+avion, bus, ferry, covoiturage) quand ils battent l'avion sur le cout total. |
 | E-11 | moyen | moyen | Reclamation apres coup (indemnite retard/annulation, jusqu'a 600 EUR en Europe) : assistant qui pre-remplit le dossier. |
 
-Avance 16/12 (E-02) : `data/departureTaxes.ts` (GB et DE officiels, FR a confirmer). Pas encore affiche : il faut classer chaque route en bande de distance et comparer les aeroports voisins.
+Avance 16/12 (E-02) : `data/departureTaxes.ts` (GB et DE officiels, FR a confirmer). Affiche depuis le 16/12 sur les resultats long-courriers au depart du Royaume-Uni, de l'Allemagne et de la France (note informative, sans promesse d'economie). Reste : taxes d'autres pays, bandes moyen-courrier, comparaison avec des aeroports voisins reels (E-05).
 
 Revue critique par Codex le 15/12 (investisseur sceptique + juridique/donnees) : ordre revu. Pilote sur UN corridor (Paris <-> Dakar, deux sens separes, 1 a 2 bagages), a mesurer sur 30 recherches et 10 entretiens : prix retrouve au paiement, economie face au meilleur tarif public, temps de verification.
 
