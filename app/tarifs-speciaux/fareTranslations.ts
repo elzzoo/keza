@@ -265,7 +265,7 @@ export const fareTranslations: Partial<Record<string, Record<Language, FareTrans
       ],
     },
   },
-  "tu-etudiant": {
+  "tn-etudiant": {
     fr: {
       name: "Tarif étudiant",
       conditions: [

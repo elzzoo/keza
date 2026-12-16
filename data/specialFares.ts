@@ -267,7 +267,7 @@ export const SPECIAL_FARES: SpecialFare[] = [
     confidence: "partial",
   },
   {
-    id: "tu-etudiant",
+    id: "tn-etudiant",
     airline: "Tunisair",
     iata: "TU",
     category: "student",
