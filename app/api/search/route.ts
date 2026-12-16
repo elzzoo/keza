@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { searchEngine, CACHE_VERSION, CACHE_VERSION_FALLBACKS, type SearchParams, type FlightResult, type SearchEngineStats } from "@/lib/engine";
-import * as Sentry from "@sentry/nextjs";
 import { trackSearchPerformance } from "@/lib/performance";
 
 // Vercel Hobby plan hard-kills serverless functions at 10s.
