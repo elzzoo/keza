@@ -161,9 +161,11 @@ export function buildCostOptions(
             // flight just because FJ's alliance is unknown. Corridor guarantees (KrisFlyer, ANA,
             // JAL for ASIA→NA) still inject the correct programs regardless of zone fallback.
             // (*Saudia has its own alliances.ts entry; this covers future unlisted carriers.)
+            // A program whose alliance is unknown or Independent has no partners we model:
+            // it can only book its own airline, which the direct match already covers.
             if (!operatingAlliance) {
               const progAlliance = ALLIANCES[programAirline];
-              if (!progAlliance || progAlliance === "Independent") return true;
+              if (!progAlliance || progAlliance === "Independent") return false;
               return airlines.some((a) => ALLIANCES[a] === progAlliance);
             }
             // Independent carriers: only allow programs whose alliance has at least one airline
@@ -175,7 +177,7 @@ export function buildCostOptions(
             // we don't accidentally hide all options for truly unknown carriers.
             if (operatingAlliance === "Independent") {
               const progAlliance = ALLIANCES[programAirline];
-              if (!progAlliance || progAlliance === "Independent") return true;
+              if (!progAlliance || progAlliance === "Independent") return false;
               return airlines.some((a) => ALLIANCES[a] === progAlliance);
             }
             // Alliance airline: only show same-alliance programs

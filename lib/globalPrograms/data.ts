@@ -269,7 +269,8 @@ export const GLOBAL_PROGRAMS: LoyaltyProgram[] = [
     name: "Asiana Airlines Club",
     airlineCode: "OZ",
     airline: "Asiana Airlines",
-    alliance: "Star Alliance",
+    // Left Star Alliance on 2026-12-16 (lib/alliances.ts): own flights only until its next alliance is confirmed.
+    alliance: "Independent",
     purchaseMileCostPer1000: null,
     marketValueCents: 1.2,
     taxProfile: "low",

@@ -301,3 +301,21 @@ it("refreshes cached rates in the same process once their TTL elapses", async ()
     clock.mockRestore();
   }
 });
+
+describe("shouldDropTestOffer", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { shouldDropTestOffer } = require("@/lib/duffelProvider");
+  const prod = { NODE_ENV: "production" } as unknown as NodeJS.ProcessEnv;
+
+  it("drops test-mode offers in production", () => {
+    expect(shouldDropTestOffer({ live_mode: false }, prod)).toBe(true);
+  });
+  it("keeps live offers and offers without the flag", () => {
+    expect(shouldDropTestOffer({ live_mode: true }, prod)).toBe(false);
+    expect(shouldDropTestOffer({}, prod)).toBe(false);
+  });
+  it("keeps test offers outside production or when explicitly allowed", () => {
+    expect(shouldDropTestOffer({ live_mode: false }, { NODE_ENV: "development" } as unknown as NodeJS.ProcessEnv)).toBe(false);
+    expect(shouldDropTestOffer({ live_mode: false }, { ...prod, DUFFEL_ALLOW_TEST_OFFERS: "true" })).toBe(false);
+  });
+});

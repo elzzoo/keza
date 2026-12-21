@@ -485,7 +485,7 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
 
       {results.length > 0 && !loading && <PaymentPaths results={stopsFiltered} lang={lang} fmt={fmt} unit={{ code: resolveDisplayCurrency(currency, exchangeRates), toUsd: (v) => convertPrice(v, resolveDisplayCurrency(currency, exchangeRates), "USD", exchangeRates) }} onExclude={(c) => setExcluded(addExcluded(browserStore(), c))} />}
 
-      <StatusFareHints results={stopsFiltered} lang={lang} fmt={fmt} />
+      <StatusFareHints results={stopsFiltered} lang={lang} />
 
       {results[0] && (
         <DepartureTaxHint from={searchMeta?.from ?? results[0].from} to={searchMeta?.to ?? results[0].to} lang={lang} />

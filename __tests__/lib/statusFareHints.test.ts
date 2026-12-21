@@ -14,7 +14,7 @@ function flight(airlines: string[], price: number, overrides: Partial<FlightResu
 describe("getStatusFareHints", () => {
   it("matches airline names regardless of case or accents", () => {
     expect(getStatusFareHints([flight(["AIR ALGÉRIE"], 350)])).toMatchObject([
-      { fare: { id: "ah-jeune" }, cheapestPriceUsd: 350, estimatedSavingUsd: null, flightCount: 1 },
+      { fare: { id: "ah-jeune" }, flightCount: 1 },
     ]);
   });
 
@@ -22,45 +22,36 @@ describe("getStatusFareHints", () => {
     expect(getStatusFareHints([flight(["Air France", "Ethiopian Airlines"], 200)])).toEqual([]);
   });
 
-  it("uses the cheapest valid single-airline outbound price per person", () => {
+  it("ignores estimated, synthetic, supplemental and invalid rows", () => {
     const results = [
-      flight(["Air France", "Delta Air Lines"], 200),
-      flight(["Air France"], 600),
-      flight(["Air France"], 500, { tripType: "roundtrip", returnPrice: 750, passengers: 3 }),
+      flight(["Air France"], 400, { priceConfidence: "ESTIMATED" }),
+      flight(["Air France"], 400, { source: "SYNTHETIC" }),
+      flight(["Air France"], 400, { isSupplemental: true }),
+      flight(["Air France"], 400, { priceIsEstimate: true }),
       flight(["Air France"], 0),
       flight(["Air France"], Number.NaN),
-      flight(["Air France"], Number.POSITIVE_INFINITY),
     ];
+    expect(getStatusFareHints(results)).toEqual([]);
+  });
 
-    expect(getStatusFareHints(results)).toMatchObject([
-      { fare: { id: "af-jeune" }, cheapestPriceUsd: 500, estimatedSavingUsd: 150, flightCount: 2 },
-      { fare: { id: "af-etudiant" }, cheapestPriceUsd: 500, estimatedSavingUsd: null, flightCount: 2 },
+  it("counts confirmed flights and never computes an amount", () => {
+    const hints = getStatusFareHints([flight(["Air France"], 600), flight(["Air France"], 500, { priceConfidence: "LOW" })]);
+    expect(hints).toMatchObject([
+      { fare: { id: "af-jeune" }, flightCount: 2 },
+      { fare: { id: "af-etudiant" }, flightCount: 2 },
     ]);
+    expect(hints[0]).not.toHaveProperty("estimatedSavingUsd");
   });
 
-  it("only returns matches with valid prices", () => {
-    expect(getStatusFareHints([flight(["Air France"], 0), flight(["Delta Air Lines"], 500)])).toEqual([]);
-  });
-
-  it("ranks official fares before partial fares, then ranks by estimated savings and keeps four", () => {
+  it("ranks official fares first, then by published discount, and keeps four", () => {
     const results = [
       flight(["Ethiopian Airlines"], 1000),
       flight(["Air France"], 500),
       flight(["Kenya Airways"], 1000),
       flight(["Turkish Airlines"], 3000),
     ];
-
     expect(getStatusFareHints(results).map(({ fare }) => fare.id)).toEqual([
-      "af-jeune", "et-student-club", "tk-student", "kq-kool-flyers",
-    ]);
-  });
-
-  it("keeps an official fare without a published percentage ahead of partial estimates", () => {
-    const results = [flight(["Turkish Airlines"], 1000), flight(["Brussels Airlines"], 500)];
-
-    expect(getStatusFareHints(results)).toMatchObject([
-      { fare: { id: "sn-student" }, estimatedSavingUsd: null },
-      { fare: { id: "tk-student" }, estimatedSavingUsd: 150 },
+      "af-jeune", "et-student-club", "kq-kool-flyers", "tk-student",
     ]);
   });
 });

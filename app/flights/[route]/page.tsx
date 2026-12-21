@@ -174,7 +174,7 @@ export default async function RoutePage({ params }: Props) {
           text: routeMeta
             ? routeMeta.seasonTip.fr
             : cheapest
-            ? `D'après les données actuelles, les prix commencent à $${cheapest.price} autour du ${cheapest.date}. Utilisez le calendrier de prix Xalifly pour trouver les meilleures dates.`
+            ? `D'après les données actuelles, les prix commencent à ${cheapest.price} $ US autour du ${cheapest.date}. Utilisez le calendrier de prix Xalifly pour trouver les meilleures dates.`
             : `Les prix varient selon la saison. Utilisez le calendrier Xalifly pour comparer les prix journaliers.`,
         },
       },

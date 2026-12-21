@@ -76,3 +76,17 @@ Le prix du haut de page est écrit en dollars en dur (`app/flights/[route]/Route
 3. N° 2 et 3 : règle d'alliance pour les compagnies indépendantes et mise à jour d'Asiana.
 4. N° 5 et 6 : plus bas prix exact et dans la bonne devise.
 5. N° 7 : revalider les valeurs des miles.
+
+## Suivi des corrections (21/12)
+
+| N° | État |
+| --- | --- |
+| 1 | Corrigé : en production, les offres Duffel `live_mode: false` sont écartées (`shouldDropTestOffer`). Pour réutiliser une clé de test : `DUFFEL_ALLOW_TEST_OFFERS=true`. Le mode réel reste à décider. |
+| 2 | Corrigé : un programme sans alliance connue, ou indépendant, ne s'applique plus qu'à sa propre compagnie (`costComparisonEngine`, `optionBuilder`). Asiana est passée en indépendante. |
+| 3 | Corrigé : Vueling et Level ne sont plus classées oneworld ; elles reçoivent les seuls Avios (Iberia, British Airways). Tests de non-régression : ils échouent sans le correctif. |
+| 4 | Corrigé : plus de montant estimé ; seulement le pourcentage publié, « sur le tarif hors taxes », et uniquement pour des vols confirmés. |
+| 5 | Corrigé : le libellé dit « ce mois-ci et le suivant », la période réellement couverte. |
+| 6 | Corrigé : le prix suit la devise choisie ; le texte de FAQ dit « $ US ». |
+| 7 | Ouvert : revalider les valeurs des miles demande une recherche de marché sourcée. |
+| 8 | Corrigé en partie : texte de page route neutre (American Express et autres programmes), conseil de saison Paris–Dakar revu. L'e-mail de newsletter cite encore Amex MR et Chase UR. |
+| 9 à 12 | Hors code ou à surveiller (Resend, dépendances majeures, Plausible, connexion Google). |

@@ -153,6 +153,8 @@ const KRISFLYER_GUARANTEE_AIRLINES = new Set([
   "Singapore Airlines", "All Nippon Airways",
 ]);
 
+const IAG_AVIOS_AIRLINES = new Set(["Vueling", "Level"]);
+
 // Airlines for which British Airways Avios should always be guaranteed (Oneworld metal)
 const BA_AVIOS_GUARANTEE_AIRLINES = new Set([
   "British Airways", "Iberia", "American Airlines", "Qatar Airways",
@@ -215,6 +217,16 @@ export function getProgramsForAirline(airlines: string[]): ProgramMatch[] {
   const aeroplanMatch = airlines.find((a) => AEROPLAN_GUARANTEE_AIRLINES.has(a));
   if (aeroplanMatch && PROGRAMS_BY_NAME["Air Canada Aeroplan"]?.isBookable !== false && !results.some((r) => r.program === "Air Canada Aeroplan")) {
     results.push({ program: "Air Canada Aeroplan", type: aeroplanMatch === "Air Canada" ? "DIRECT" : "ALLIANCE", matchedAirline: aeroplanMatch });
+  }
+
+  // IAG brands outside any alliance (Vueling, Level) are bookable with Avios only.
+  const iagMatch = airlines.find((a) => IAG_AVIOS_AIRLINES.has(a));
+  if (iagMatch) {
+    for (const program of ["Iberia Avios Plus", "British Airways Avios"]) {
+      if (PROGRAMS_BY_NAME[program]?.isBookable !== false && !results.some((r) => r.program === program)) {
+        results.push({ program, type: "DIRECT", matchedAirline: iagMatch });
+      }
+    }
   }
 
   const kfMatch = airlines.find((a) => KRISFLYER_GUARANTEE_AIRLINES.has(a));

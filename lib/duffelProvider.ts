@@ -145,6 +145,8 @@ interface DuffelSlice {
 
 interface DuffelOffer {
   id: string;
+  /** false when the offer comes from Duffel's test environment (synthetic flights and prices). */
+  live_mode?: boolean;
   total_amount?: string;
   total_currency?: string;
   slices?: DuffelSlice[];
@@ -158,6 +160,17 @@ interface DuffelOfferRequestResponse {
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+/**
+ * Duffel test offers are invented (flights that do not exist, random prices).
+ * They must never reach users as provider fares. Kept outside production so
+ * local development and tests can still use a test key.
+ */
+export function shouldDropTestOffer(offer: { live_mode?: boolean }, env: NodeJS.ProcessEnv = process.env): boolean {
+  if (offer.live_mode !== false) return false;
+  if (env.DUFFEL_ALLOW_TEST_OFFERS === "true") return false;
+  return env.NODE_ENV === "production";
+}
 
 /** Parse ISO 8601 duration string to minutes (e.g. "PT6H30M" → 390) */
 export function parseDurationMinutes(iso: string): number {
@@ -369,7 +382,10 @@ export async function fetchFromDuffel(
       return [];
     }
 
-    const offers = data.offers;
+    const offers = data.offers.filter((o) => !(o && shouldDropTestOffer(o)));
+    if (offers.length < data.offers.length) {
+      logInfo(`[duffel] dropped ${data.offers.length - offers.length} test-mode offers for ${from}→${to}`);
+    }
     if (offers.length === 0) return [];
 
     const flights: NormalizedFlight[] = [];

@@ -110,10 +110,10 @@ describe("alliances", () => {
       expect(ALLIANCES["HOP! Air France"]).toBe("SkyTeam");
     });
 
-    test("IAG group (BA/Iberia): Iberia Express and Vueling are Oneworld", () => {
+    test("IAG group: Iberia Express is a oneworld affiliate; Vueling and Level are not members", () => {
       expect(ALLIANCES["Iberia Express"]).toBe("Oneworld");
-      expect(ALLIANCES["Vueling"]).toBe("Oneworld");
-      expect(ALLIANCES["Level"]).toBe("Oneworld");
+      expect(ALLIANCES["Vueling"]).toBe("Independent");
+      expect(ALLIANCES["Level"]).toBe("Independent");
     });
 
     test("LATAM variants all map to Oneworld", () => {

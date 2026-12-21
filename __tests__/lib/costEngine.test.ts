@@ -383,7 +383,7 @@ describe("MAD → BCN (intra-Europe short-haul)", () => {
     expect(milesOptions.find((o) => o.program === "Iberia Avios Plus")).toBeDefined();
   });
 
-  it("includes Iberia Avios Plus when operating airline is Vueling (Oneworld alliance)", () => {
+  it("includes Iberia Avios Plus when operating airline is Vueling (IAG, Avios only)", () => {
     const flight: FlightInput = { ...baseMAD, airlines: ["Vueling"] };
     const { milesOptions } = buildCostOptions(flight, new Map());
     expect(milesOptions.find((o) => o.program === "Iberia Avios Plus")).toBeDefined();
@@ -1382,5 +1382,25 @@ describe("European programs (P5 Task 2.1)", () => {
       const { milesOptions } = buildCostOptions(flight, new Map());
       expect(milesOptions.length).toBeGreaterThan(0);
     });
+  });
+});
+
+describe("buildCostOptions — no alliance options for carriers outside that alliance (audit 21/12)", () => {
+  const cdgDss = (airlines: string[]): FlightInput => ({
+    from: "CDG", to: "DSS", totalPrice: 600, airlines,
+    stops: 0, cabin: "economy", tripType: "roundtrip", passengers: 1,
+  });
+  const ALLIANCE_PROGRAMS_BLOCKED = ["Asiana Airlines Club", "Emirates Skywards", "Etihad Guest", "Malaysia Airlines Enrich"];
+
+  it.each([["Air Senegal"], ["Corsair"]])("%s gets no programs from unrelated airlines", (airline) => {
+    const programs = buildCostOptions(cdgDss([airline]), new Map()).milesOptions.map((o) => o.program);
+    for (const p of ALLIANCE_PROGRAMS_BLOCKED) expect(programs).not.toContain(p);
+  });
+
+  it("Vueling gets Avios programs but not other oneworld programs", () => {
+    const programs = buildCostOptions(cdgDss(["Vueling"]), new Map()).milesOptions.map((o) => o.program);
+    expect(programs).toContain("Iberia Avios Plus");
+    expect(programs).not.toContain("Malaysia Airlines Enrich");
+    expect(programs).not.toContain("Qatar Privilege Club");
   });
 });

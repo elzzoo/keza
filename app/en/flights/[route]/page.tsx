@@ -137,7 +137,7 @@ export default async function EnRoutePage({ params }: Props) {
         text: routeMeta
           ? routeMeta.seasonTip.en
           : cheapest
-          ? `Based on current data, prices start from $${cheapest.price} around ${cheapest.date}. Use Xalifly's price calendar to find the best dates.`
+          ? `Based on current data, prices start from US$${cheapest.price} around ${cheapest.date}. Use Xalifly's price calendar to find the best dates.`
           : `Prices vary by season. Use Xalifly's price calendar to compare daily prices and find the cheapest dates.`,
       },
     },

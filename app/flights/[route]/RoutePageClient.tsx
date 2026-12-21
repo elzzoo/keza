@@ -18,6 +18,8 @@ import type { FlightResult } from "@/lib/engine";
 import { airportsMap } from "@/data/airports";
 import { useProAccess } from "@/hooks/useProAccess";
 import { localizedPath } from "@/lib/localizedPath";
+import { formatUsdAmount } from "@/lib/convertCurrency";
+import { useProfile } from "@/hooks/useProfile";
 import {
   clearFlightRouteLocaleHandoff,
   readFlightRouteLocaleHandoff,
@@ -213,6 +215,7 @@ export function RoutePageClient({
   const [handoff] = useState(() => readFlightRouteLocaleHandoff(routeLang, routeId));
   const searchFormRef = useRef<SearchFormHandle>(null);
   const lang = routeLang;
+  const { currency, exchangeRates } = useProfile();
   const [results, setResults] = useState<FlightResult[]>(handoff?.results ?? []);
   const [loading, setLoading] = useState(false);
   const [searchDate, setSearchDate] = useState<string | undefined>(undefined);
@@ -311,14 +314,14 @@ export function RoutePageClient({
           {cheapestPrice && (
             <div className="bg-surface rounded-2xl border border-border p-4 flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-400 text-xl font-black">
-                $
+                ↓
               </div>
               <div className="flex-1">
                 <p className="text-sm text-muted">
-                  {fr ? "Plus bas prix indicatif, toutes dates" : "Lowest indicative price, any date"}
+                  {fr ? "Plus bas prix indicatif, ce mois-ci et le suivant" : "Lowest indicative price, this month and next"}
                 </p>
                 <p className="text-2xl font-black text-fg">
-                  ${cheapestPrice}
+                  {formatUsdAmount(cheapestPrice, currency, exchangeRates)}
                   <span className="text-sm font-normal text-muted ml-2">
                     {fr ? "à partir du" : "from"}{" "}
                     {cheapestDate && new Date(cheapestDate + "T12:00:00").toLocaleDateString(
@@ -553,8 +556,8 @@ export function RoutePageClient({
               <div className="space-y-3 text-sm text-muted leading-relaxed">
                 <p>
                   {fr
-                    ? `Xalifly compare automatiquement le prix cash et le coût en miles pour ${displayFromCity} → ${displayToCity}. Nous analysons 33 programmes de fidélité et vérifions si un transfert de points bancaires (Amex MR, Chase UR, Citi ThankYou) serait moins cher.`
-                    : `Xalifly automatically compares the cash price and miles cost for ${displayFromCity} → ${displayToCity}. We analyze 33 loyalty programs and check if transferring bank points (Amex MR, Chase UR, Citi ThankYou) would be cheaper.`
+                    ? `Xalifly compare automatiquement le prix cash et le coût en miles pour ${displayFromCity} → ${displayToCity}. Nous analysons 33 programmes de fidélité et vérifions si un transfert de points de carte bancaire (American Express et autres programmes à points) serait moins cher.`
+                    : `Xalifly automatically compares the cash price and miles cost for ${displayFromCity} → ${displayToCity}. We analyze 33 loyalty programs and check if transferring credit card points (American Express and other points programmes) would be cheaper.`
                   }
                 </p>
                 <p>

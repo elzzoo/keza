@@ -22,8 +22,8 @@ export const ROUTE_META = new Map<string, RouteMeta>([
     airlines: ["Air France", "Air Sénégal"],
     bestPrograms: ["Flying Blue", "Miles&Smiles", "Avios"],
     seasonTip: {
-      fr: "Évitez juillet-août (haute saison, prix élevés). Octobre-novembre offre le meilleur rapport qualité/prix.",
-      en: "Avoid July-August (peak season, high prices). October-November offers the best value.",
+      fr: "Évitez juillet-août et les fêtes de fin d'année (départs de la diaspora, prix élevés). Janvier à mars et octobre-novembre sont en général plus abordables.",
+      en: "Avoid July-August and the year-end holidays (diaspora travel peaks, high prices). January to March and October-November are usually more affordable.",
     },
     milesToEconomy: 25000,
     milesToBusiness: 60000,

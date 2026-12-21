@@ -340,10 +340,8 @@ export function synthesizeDynamicOptions(
     // Score-3 "Independent" programs (Hainan, niche carriers) have no partner
     // networks — they can only book their own airline's flights.
     // Only show them when the operating airline IS the program's own airline.
-    const isRestrictedIndependent =
-      prog.alliance === "Independent" &&
-      (PROGRAMS_BY_NAME[prog.name]?.accessibilityScore ?? 2) === 3;
-    if (isRestrictedIndependent && operatingAirline && operatingAirline !== prog.airline) continue;
+    // Independent programs have no alliance partners: only their own airline's flights.
+    if (prog.alliance === "Independent" && operatingAirline && !airlines.includes(prog.airline)) continue;
 
     if (!originZone || !destZone) continue;
 

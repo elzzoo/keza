@@ -61,8 +61,8 @@ export const ALLIANCES: Record<string, string> = {
   "Malaysia Airlines": "Oneworld",
   // Oneworld affiliates
   "Iberia Express": "Oneworld",          // Iberia subsidiary
-  "Vueling": "Oneworld",                 // IAG group (BA/Iberia)
-  "Level": "Oneworld",                   // IAG group low-cost
+  "Vueling": "Independent",             // IAG group, not an alliance member: Avios only (programEngine IAG_AVIOS_AIRLINES)
+  "Level": "Independent",               // IAG group, not an alliance member: Avios only
   "Japan Airlines": "Oneworld",
   "Cathay Pacific": "Oneworld",
   "Qantas": "Oneworld",                   // added for QF → Qantas Frequent Flyer match
