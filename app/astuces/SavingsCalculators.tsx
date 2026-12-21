@@ -73,10 +73,13 @@ const T = {
 };
 
 // Returns the numbers only when every field holds a finite, non-negative amount.
-function parse<K extends string>(values: Record<K, string>): Record<K, number> | null {
+// "1 200" works in both languages; "1,200" is twelve hundred in English, "1,2" is a decimal in French.
+function parse<K extends string>(values: Record<K, string>, lang: Lang): Record<K, number> | null {
   const out = {} as Record<K, number>;
   for (const key of Object.keys(values) as K[]) {
-    const raw = values[key].trim().replace(",", ".");
+    let raw = values[key].replace(/\s/g, "");
+    if (lang === "en") raw = raw.replace(/,(?=\d{3}(?!\d))/g, "");
+    raw = raw.replace(",", ".");
     const n = Number(raw);
     if (raw === "" || !Number.isFinite(n) || n < 0) return null;
     out[key] = n;
@@ -84,9 +87,9 @@ function parse<K extends string>(values: Record<K, string>): Record<K, number> |
   return out;
 }
 
-function useFields<K extends string>(keys: readonly K[]) {
+function useFields<K extends string>(keys: readonly K[], lang: Lang) {
   const [values, setValues] = useState(() => Object.fromEntries(keys.map((k) => [k, ""])) as Record<K, string>);
-  return { values, numbers: parse(values), set: (k: K, v: string) => setValues((s) => ({ ...s, [k]: v })) };
+  return { values, numbers: parse(values, lang), set: (k: K, v: string) => setValues((s) => ({ ...s, [k]: v })) };
 }
 
 function Card<K extends string>({ id, title, warn, labels, fields, children }: {
@@ -114,9 +117,9 @@ function Card<K extends string>({ id, title, warn, labels, fields, children }: {
 export function SavingsCalculators({ lang }: { lang: Lang }) {
   const t = T[lang];
   const money = (n: number) => new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-GB", { maximumFractionDigits: 2 }).format(n);
-  const position = useFields(["direct", "other", "transport", "night", "bags"] as const);
-  const flex = useFields(["basic", "flex", "changeFee"] as const);
-  const payer = useFields(["cardPrice", "cardFeePct", "localPrice", "transferFee", "marginPct"] as const);
+  const position = useFields(["direct", "other", "transport", "night", "bags"] as const, lang);
+  const flex = useFields(["basic", "flex", "changeFee"] as const, lang);
+  const payer = useFields(["cardPrice", "cardFeePct", "localPrice", "transferFee", "marginPct"] as const, lang);
 
   const net = position.numbers && positioningNet(position.numbers);
   const breakEven = flex.numbers && flexBreakEven(flex.numbers);

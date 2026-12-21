@@ -26,6 +26,17 @@ describe("SavingsCalculators", () => {
     expect(screen.queryByText(/flexible fare pays off/)).toBeNull();
   });
 
+  it.each([
+    ["en", "Basic fare price", "Flexible fare price", "Change fee on the basic fare", ["1,000", "1 150", "300"], /more than a 50% chance/],
+    ["fr", "Prix du billet de base", "Prix du billet flexible", "Frais de modification du billet de base", ["1 000", "1 150,0", "300"], /plus de 50 % de chances/],
+  ] as const)("reads thousands separators (%s)", (lang, basic, flex, fee, values, expected) => {
+    render(<SavingsCalculators lang={lang} />);
+    type(basic, values[0]);
+    type(flex, values[1]);
+    type(fee, values[2]);
+    expect(screen.getByText(expected)).toBeTruthy();
+  });
+
   it("gives the flexible-fare threshold", () => {
     render(<SavingsCalculators lang="en" />);
     type("Basic fare price", "400");
