@@ -126,6 +126,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
       alternates: { languages: { fr: `${BASE_URL}/tarifs-speciaux`, en: `${BASE_URL}/en/special-fares` } },
     },
     {
+      url: `${BASE_URL}/astuces`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.8,
+      alternates: { languages: { fr: `${BASE_URL}/astuces`, en: `${BASE_URL}/en/savings-tools` } },
+    },
+    {
+      url: `${BASE_URL}/en/savings-tools`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.75,
+      alternates: { languages: { fr: `${BASE_URL}/astuces`, en: `${BASE_URL}/en/savings-tools` } },
+    },
+    {
       url: `${BASE_URL}/carte`,
       lastModified: now,
       changeFrequency: "monthly",

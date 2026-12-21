@@ -73,6 +73,8 @@ Avance 16/12 (E-02) : `data/departureTaxes.ts` (GB et DE officiels, FR a confirm
 Revue critique par Codex le 15/12 (investisseur sceptique + juridique/donnees) : ordre revu. Pilote sur UN corridor (Paris <-> Dakar, deux sens separes, 1 a 2 bagages), a mesurer sur 30 recherches et 10 entretiens : prix retrouve au paiement, economie face au meilleur tarif public, temps de verification.
 
 Ordre : E-09 (cout total, besoin de Duffel reel = accord) > E-01 (autonome, en cours) > E-05 > E-02 + E-03. Rabaisses : E-04, E-06, E-11 ; E-07 (empilement) abandonne pour l'instant ; E-08 devient un test sur le montant final payable, pas un conseil generique.
+Avance 21/12 : page `/astuces` (`/en/savings-tools`) avec trois calculateurs sur chiffres saisis : positionnement (E-05), billet flexible (E-13), qui paie (E-12). Reste pour E-05 : comparer automatiquement les prix des aeroports voisins (recherches supplementaires).
+
 Libelles obligatoires : "billets separes, correspondance a votre charge" (E-05) ; "eligibilite et disponibilite a confirmer" (E-01) ; "indicatif" tant qu'aucun devis du programme (E-02). Portefeuille : saisie declarative, aucun identifiant ni numero de carte (RGPD, E-03). Ville cachee : exclue, etiquette "risque contractuel" si jamais affichee.
 
 | ID | Idee ajoutee par la revue |
