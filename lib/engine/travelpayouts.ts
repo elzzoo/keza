@@ -523,7 +523,7 @@ export async function fetchFromTravelpayouts(
     }
 
     if (mmFlights.length === 0) {
-      logWarn(`[engine] fetchFromTP: No results from v3 or month-matrix for ${from}→${to}`);
+      logInfo(`[engine] fetchFromTP: No results from v3 or month-matrix for ${from}→${to}`);
       return [];
     }
 
@@ -539,7 +539,7 @@ export async function fetchFromTravelpayouts(
         f.airlines = routeAirlines;
       }
     } else {
-      logWarn(`[engine] fetchFromTP: No airlines discovered for ${from}→${to}`);
+      logInfo(`[engine] fetchFromTP: No airlines discovered for ${from}→${to}`);
     }
 
     return mmFlights;

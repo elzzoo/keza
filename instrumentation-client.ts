@@ -89,11 +89,9 @@ if (typeof window !== "undefined") {
     if (lastEntry) {
       const lcpValue = lastEntry.startTime;
       const rating = lcpValue < 2500 ? "good" : lcpValue < 4000 ? "needs-improvement" : "poor";
-      if (rating !== "good") {
-        Sentry.captureMessage(
-          `Web Vital LCP: ${lcpValue.toFixed(2)}ms (${rating})`,
-          rating === "poor" ? "error" : "warning"
-        );
+      // Only "poor" values create an issue; middling ones are Speed Insights' job.
+      if (rating === "poor") {
+        Sentry.captureMessage(`Web Vital LCP: ${lcpValue.toFixed(2)}ms (${rating})`, "error");
       }
     }
   });
@@ -101,6 +99,7 @@ if (typeof window !== "undefined") {
 
   // Monitor CLS (Cumulative Layout Shift)
   let clsValue = 0;
+  let clsReported = false;
   const clsObserver = new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
       if (!(entry as PerformanceEntry & { hadRecentInput?: boolean }).hadRecentInput) {
@@ -108,11 +107,9 @@ if (typeof window !== "undefined") {
       }
     }
     const rating = clsValue < 0.1 ? "good" : clsValue < 0.25 ? "needs-improvement" : "poor";
-    if (rating !== "good") {
-      Sentry.captureMessage(
-        `Web Vital CLS: ${clsValue.toFixed(3)} (${rating})`,
-        rating === "poor" ? "error" : "warning"
-      );
+    if (rating === "poor" && !clsReported) {
+      clsReported = true;
+      Sentry.captureMessage(`Web Vital CLS: ${clsValue.toFixed(3)} (${rating})`, "error");
     }
   });
   clsObserver.observe({ entryTypes: ["layout-shift"] });

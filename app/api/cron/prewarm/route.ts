@@ -3,7 +3,7 @@ import { observeDailyCron } from "@/lib/observedCron";
 import { searchEngine, type SearchParams, type SearchEngineStats } from "@/lib/engine";
 import { hasCronSecret } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/ratelimit";
-import { logWarn, logError } from "@/lib/logger";
+import { logInfo, logWarn, logError } from "@/lib/logger";
 import { TOP_ROUTES, getPreWarmDates } from "@/lib/prewarm";
 
 // ─── Daily route pre-warming cron ─────────────────────────────────────────────
@@ -50,7 +50,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (limited) return limited;
 
   try {
-    logWarn("[cron/prewarm-routes] Starting route pre-warming");
+    logInfo("[cron/prewarm-routes] Starting route pre-warming");
 
     const dates = getPreWarmDates();
     const prewarmParams: SearchParams[] = [];
@@ -115,7 +115,9 @@ export async function POST(request: Request): Promise<NextResponse> {
       Array.from({ length: Math.min(PREWARM_CONCURRENCY, prewarmParams.length) }, () => worker())
     );
 
-    logWarn(
+    // Only an incomplete run deserves a Sentry issue.
+    const report = errors > 0 || notStarted > 0 ? logWarn : logInfo;
+    report(
       `[cron/prewarm-routes] Completed: ${completed}/${prewarmParams.length} ` +
       `(${cached} already cached, ${errors} errors, ${notStarted} not started, ${Date.now() - startedAt}ms)`
     );

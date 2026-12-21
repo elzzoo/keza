@@ -11,7 +11,7 @@ jest.mock("@/lib/engine", () => ({ searchEngine: (...args: unknown[]) => mockSea
 jest.mock("@/lib/observedCron", () => ({
   observeDailyCron: (_path: string, handler: (req: Request) => unknown) => handler,
 }));
-jest.mock("@/lib/logger", () => ({ logError: jest.fn(), logWarn: jest.fn() }));
+jest.mock("@/lib/logger", () => ({ logError: jest.fn(), logWarn: jest.fn(), logInfo: jest.fn() }));
 
 import { POST } from "@/app/api/cron/prewarm/route";
 import { TOP_ROUTES } from "@/lib/prewarm";
