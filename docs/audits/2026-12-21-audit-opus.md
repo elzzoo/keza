@@ -90,3 +90,5 @@ Le prix du haut de page est écrit en dollars en dur (`app/flights/[route]/Route
 | 7 | Ouvert : revalider les valeurs des miles demande une recherche de marché sourcée. |
 | 8 | Corrigé en partie : texte de page route neutre (American Express et autres programmes), conseil de saison Paris–Dakar revu. L'e-mail de newsletter cite encore Amex MR et Chase UR. |
 | 9 à 12 | Hors code ou à surveiller (Resend, dépendances majeures, Plausible, connexion Google). |
+
+Vérifié en production après publication (`38a949f`, cache de recherche passé en `v42`) : Paris → Dakar du 20 au 27 janvier ne renvoie plus d'offre Duffel ni de programme Asiana. Il reste 3 lignes estimées (Air Sénégal, Air France, Corsair) et aucun tarif confirmé. Sans Duffel en mode réel, le corridor pilote n'a pas de prix vérifiable.
