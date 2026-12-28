@@ -3,6 +3,7 @@ const mockRedisSet = jest.fn();
 const mockFetchFromDuffel = jest.fn();
 const mockFetchFromAmadeus = jest.fn();
 const mockFetchFromTravelpayouts = jest.fn();
+const mockFetchRoundTrip = jest.fn(async (..._args: unknown[]): Promise<unknown[]> => []);
 const mockGetEffectivePrices = jest.fn();
 const mockRecordObservation = jest.fn();
 
@@ -23,6 +24,7 @@ jest.mock("@/lib/amadeusProvider", () => ({
 
 jest.mock("@/lib/engine/travelpayouts", () => ({
   fetchFromTravelpayouts: (...args: unknown[]) => mockFetchFromTravelpayouts(...args),
+  fetchRoundTripFromTravelpayouts: (...args: unknown[]) => mockFetchRoundTrip(...args),
   buildAviasalesUrl: jest.fn(() => "https://booking.example/search"),
 }));
 

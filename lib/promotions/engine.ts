@@ -42,6 +42,8 @@ export interface NormalizedFlight {
    * When true, CABIN_MULTIPLIER must NOT be applied — the cabin is already priced in.
    */
   cabinResolved?: boolean;
+  /** `price` buys both directions (per person); there is no separate return leg. */
+  roundTrip?: boolean;
   cashPromotions?: Promotion[];
   segments?: FlightSegment[];
   priceConversion?: PriceConversion;

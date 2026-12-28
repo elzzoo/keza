@@ -1,7 +1,7 @@
 // A search for one day must never be priced with another day's fare.
 jest.mock("@/lib/logger", () => ({ logError: jest.fn(), logWarn: jest.fn(), logInfo: jest.fn() }));
 
-import { fetchFromTravelpayouts, fetchV3, fetchMonthMatrix } from "@/lib/engine/travelpayouts";
+import { fetchFromTravelpayouts, fetchV3, fetchMonthMatrix, fetchRoundTripFromTravelpayouts } from "@/lib/engine/travelpayouts";
 
 const reply = (data: unknown[]) => ({ ok: true, json: async () => ({ success: true, data }) });
 
@@ -88,5 +88,24 @@ it("keeps the exact-day matrix fare when airline discovery reaches the deadline"
     else process.env.TRAVELPAYOUTS_TOKEN = previousToken;
     timeout.mockRestore();
     jest.useRealTimers();
+  }
+});
+
+it("round-trip fares must match both requested dates", async () => {
+  const previousToken = process.env.TRAVELPAYOUTS_TOKEN;
+  process.env.TRAVELPAYOUTS_TOKEN = "test-token";
+  (global.fetch as jest.Mock).mockResolvedValue(reply([
+    { price: 300, airline: "AF", departure_at: "2030-01-20T10:00:00Z", return_at: "2030-02-02T10:00:00Z" },
+    { price: 640, airline: "AF", departure_at: "2030-01-20T10:00:00Z", return_at: "2030-01-27T10:00:00Z", transfers: 0, return_transfers: 1 },
+  ]));
+  try {
+    const flights = await fetchRoundTripFromTravelpayouts("CDG", "JFK", "2030-01-20", "2030-01-27", false);
+    expect(flights).toEqual([expect.objectContaining({ price: 640, stops: 1, roundTrip: true })]);
+    const url = String((global.fetch as jest.Mock).mock.calls[0][0]);
+    expect(url).toContain("return_at=2030-01-27");
+    expect(url).toContain("one_way=false");
+  } finally {
+    if (previousToken === undefined) delete process.env.TRAVELPAYOUTS_TOKEN;
+    else process.env.TRAVELPAYOUTS_TOKEN = previousToken;
   }
 });

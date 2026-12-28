@@ -160,6 +160,8 @@ export function enrich(
     result.returnPrice    = returnPrice;
     result.returnAirlines = returnFlight?.airlines;
   }
+  // A round-trip fare has no separate return leg; its carrier flies both ways.
+  if (f.roundTrip) result.returnAirlines = f.airlines;
 
   if (f.source === "DUFFEL" && f.bookingLink) {
     // Duffel provides a real-time booking link — always prefer it over a generic

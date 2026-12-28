@@ -6,7 +6,7 @@ import { getEffectivePrices } from "../costEngine";
 import { fetchFromDuffel, type DuffelFetchOptions } from "../duffelProvider";
 import { fetchFromAmadeus } from "../amadeusProvider";
 import type { SearchParams, FlightResult } from "./types";
-import { fetchFromTravelpayouts } from "./travelpayouts";
+import { fetchFromTravelpayouts, fetchRoundTripFromTravelpayouts } from "./travelpayouts";
 import { ROUTE_AIRLINE_SUPPLEMENTS } from "./supplements";
 import { enrich, filterByStops } from "./enrich";
 import { logError, logInfo, logWarn } from "../logger";
@@ -28,7 +28,7 @@ import { mergeProviderFlights, prependDirectTravelpayoutsFallback } from "./prov
 //  2. A post-processing fix is deployed that must invalidate stale results
 //  3. New field added to miles options or cost comparison
 // See keza-project skill for full rules.
-export const CACHE_VERSION = "v42"; // no Duffel test offers, alliance rules for independent carriers (audit 21/12)
+export const CACHE_VERSION = "v43"; // round-trip fares when one-way caches cannot be paired (28/12)
 
 // Older caches have no profile identity and can contain another user's optimization.
 export const CACHE_VERSION_FALLBACKS: readonly string[] = [];
@@ -152,6 +152,10 @@ export async function searchEngine(
       ? fetchFromAmadeus(to, from, returnDate!, cabin, passengers).catch((): NormalizedFlight[] => [])
       : Promise.resolve([] as NormalizedFlight[]),
   ] as const;
+  const roundTripFares = isRoundtrip
+    ? fetchRoundTripFromTravelpayouts(from, to, date, returnDate!, directOnly, travelpayoutsDeadline)
+        .catch((): NormalizedFlight[] => [])
+    : Promise.resolve([] as NormalizedFlight[]);
 
   const allSettled = await Promise.allSettled(fetchPromises);
   const [
@@ -361,9 +365,13 @@ export async function searchEngine(
 
   const searchId = crypto.randomUUID();
   // Without any return leg a one-way fare would pose as the round-trip price.
-  const priceable = tripType === "roundtrip" && !returnWithPromos.length ? [] : withPromos;
+  let priceable = tripType === "roundtrip" && !returnWithPromos.length ? [] : withPromos;
+  // The two one-way caches often cannot be paired; a cached round-trip fare can.
+  if (isRoundtrip && !priceable.length) {
+    priceable = applyPromotions(filterByStops(await roundTripFares, stops), promotions);
+  }
   const results: FlightResult[] = priceable.map((f) => {
-    const r = enrich(f, cabin, passengers, userPrograms, tripType, effectivePrices, bestReturnFor(f), date, returnDate, cardMarket);
+    const r = enrich(f, cabin, passengers, userPrograms, tripType, effectivePrices, f.roundTrip ? undefined : bestReturnFor(f), date, returnDate, cardMarket);
     r.searchId = searchId;
     return r;
   });

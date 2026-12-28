@@ -3,6 +3,7 @@ const mockRedisSet = jest.fn();
 const mockFetchFromDuffel = jest.fn();
 const mockFetchFromAmadeus = jest.fn();
 const mockFetchFromTravelpayouts = jest.fn();
+const mockFetchRoundTrip = jest.fn(async (..._args: unknown[]): Promise<unknown[]> => []);
 const mockGetEffectivePrices = jest.fn();
 
 jest.mock("@/lib/config", () => ({
@@ -28,6 +29,7 @@ jest.mock("@/lib/amadeusProvider", () => ({
 
 jest.mock("@/lib/engine/travelpayouts", () => ({
   fetchFromTravelpayouts: (...args: unknown[]) => mockFetchFromTravelpayouts(...args),
+  fetchRoundTripFromTravelpayouts: (...args: unknown[]) => mockFetchRoundTrip(...args),
   buildAviasalesUrl: jest.fn(() => "https://booking.example/search"),
 }));
 
@@ -112,4 +114,24 @@ describe("search engine parity", () => {
       expect.arrayContaining(["All Nippon Airways", "Japan Airlines"]),
     );
   });
+  it.each([
+    ["classic", async (p: Parameters<typeof searchEngine>[0]) => searchEngine(p)],
+    ["stream", async (p: Parameters<typeof searchEngine>[0]) => searchEngineStream(p, () => undefined)],
+  ])("%s shows a round-trip fare once, for all passengers, when legs cannot be paired", async (_name, run) => {
+    // Only an outbound one-way fare exists: it must not be shown as the round trip.
+    mockFetchFromTravelpayouts.mockImplementation(async (from: string) =>
+      from === "CDG"
+        ? [{ from: "CDG", to: "JFK", price: 200, airlines: ["Air France"], stops: 0, source: "TP", priceConfidence: "LOW" }]
+        : []);
+    mockFetchRoundTrip.mockResolvedValueOnce(
+      [{ from: "CDG", to: "JFK", price: 450, airlines: ["Delta"], stops: 0, source: "TP", priceConfidence: "LOW", roundTrip: true }]);
+
+    const results = await run({ from: "CDG", to: "JFK", date: "2030-01-20", returnDate: "2030-01-27", tripType: "roundtrip", passengers: 2 });
+    const real = results.filter((r) => !r.isSupplemental);
+
+    expect(real).toHaveLength(1);
+    expect(real[0]).toMatchObject({ totalPrice: 900, price: 450, airlines: ["Delta"], returnAirlines: ["Delta"] });
+    expect(real[0].returnPrice).toBeUndefined();
+  });
+
 });

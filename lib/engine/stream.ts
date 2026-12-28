@@ -6,7 +6,7 @@ import { getEffectivePrices } from "../costEngine";
 import { fetchFromDuffel } from "../duffelProvider";
 import { fetchFromAmadeus } from "../amadeusProvider";
 import type { SearchParams, FlightResult } from "./types";
-import { fetchFromTravelpayouts } from "./travelpayouts";
+import { fetchFromTravelpayouts, fetchRoundTripFromTravelpayouts } from "./travelpayouts";
 import { ROUTE_AIRLINE_SUPPLEMENTS } from "./supplements";
 import { enrich, filterByStops } from "./enrich";
 import { logError } from "../logger";
@@ -63,12 +63,14 @@ async function buildResults(
   }
 
   // Without any return leg a one-way fare would pose as the round-trip price.
-  const priceable = tripType === "roundtrip" && !returnWithPromos.length ? [] : withPromos;
+  const priceable = tripType === "roundtrip" && !returnWithPromos.length
+    ? withPromos.filter(f => f.roundTrip)
+    : withPromos;
 
   // Parallelize enrich() for all flights via Promise.all
   const results: FlightResult[] = await Promise.all(
     priceable.map(f => Promise.resolve(
-      enrich(f, cabin, passengers, userPrograms, tripType, effectivePrices, bestReturnFor(f), date!, returnDate, cardMarket)
+      enrich(f, cabin, passengers, userPrograms, tripType, effectivePrices, f.roundTrip ? undefined : bestReturnFor(f), date!, returnDate, cardMarket)
     ))
   );
 
@@ -153,6 +155,11 @@ export async function searchEngineStream(
       providers[`tp${leg}`], providers[`duffel${leg}`], providers[`amadeus${leg}`],
     );
 
+    const roundTripFares = isRoundtrip
+      ? fetchRoundTripFromTravelpayouts(from, to, date!, returnDate!, directOnly, travelpayoutsDeadline)
+          .catch((): NormalizedFlight[] => [])
+      : Promise.resolve([] as NormalizedFlight[]);
+
     let partialBatch: Promise<void> | undefined;
     let collecting = true;
     async function collect(key: keyof typeof providers, pending: Promise<NormalizedFlight[]>) {
@@ -236,7 +243,12 @@ export async function searchEngineStream(
     const outbound = filterByStops(recoveredOutbound, stops);
     const returnFlights = filterByStops(recoveredReturn, stops);
 
-    const results = await buildResults(outbound, returnFlights, params, effectivePrices, promotions, searchId);
+    // The two one-way caches often cannot be paired; a cached round-trip fare can.
+    const unpaired = isRoundtrip && (!outbound.length || !returnFlights.length);
+    const results = await buildResults(
+      unpaired ? filterByStops(await roundTripFares, stops) : outbound,
+      returnFlights, params, effectivePrices, promotions, searchId,
+    );
 
     // Synthetic + Home Carrier Guarantee (appended after sorted real results)
     const syntheticResults: FlightResult[] = syntheticFlights.map(f => {

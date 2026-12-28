@@ -31,6 +31,7 @@ jest.mock("@/lib/amadeusProvider", () => ({
 
 jest.mock("@/lib/engine/travelpayouts", () => ({
   fetchFromTravelpayouts: (...args: unknown[]) => mockFetchFromTravelpayouts(...args),
+  fetchRoundTripFromTravelpayouts: jest.fn(async () => []),
   buildAviasalesUrl: jest.fn(() => "https://booking.example/search"),
 }));
 

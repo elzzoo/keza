@@ -479,6 +479,87 @@ export function rebrandRoute(flights: NormalizedFlight[], from: string, to: stri
   });
 }
 
+/**
+ * Cached round-trip fares for an exact date pair. Used when the two one-way
+ * caches cannot be paired. `price` is the whole round trip for one passenger.
+ */
+export async function fetchRoundTripFromTravelpayouts(
+  from: string,
+  to: string,
+  date: string,
+  returnDate: string,
+  direct: boolean,
+  deadline = Date.now() + TRAVELPAYOUTS_SEARCH_BUDGET_MS,
+): Promise<NormalizedFlight[]> {
+  const token = process.env.TRAVELPAYOUTS_TOKEN;
+  if (!token || token === "xxx") return [];
+
+  for (const [o, d] of buildFallbackAttempts(from, to)) {
+    if (Date.now() >= deadline) return [];
+    const url = new URL(`${TP_BASE}/aviasales/v3/prices_for_dates`);
+    url.searchParams.set("origin", o.toUpperCase());
+    url.searchParams.set("destination", d.toUpperCase());
+    url.searchParams.set("departure_at", date);
+    url.searchParams.set("return_at", returnDate);
+    url.searchParams.set("one_way", "false");
+    url.searchParams.set("currency", "usd");
+    url.searchParams.set("sorting", "price");
+    url.searchParams.set("limit", "30");
+    if (direct) url.searchParams.set("direct", "true");
+
+    try {
+      const res = await withRetry(signal => fetch(url.toString(), {
+        next: { revalidate: 3600 },
+        headers: { Accept: "application/json", "X-Access-Token": token },
+        signal,
+      }), deadline);
+      if (!res.ok) {
+        logError(`[engine] aviasales v3 round trip ${res.status} for ${o}→${d}`);
+        return [];
+      }
+      const json = (await res.json()) as {
+        data?: Array<{
+          price: number;
+          airline: string;
+          transfers?: number;
+          return_transfers?: number;
+          duration_to?: number;
+          departure_at?: string;
+          return_at?: string;
+        }>;
+      };
+
+      // Cheapest fare per airline, for exactly the requested dates.
+      const seen = new Map<string, NormalizedFlight>();
+      for (const f of json.data ?? []) {
+        const airline = iataToAirline(f.airline);
+        if (airline === null || f.price < MIN_REALISTIC_PRICE_USD) continue;
+        if (getTravelpayoutsDepartureDay(f.departure_at) !== date) continue;
+        if (getTravelpayoutsDepartureDay(f.return_at) !== returnDate) continue;
+        const name = airline ?? f.airline.toUpperCase();
+        const existing = seen.get(name);
+        if (existing && existing.price <= f.price) continue;
+        seen.set(name, {
+          from,
+          to,
+          price: f.price,
+          airlines: [name],
+          stops: Math.max(f.transfers ?? 0, f.return_transfers ?? 0),
+          ...(f.duration_to ? { duration: f.duration_to } : {}),
+          source: "TP",
+          priceConfidence: "LOW",
+          roundTrip: true,
+        });
+      }
+      if (seen.size > 0) return Array.from(seen.values()).slice(0, 15);
+    } catch (err) {
+      logError(`[engine] aviasales v3 round trip network error for ${o}→${d}:`, err);
+      return [];
+    }
+  }
+  return [];
+}
+
 export async function fetchFromTravelpayouts(
   from: string,
   to: string,

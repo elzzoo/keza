@@ -18,6 +18,7 @@ jest.mock("@/lib/duffelProvider", () => ({ fetchFromDuffel: (...a: unknown[]) =>
 jest.mock("@/lib/amadeusProvider", () => ({ fetchFromAmadeus: (...a: unknown[]) => mockAmadeus(...a) }));
 jest.mock("@/lib/engine/travelpayouts", () => ({
   fetchFromTravelpayouts: (...a: unknown[]) => mockTp(...a),
+  fetchRoundTripFromTravelpayouts: jest.fn(async () => []),
   buildAviasalesUrl: jest.fn(() => "https://booking.example/search"),
 }));
 jest.mock("@/lib/promotions/engine", () => ({
