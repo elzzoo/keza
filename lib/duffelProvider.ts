@@ -224,6 +224,11 @@ export async function fetchFromDuffel(
     // Not configured — silently skip, Travelpayouts will handle it
     return [];
   }
+  // A test key only returns test offers. Where those are dropped, calling Duffel
+  // would spend the rate limit and the search's time budget for nothing.
+  if (apiKey.startsWith("duffel_test_") && shouldDropTestOffer({ live_mode: false })) {
+    return [];
+  }
 
   const startMs = Date.now();
   const passengerList = Array.from({ length: Math.min(passengers, 9) }, () => ({

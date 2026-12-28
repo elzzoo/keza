@@ -1,5 +1,9 @@
 # Backlog Xalifly (KEZA)
 
+## Priorites au 28/12
+
+Voir [audit du 28/12](docs/audits/2026-12-28-audit.md) : B-01 couverture aller-retour, B-02 prix en direct (accord), B-03 adresses de contact (domaine tiers), B-04 domaine et e-mails, B-05 sauvegarde, puis B-06 a B-08. Les P0 passent avant toute nouvelle idee d'economie.
+
 ## Backlog courant - 2026-12-13
 
 Base `80e8490`. Preuves : [audit 360 du 13/12](docs/audits/2026-12-13-audit-360.md). Tout ce qui suit la section "Archives" est historique.

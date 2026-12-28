@@ -319,3 +319,25 @@ describe("shouldDropTestOffer", () => {
     expect(shouldDropTestOffer({ live_mode: false }, { ...prod, DUFFEL_ALLOW_TEST_OFFERS: "true" })).toBe(false);
   });
 });
+
+describe("fetchFromDuffel with a test key", () => {
+  const env = process.env as Record<string, string | undefined>;
+  const saved = { node: env.NODE_ENV, key: env.DUFFEL_API_KEY, allow: env.DUFFEL_ALLOW_TEST_OFFERS };
+  afterEach(() => {
+    env.NODE_ENV = saved.node;
+    env.DUFFEL_API_KEY = saved.key;
+    env.DUFFEL_ALLOW_TEST_OFFERS = saved.allow;
+  });
+
+  it("does not call Duffel in production, where test offers are dropped", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { fetchFromDuffel } = require("@/lib/duffelProvider");
+    env.NODE_ENV = "production";
+    env.DUFFEL_API_KEY = "duffel_test_abc";
+    delete env.DUFFEL_ALLOW_TEST_OFFERS;
+    const spy = jest.spyOn(global, "fetch");
+    await expect(fetchFromDuffel("CDG", "JFK", "2027-02-10")).resolves.toEqual([]);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+});

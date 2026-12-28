@@ -1,5 +1,5 @@
 /**
- * Route pre-warming configuration for the hourly cron job.
+ * Route pre-warming configuration for the daily cron job.
  * Keeps popular routes cached and ready for the first user.
  */
 
