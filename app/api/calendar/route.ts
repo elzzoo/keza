@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     }
 
     // Cache key
-    const cacheKey = `keza:cal:${from}:${to}:${month}`;
+    const cacheKey = `keza:cal:v2:${from}:${to}:${month}`;
 
     // Check cache
     const cached = await redis.get<CalendarDay[]>(cacheKey).catch(() => null);

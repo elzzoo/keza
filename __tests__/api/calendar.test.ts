@@ -168,7 +168,7 @@ describe("GET /api/calendar (comprehensive test suite)", () => {
       const res = await GET(makeRequest("CDG", "JFK", "2024-06"));
       expect(res.status).toBe(200);
       expect(mockRedisSet).toHaveBeenCalledWith(
-        "keza:cal:CDG:JFK:2024-06",
+        "keza:cal:v2:CDG:JFK:2024-06",
         mockDays,
         { ex: 7200 }
       );
@@ -241,7 +241,7 @@ describe("GET /api/calendar (comprehensive test suite)", () => {
       mockRedisGet.mockResolvedValue(null);
       await GET(makeRequest("CDG", "JFK", "2024-06"));
       const calls = mockRedisSet.mock.calls;
-      expect(calls[0][0]).toBe("keza:cal:CDG:JFK:2024-06");
+      expect(calls[0][0]).toBe("keza:cal:v2:CDG:JFK:2024-06");
     });
 
     it("uses different cache keys for different months", async () => {
@@ -250,7 +250,7 @@ describe("GET /api/calendar (comprehensive test suite)", () => {
       mockRedisSet.mockClear();
       mockRedisGet.mockResolvedValue(null);
       await GET(makeRequest("CDG", "JFK", "2024-07"));
-      expect(mockRedisSet.mock.calls[0][0]).toBe("keza:cal:CDG:JFK:2024-07");
+      expect(mockRedisSet.mock.calls[0][0]).toBe("keza:cal:v2:CDG:JFK:2024-07");
     });
 
     it("uses different cache keys for different routes", async () => {
@@ -259,7 +259,7 @@ describe("GET /api/calendar (comprehensive test suite)", () => {
       mockRedisSet.mockClear();
       mockRedisGet.mockResolvedValue(null);
       await GET(makeRequest("LHR", "LAX", "2024-06"));
-      expect(mockRedisSet.mock.calls[0][0]).toBe("keza:cal:LHR:LAX:2024-06");
+      expect(mockRedisSet.mock.calls[0][0]).toBe("keza:cal:v2:LHR:LAX:2024-06");
     });
   });
 
@@ -393,7 +393,7 @@ describe("GET /api/calendar (comprehensive test suite)", () => {
       mockRedisGet.mockResolvedValue(null);
       const res = await GET(makeRequest("CDG", "JFK", "2024-06"));
       expect(mockRedisSet).toHaveBeenCalledWith(
-        "keza:cal:CDG:JFK:2024-06",
+        "keza:cal:v2:CDG:JFK:2024-06",
         mockDays,
         { ex: 7200 }
       );
@@ -425,7 +425,7 @@ describe("GET /api/calendar (comprehensive test suite)", () => {
     it("uses correct cache key format including month", async () => {
       mockRedisGet.mockResolvedValue(null);
       await GET(makeRequest("CDG", "JFK", "2024-06"));
-      expect(mockRedisGet).toHaveBeenCalledWith("keza:cal:CDG:JFK:2024-06");
+      expect(mockRedisGet).toHaveBeenCalledWith("keza:cal:v2:CDG:JFK:2024-06");
     });
 
     it("cache key is sensitive to route changes", async () => {

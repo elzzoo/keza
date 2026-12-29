@@ -188,6 +188,9 @@ export async function fetchV3(
     if (!existing || f.price < existing.price) seen.set(key, f);
   }
 
+  const unknown = [...seen.values()].filter((f) => iataToAirline(f.airline) === null).map((f) => f.airline);
+  if (unknown.length > 0) logInfo(`[engine] v3 ${from}→${to} ${date}: fares dropped for unknown carriers ${unknown.join(",")}`);
+
   return Array.from(seen.values())
     .filter((f) => f.price >= MIN_REALISTIC_PRICE_USD)          // drop data artifacts
     .filter((f) => iataToAirline(f.airline) !== null)           // skip blacklisted/virtual carriers
@@ -383,6 +386,7 @@ export async function fetchV3Calendar(
   const json = (await res.json()) as {
     data?: Array<{
       price: number;
+      airline?: string;
       transfers?: number;
       duration?: number;
       departure_at?: string;
@@ -395,6 +399,8 @@ export async function fetchV3Calendar(
   for (const f of json.data) {
     const day = getTravelpayoutsDepartureDay(f.departure_at);
     if (!day) continue;
+    // A day must not advertise a fare that the search for that day would drop.
+    if (f.price < MIN_REALISTIC_PRICE_USD || (f.airline && iataToAirline(f.airline) === null)) continue;
     const existing = byDate.get(day);
     if (!existing || f.price < existing.price) {
       byDate.set(day, {
