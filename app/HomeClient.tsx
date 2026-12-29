@@ -29,6 +29,7 @@ import { trackRecentSearch } from "@/lib/analytics";
 import { clearHomeLocaleHandoff, readHomeLocaleHandoff, saveHomeLocaleHandoff } from "@/lib/homeLocaleHandoff";
 
 // Below-the-fold — lazy loaded to reduce initial JS bundle
+const NearbyFares         = dynamic(() => import("@/components/NearbyFares").then(m => m.NearbyFares), { ssr: false });
 const MultiDateCompare    = dynamic(() => import("@/components/MultiDateCompare").then(m => m.MultiDateCompare), { ssr: false });
 const HowItWorks          = dynamic(() => import("@/components/HowItWorks").then(m => m.HowItWorks), { ssr: false });
 const PromoBanner         = dynamic(() => import("@/components/PromoBanner").then(m => m.PromoBanner), { ssr: false });
@@ -344,6 +345,22 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
                 />
               </Suspense>
             </ErrorBoundary>
+            {hasSearched && !loading && !liveRefreshing && results.length === 0 && lastSearch && (
+              <NearbyFares
+                lang={lang}
+                formatPrice={formatPrice}
+                legs={[
+                  { from: lastSearch.from, to: lastSearch.to, date: lastSearch.date },
+                  ...(lastSearch.tripType === "roundtrip" && lastSearch.returnDate
+                    ? [{ from: lastSearch.to, to: lastSearch.from, date: lastSearch.returnDate }]
+                    : []),
+                ]}
+                onPick={(leg) => {
+                  searchFormRef.current?.searchOneWay(leg.from, leg.to, leg.date);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              />
+            )}
             {hasSearched && !loading && results.length > 0 && lastSearch && (
               <div className="mt-4">
                 <ErrorBoundary lang={lang}>

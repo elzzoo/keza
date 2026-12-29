@@ -40,6 +40,8 @@ interface Props {
 
 export interface SearchFormHandle {
   getDraft: () => SearchDraft;
+  /** Fill the form with a one-way trip and run the search. */
+  searchOneWay: (from: string, to: string, date: string) => void;
 }
 
 type TripType = "oneway" | "roundtrip";
@@ -83,8 +85,16 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
   const { state: onboardingState } = useOnboarding();
   const programsId = useId();
 
+  const [requestedRun, setRequestedRun] = useState(0);
   useImperativeHandle(ref, () => ({
     getDraft: () => ({ from, to, tripType, depDate, retDate, cabin, passengers, programs }),
+    searchOneWay: (origin, destination, date) => {
+      setFrom(origin);
+      setTo(destination);
+      setDepDate(date);
+      setTripType("oneway");
+      setRequestedRun((n) => n + 1);
+    },
   }), [from, to, tripType, depDate, retDate, cabin, passengers, programs]);
 
   // Preserve edits until an external route selection supplies a new airport.
@@ -274,6 +284,15 @@ export const SearchForm = forwardRef<SearchFormHandle, Props>(function SearchFor
   // Keep a stable ref so the cabin-change effect always calls the latest version
   const fetchResultsRef = useRef(fetchResults);
   useEffect(() => { fetchResultsRef.current = fetchResults; }, [fetchResults]);
+
+  // Runs after the form state requested by `searchOneWay` has been committed.
+  const cabinRef = useRef(cabin);
+  useEffect(() => { cabinRef.current = cabin; }, [cabin]);
+  useEffect(() => {
+    if (!requestedRun) return;
+    hasSearchedRef.current = true;
+    void fetchResultsRef.current(cabinRef.current);
+  }, [requestedRun]);
 
   const submit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
