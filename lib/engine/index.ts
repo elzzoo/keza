@@ -28,7 +28,7 @@ import { mergeProviderFlights, prependDirectTravelpayoutsFallback } from "./prov
 //  2. A post-processing fix is deployed that must invalidate stale results
 //  3. New field added to miles options or cost comparison
 // See keza-project skill for full rules.
-export const CACHE_VERSION = "v43"; // round-trip fares when one-way caches cannot be paired (28/12)
+export const CACHE_VERSION = "v44"; // easyJet and other carriers no longer dropped (29/12)
 
 // Older caches have no profile identity and can contain another user's optimization.
 export const CACHE_VERSION_FALLBACKS: readonly string[] = [];
