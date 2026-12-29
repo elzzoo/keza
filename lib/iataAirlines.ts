@@ -168,6 +168,8 @@ export const IATA_TO_AIRLINE: Record<string, string> = {
   G3: "GOL",
   AD: "Azul",
 
+  T5: "Turkmenistan Airlines",
+
   // ─── Duffel virtual codes ─────────────────────────────────────────────────
   // "ZZ" is Duffel's placeholder for multi-carrier or unidentified segments.
   // "YP" / "ZG" are Duffel internal codes with no public airline mapping.

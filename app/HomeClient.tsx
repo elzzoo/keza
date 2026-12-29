@@ -142,6 +142,8 @@ export function HomeClient({ defaultLang = "fr" }: HomeClientProps) {
 
   const handleSearchStart = useCallback((params: {from:string;to:string;date:string;cabin:string;tripType:"oneway"|"roundtrip"}) => {
     setLastSearch(params);
+    // Collapse the hero on the click itself: doing it when results land shifts the page.
+    setHasSearched(true);
     setResults([]); // Clear previous results immediately to prevent contamination
     setPartial(false);
     setLoading(true);
