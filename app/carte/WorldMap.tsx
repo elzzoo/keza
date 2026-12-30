@@ -133,11 +133,7 @@ export function WorldMap({ destinations, lang }: Props) {
                   fill="#1e2d3d"
                   stroke="#0d1117"
                   strokeWidth={0.5}
-                  style={{
-                    default: { outline: "none" },
-                    hover: { outline: "none", fill: "#1e3a5f" },
-                    pressed: { outline: "none" },
-                  }}
+                  className="outline-none hover:!fill-[#1e3a5f]"
                 />
               ))
             }

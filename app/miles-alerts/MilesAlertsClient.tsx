@@ -84,7 +84,7 @@ export function MilesAlertsClient({ initialLang = "fr" }: MilesAlertsClientProps
 
   // Kept when the first load fails, since the link is already gone from the address bar.
   const linkToken = useRef<string | null>(null);
-  const pendingLink = useRef<{ email: string | null; token: string }>();
+  const pendingLink = useRef<{ email: string | null; token: string } | undefined>(undefined);
 
   const loadAlerts = async (token: string) => {
     const res = await fetch("/api/miles-alerts", {
