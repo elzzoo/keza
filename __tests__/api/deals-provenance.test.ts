@@ -38,7 +38,7 @@ describe("deal provenance", () => {
   it("stores finite monthly supplier prices with provenance for the daily cache window", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
-      json: async () => ({ data: [{ price: Number.NaN }, { price: 680 }, { price: 700 }] }),
+      json: async () => ({ data: [{ value: Number.NaN }, { value: 680 }, { value: 700 }] }),
     });
 
     const response = await runDealsCron(new Request("http://localhost/api/cron/deals"));
@@ -55,10 +55,12 @@ describe("deal provenance", () => {
       }),
     ]));
     expect(mockFetch).toHaveBeenCalledTimes(10);
+    // Travelpayouts answers 401 to a Bearer header.
+    expect(mockFetch.mock.calls[0][1].headers).toEqual({ "X-Access-Token": "test-token" });
   });
 
   it("rejects the cron when the required deals cache write is not confirmed", async () => {
-    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ data: [{ price: 680 }] }) });
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ data: [{ value: 680 }] }) });
     mockRedisSet.mockImplementation(async (key: string) => key === DEALS_KEY ? null : "OK");
 
     const response = await runDealsCron(new Request("http://localhost/api/cron/deals"));

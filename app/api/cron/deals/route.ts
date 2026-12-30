@@ -40,11 +40,11 @@ async function fetchBestPrice(
     const url = `https://api.travelpayouts.com/v2/prices/month-matrix?currency=usd&origin=${from}&destination=${to}&show_to_affiliates=true&month=${month}`;
     const res = await fetch(url, {
       next: { revalidate: 0 },
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { "X-Access-Token": token },
     });
     if (!res.ok) return null;
-    const data = await res.json() as { data?: { price: number }[] };
-    const prices = data.data?.map((d) => d.price).filter((price) => Number.isFinite(price) && price > 50) ?? [];
+    const data = await res.json() as { data?: { value: number }[] };
+    const prices = data.data?.map((d) => d.value).filter((price) => Number.isFinite(price) && price > 50) ?? [];
     if (prices.length === 0) return null;
     return { price: Math.min(...prices), month, checkedAt: new Date().toISOString() };
   } catch {
