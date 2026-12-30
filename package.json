@@ -45,7 +45,12 @@
   },
   "overrides": {
     "d3-color": ">=3.1.0",
-    "glob": ">=10.4.6"
+    "glob": ">=10.4.6",
+    "effect": "^3.22.6",
+    "mysql2": "^3.27.0",
+    "inngest": {
+      "zod": "$zod"
+    }
   },
   "devDependencies": {
     "@next/bundle-analyzer": "^15.5.29",
