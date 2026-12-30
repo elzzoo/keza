@@ -3,7 +3,7 @@
 
 ## Priorités au 30/12
 
-Voir [l'audit 360](docs/audits/2026-12-30-audit-360.md) : C-01 à C-07 et C-10. Il remplace l'ordre du 28/12.
+Voir [l'audit 360](docs/audits/2026-12-30-audit-360.md) : C-01 à C-06 et C-10 à C-13 (C-07 fait le 30/12). Il remplace l'ordre du 28/12.
 
 ## Priorites au 28/12
 
