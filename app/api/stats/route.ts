@@ -11,17 +11,15 @@ export async function GET(req: NextRequest) {
   try {
     const today = new Date().toISOString().slice(0, 10);
 
-    const [searchesToday, activeAlerts, totalSaved] = await Promise.all([
+    const [searchesToday, activeAlerts] = await Promise.all([
       redis.get<number>(`keza:stats:searches:${today}`).catch(() => null),
       redis.scard("keza:alerts:routes").catch(() => null),
-      redis.get<number>("keza:stats:total_savings_usd").catch(() => null),
     ]);
 
     return NextResponse.json(
       {
         searches_today: Number(searchesToday ?? 0),
         active_alerts:  Number(activeAlerts  ?? 0),
-        total_saved_usd: Number(totalSaved   ?? 0),
       },
       {
         headers: {
@@ -32,7 +30,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     logError("[api/stats]", err);
     return NextResponse.json(
-      { searches_today: 0, active_alerts: 0, total_saved_usd: 0 },
+      { searches_today: 0, active_alerts: 0 },
       { headers: { "Cache-Control": "public, s-maxage=60" } }
     );
   }

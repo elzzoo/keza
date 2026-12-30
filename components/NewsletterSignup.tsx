@@ -51,8 +51,8 @@ export function NewsletterSignup({ lang, variant = "inline" }: Props) {
         </p>
         <p className="text-xs text-muted mt-1">
           {fr
-            ? "Consultez votre boîte mail — les deals arrivent dès la semaine prochaine."
-            : "Check your inbox — deals start arriving next week."}
+            ? "Votre adresse est enregistrée pour la lettre des deals."
+            : "Your address is saved for the deals newsletter."}
         </p>
       </Card>
     );

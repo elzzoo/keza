@@ -61,7 +61,7 @@ export function ConnexionClient({
         <div className="w-full max-w-sm space-y-6">
           <div className="text-center">
             <Link href={t.homeHref} className="text-2xl font-black text-primary">Xalifly</Link>
-            <p className="text-sm text-muted mt-2">{t.subtitle}</p>
+            <h1 className="text-sm text-muted mt-2">{t.subtitle}</h1>
           </div>
 
           <div className="bg-surface border border-border rounded-2xl p-6 space-y-3">
