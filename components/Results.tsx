@@ -447,7 +447,7 @@ export function Results({ results: allResults, loading, lang, onBack, partial, l
               {lang === "fr" ? "Mise à jour…" : "Updating…"}
             </span>
           ) : lastUpdatedAt ? (
-            <span className="text-[10px] text-muted/60">
+            <span className="text-[10px] text-muted">
               {lang === "fr"
                 ? `Mis à jour à ${lastUpdatedAt.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`
                 : `Updated at ${lastUpdatedAt.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}`}

@@ -446,12 +446,12 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
               <div className="font-black tabular-nums text-base text-sky-400">
                 ~{fmt(cashCost)}
               </div>
-              <div className="text-[9px] text-muted/60 mt-0.5">
+              <div className="text-[9px] text-muted mt-0.5">
                 – {fmt(Math.round(cashCost * 1.3))}
               </div>
             </>
           ) : cashCost === 0 ? (
-            <div className="text-[10px] text-muted/60 leading-tight mt-1">
+            <div className="text-[10px] text-muted leading-tight mt-1">
               {fr ? "Disponible via miles uniquement" : "Miles-only option"}
             </div>
           ) : (
@@ -563,7 +563,7 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
                   {fr ? display.fr : display.en}
                 </span>
                 {rating === "excellent" && (
-                  <span className="text-[9px] text-muted/60">
+                  <span className="text-[9px] text-muted">
                     ({fr ? `${(achieved / bestOption.valuePerMile).toFixed(1)}× valeur marché` : `${(achieved / bestOption.valuePerMile).toFixed(1)}× market rate`})
                   </span>
                 )}
@@ -588,7 +588,7 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
       {/* BUSINESS MODE — program chips */}
       {isBusinessMode && alternatives.length > 0 && (
         <div className="px-5 py-2.5 border-t border-border">
-          <div className="text-[9px] text-muted/60 uppercase tracking-widest mb-2">
+          <div className="text-[9px] text-muted uppercase tracking-widest mb-2">
             {fr ? "Autres programmes" : "Other programs"}
           </div>
           <div className="flex flex-wrap gap-2 items-center">

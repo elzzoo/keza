@@ -68,7 +68,7 @@ export function Footer({ lang }: Props) {
           <div className="flex items-center gap-4">
             <a href={l.legal} className="hover:text-muted transition-colors">{lang === "fr" ? "Mentions légales" : "Legal"}</a>
             <a href={l.privacy} className="hover:text-muted transition-colors">{lang === "fr" ? "Confidentialité" : "Privacy"}</a>
-            <a href={l.business} className="hover:text-muted transition-colors font-semibold text-primary/70 hover:text-primary">{lang === "fr" ? "Pour les entreprises" : "For Business"}</a>
+            <a href={l.business} className="hover:text-muted transition-colors font-semibold text-primary hover:text-primary/80">{lang === "fr" ? "Pour les entreprises" : "For Business"}</a>
           </div>
         </div>
       </div>

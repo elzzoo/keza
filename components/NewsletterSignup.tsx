@@ -148,7 +148,7 @@ export function NewsletterSignup({ lang, variant = "inline" }: Props) {
         </FieldMessage>
       )}
 
-      <p className="text-[10px] text-muted/60">
+      <p className="text-[10px] text-muted">
         {fr
           ? "Pas de spam. Désinscription en 1 clic."
           : "No spam. Unsubscribe in one click."}

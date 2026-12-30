@@ -79,7 +79,7 @@ export function CheapestRouteBanner({ lang, onDealClick, formatPrice }: Props) {
 
         {/* Price */}
         <div className="flex-shrink-0 text-right">
-          <div className="text-xs text-muted/60">{t.from}</div>
+          <div className="text-xs text-muted">{t.from}</div>
           <div className="font-black text-success text-lg leading-tight">
             {fmt(deal.cashPrice)}
           </div>

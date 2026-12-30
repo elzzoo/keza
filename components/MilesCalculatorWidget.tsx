@@ -64,7 +64,7 @@ export function MilesCalculatorWidget({ lang }: Props) {
 
       <a
         href={calculatorPath}
-        className="mt-3 block text-xs text-primary/70 hover:text-primary transition-colors"
+        className="mt-3 block text-xs text-primary hover:text-primary/80 transition-colors"
       >
         {t.detail}
       </a>
