@@ -94,7 +94,7 @@ export function Header({ lang, onLangChange }: Props) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 ml-auto flex-shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 ml-auto flex-shrink-0">
           <span
             title={qualityBadgeTitle}
             aria-label={qualityBadgeTitle}
@@ -130,7 +130,7 @@ export function Header({ lang, onLangChange }: Props) {
           <Link
             href={lang === "en" ? "/en/profile" : "/profil"}
             title={lang === "en" ? "My profile" : "Mon profil"}
-            className="w-8 h-8 flex items-center justify-center rounded-lg border border-border bg-surface-2 text-muted hover:text-fg hover:border-primary/40 transition-all"
+            className="hidden sm:flex w-8 h-8 items-center justify-center rounded-lg border border-border bg-surface-2 text-muted hover:text-fg hover:border-primary/40 transition-all"
             aria-label={lang === "en" ? "My profile" : "Mon profil"}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

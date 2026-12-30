@@ -12,18 +12,16 @@ interface Props {
 
 const L = {
   fr: {
-    label: "Meilleur deal maintenant",
+    label: "Valeur miles à vérifier",
     miles: "miles",
     cta: "Rechercher ce vol →",
     value: (cpp: string) => `${cpp}¢ par mile`,
-    saving: (pct: number) => `${pct}% moins cher en miles`,
   },
   en: {
-    label: "Best deal right now",
+    label: "Miles value to check",
     miles: "miles",
     cta: "Search this flight →",
     value: (cpp: string) => `${cpp}¢ per mile`,
-    saving: (pct: number) => `${pct}% cheaper with miles`,
   },
 };
 
@@ -45,7 +43,6 @@ export function DealSpotlight({ lang, onDealClick }: Props) {
     );
   }
 
-  const savingPct = Math.round((1 - (deal.milesRequired * deal.ratio / 100) / deal.cashPrice) * 100);
   const cpp = deal.ratio.toFixed(1);
 
   return (
@@ -86,16 +83,13 @@ export function DealSpotlight({ lang, onDealClick }: Props) {
 
         {/* Price comparison */}
         <div className="flex-shrink-0 text-right">
-          <div className="text-xs text-muted line-through">
+          <div className="text-xs text-muted">
             {formatUsdAmount(deal.cashPrice, currency, exchangeRates)}
           </div>
           <div className="font-black text-amber-700 dark:text-amber-400 text-lg leading-tight">
             {deal.milesRequired.toLocaleString()}
             <span className="text-xs font-normal text-muted ml-0.5">pts</span>
           </div>
-          {savingPct > 0 && (
-            <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">-{savingPct}%</div>
-          )}
         </div>
 
         {/* Arrow */}

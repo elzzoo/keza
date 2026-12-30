@@ -171,4 +171,21 @@ describe("DealsStrip", () => {
     const source = readFileSync(path.join(process.cwd(), "components/DealsStrip.tsx"), "utf8");
     expect(source).not.toMatch(/[💰✈]/u);
   });
+
+  it("never shows static example fares as current deals", async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      json: async () => ({
+        source: "fallback",
+        deals: [{
+          from: "DSS", to: "CDG", fromFlag: "🇸🇳", toFlag: "🇫🇷", program: "Flying Blue",
+          recommendation: "USE_MILES", multiplier: "×1.9", cashPrice: 680, cashSource: "static-example",
+        }],
+      }),
+    });
+
+    const { container } = render(<DealsStrip lang="en" />);
+
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    expect(screen.queryByText("$680")).not.toBeInTheDocument();
+  });
 });

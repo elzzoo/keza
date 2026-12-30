@@ -11,16 +11,16 @@ interface Props {
 
 const L = {
   fr: {
-    label:  "Vol du jour",
+    label:  "Repère du mois",
     from:   "à partir de",
     cta:    "Voir ce vol →",
-    cash:   "meilleur prix cash",
+    cash:   "prix cash indicatif",
   },
   en: {
-    label:  "Flight of the day",
+    label:  "Monthly low",
     from:   "from",
     cta:    "See this flight →",
-    cash:   "best cash price",
+    cash:   "indicative cash price",
   },
 };
 

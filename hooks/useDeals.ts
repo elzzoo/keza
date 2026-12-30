@@ -27,7 +27,8 @@ function loadDeals(): Promise<LiveDeal[]> {
     fetchPromise = fetch("/api/deals")
       .then((r) => r.json())
       .then((data: DealsResponse) => {
-        cachedDeals = data.deals ?? [];
+        // Static examples are not fares: the home widgets present deals as current ones.
+        cachedDeals = (data.deals ?? []).filter((deal) => deal.cashSource !== "static-example");
         return cachedDeals;
       })
       .catch((err) => {
