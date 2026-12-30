@@ -1,5 +1,6 @@
 "use client";
 
+import { IllustrativeNotice } from "@/components/IllustrativeNotice";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import Link from "next/link";
@@ -200,6 +201,8 @@ export function ComparateurClient({ initialLang = "fr" }: { initialLang?: "fr" |
         {/* Hero badges + table */}
         {selected.length > 0 && (
           <>
+            <IllustrativeNotice lang={lang} />
+
             {/* Hero badges */}
             <div className={`grid ${gridCols} gap-3 mb-6`}>
               {selected.map(({ dest, cpm, recommendation }) => {

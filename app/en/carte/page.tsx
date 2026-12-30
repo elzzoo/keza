@@ -1,4 +1,5 @@
 // app/en/carte/page.tsx
+import { IllustrativeNotice } from "@/components/IllustrativeNotice";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DESTINATIONS } from "@/data/destinations";
@@ -60,17 +61,6 @@ const DESTINATIONS_WITH_REC: DestinationWithRec[] = DESTINATIONS.map((d) => {
   return { ...d, recommendation: classifyDeal(cpm), cpm };
 });
 
-// Stats for display
-const MILES_COUNT = DESTINATIONS_WITH_REC.filter(
-  (d) => d.recommendation === "USE_MILES"
-).length;
-const NEUTRAL_COUNT = DESTINATIONS_WITH_REC.filter(
-  (d) => d.recommendation === "NEUTRAL"
-).length;
-const CASH_COUNT = DESTINATIONS_WITH_REC.filter(
-  (d) => d.recommendation === "USE_CASH"
-).length;
-
 export default function EnCartePage() {
   return (
     <div className="min-h-screen bg-bg flex flex-col">
@@ -95,6 +85,8 @@ export default function EnCartePage() {
           </p>
         </div>
 
+        <IllustrativeNotice lang="en" />
+
         {/* Map */}
         <ErrorBoundary lang="en" fallback={
           <div className="bg-surface rounded-2xl border border-border p-8 flex flex-col items-center gap-4 text-center min-h-96">
@@ -109,22 +101,6 @@ export default function EnCartePage() {
         }>
           <WorldMapDynamic destinations={DESTINATIONS_WITH_REC} lang="en" />
         </ErrorBoundary>
-
-        {/* Stats bar */}
-        <div className="grid grid-cols-3 gap-3 mt-6">
-          <div className="bg-surface border border-border rounded-xl p-4 text-center">
-            <div className="text-2xl font-black text-primary">{MILES_COUNT}</div>
-            <div className="text-[11px] text-muted mt-0.5">Miles win</div>
-          </div>
-          <div className="bg-surface border border-border rounded-xl p-4 text-center">
-            <div className="text-2xl font-black text-success">{NEUTRAL_COUNT}</div>
-            <div className="text-[11px] text-muted mt-0.5">If you have miles</div>
-          </div>
-          <div className="bg-surface border border-border rounded-xl p-4 text-center">
-            <div className="text-2xl font-black text-warning">{CASH_COUNT}</div>
-            <div className="text-[11px] text-muted mt-0.5">Cash wins</div>
-          </div>
-        </div>
 
         {/* CTA back to search */}
         <div className="mt-6 text-center">

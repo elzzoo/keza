@@ -1,5 +1,6 @@
 "use client";
 
+import { IllustrativeNotice } from "@/components/IllustrativeNotice";
 import { tripDateKey } from "@/lib/awardSeenStore";
 import { useEffect, useState, useMemo, useRef } from "react";
 import Link from "next/link";
@@ -232,6 +233,8 @@ export function DestinationPageClient({ dest, cpm, recommendation, history, init
             }
           </p>
         </div>
+
+        <IllustrativeNotice lang={lang} />
 
         {/* Deal card */}
         <div className="bg-surface border border-border rounded-2xl p-4 mb-6">

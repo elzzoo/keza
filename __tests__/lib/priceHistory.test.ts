@@ -23,15 +23,9 @@ describe("getMonthlyPrices", () => {
     });
   });
 
-  it("price for CDG January ≈ cashEstimateUsd * europe[0] within ±6% per-destination jitter", () => {
+  it("price for CDG January is the estimate times the regional season, with no noise", () => {
     const history = getMonthlyPrices(CDG);
-    const janMultiplier = REGIONAL_SEASONALITY["europe"][0]; // 0.82
-    const base = CDG.cashEstimateUsd * janMultiplier;
-    // A deterministic ±6% jitter (seeded by IATA code) is applied on top of the
-    // regional curve so destinations sharing a region don't render identical
-    // monthly price charts. See lib/priceHistory.ts hashUnit().
-    expect(history.monthlyPrices[0].price).toBeGreaterThanOrEqual(Math.round(base * 0.94));
-    expect(history.monthlyPrices[0].price).toBeLessThanOrEqual(Math.round(base * 1.06));
+    expect(history.monthlyPrices[0].price).toBe(Math.round(CDG.cashEstimateUsd * REGIONAL_SEASONALITY["europe"][0]));
   });
 
   it("is deterministic — same destination always yields the same curve", () => {
@@ -40,16 +34,9 @@ describe("getMonthlyPrices", () => {
     expect(a.monthlyPrices.map((m) => m.price)).toEqual(b.monthlyPrices.map((m) => m.price));
   });
 
-  it("two destinations in the same region do not render an identical curve", () => {
-    const sameRegionPair = DESTINATIONS.filter((d) => d.region === CDG.region && d.iata !== CDG.iata);
-    expect(sameRegionPair.length).toBeGreaterThan(0);
-    const other = getMonthlyPrices(sameRegionPair[0]);
-    const cdgPrices = getMonthlyPrices(CDG).monthlyPrices.map((m) => m.price);
-    const otherPrices = other.monthlyPrices.map((m) => m.price);
-    // Normalize both to their January value so we compare *shape*, not absolute price level
-    const cdgShape = cdgPrices.map((p) => p / cdgPrices[0]);
-    const otherShape = otherPrices.map((p) => p / otherPrices[0]);
-    expect(cdgShape).not.toEqual(otherShape);
+  it("destinations in one region share the season, so best months are not invented", () => {
+    const other = DESTINATIONS.find((d) => d.region === CDG.region && d.iata !== CDG.iata)!;
+    expect(getMonthlyPrices(other).bestMonths).toEqual(getMonthlyPrices(CDG).bestMonths);
   });
 
   it("bestMonths contains only months with price <= percentile 33", () => {

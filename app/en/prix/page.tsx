@@ -1,4 +1,5 @@
 // app/en/prix/page.tsx
+import { IllustrativeNotice } from "@/components/IllustrativeNotice";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -113,6 +114,7 @@ export default function EnPrixPage() {
           </div>
         ) : (
           <>
+            <IllustrativeNotice lang="en" />
             {/* Interactive chart - lazy loaded with Suspense boundary */}
             <Suspense fallback={<CalendarSkeleton />}>
               <PriceChart

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IllustrativeNotice } from "@/components/IllustrativeNotice";
 import Link from "next/link";
 import { Suspense } from "react";
 import dynamic from "next/dynamic";
@@ -38,17 +39,17 @@ function SearchFlightIcon({ className = "h-4 w-4" }: { className?: string }) {
 export const metadata: Metadata = {
   title: "Meilleur moment pour voyager | Xalifly",
   description:
-    "Découvrez le meilleur mois pour voyager vers 24 destinations depuis Dakar — prix cash et recommandation miles estimés mois par mois.",
+    `Découvrez le meilleur mois pour voyager vers ${DESTINATIONS.length} destinations depuis Dakar — prix cash et recommandation miles estimés mois par mois.`,
   openGraph: {
     title: "Meilleur moment pour voyager | Xalifly",
     description:
-      "24 destinations · prix estimés mois par mois · miles vs cash recalculé chaque mois.",
+      `${DESTINATIONS.length} destinations · prix estimés mois par mois · miles vs cash recalculé chaque mois.`,
     url: `${SITE_URL}/prix`,
   },
   twitter: {
     card: "summary_large_image",
     title: "Meilleur moment pour voyager | Xalifly",
-    description: "24 destinations · prix estimés mois par mois · miles vs cash recalculé chaque mois.",
+    description: `${DESTINATIONS.length} destinations · prix estimés mois par mois · miles vs cash recalculé chaque mois.`,
   },
   alternates: {
     canonical: `${SITE_URL}/prix`,
@@ -115,6 +116,7 @@ export default function PrixPage() {
           </div>
         ) : (
           <>
+            <IllustrativeNotice lang="fr" />
             {/* Interactive chart - lazy loaded with Suspense boundary */}
             <Suspense fallback={<CalendarSkeleton />}>
               <PriceChart

@@ -87,14 +87,13 @@ export default async function EnDestinationPage({ params }: Props) {
       worstMonths: [6],
     };
   }
-  const priceUsd = Math.round(dest.cashEstimateUsd);
   const city = destinationCity(dest, "en");
 
   const schema = {
     "@context": "https://schema.org",
     "@type": "TravelAction",
     name: `Dakar to ${city} flights — Cash or Miles?`,
-    description: `Compare cash fares (~$${priceUsd}) versus ${dest.milesEstimate.toLocaleString("en-US")} miles for a Dakar (DSS) to ${city} (${dest.iata}) flight.`,
+    description: `Compare cash and miles for a Dakar (DSS) to ${city} (${dest.iata}) flight.`,
     fromLocation: {
       "@type": "Airport",
       name: "Blaise Diagne International Airport",
@@ -104,11 +103,6 @@ export default async function EnDestinationPage({ params }: Props) {
       "@type": "Airport",
       name: city,
       iataCode: dest.iata,
-    },
-    offers: {
-      "@type": "Offer",
-      price: priceUsd,
-      priceCurrency: "USD",
     },
   };
 

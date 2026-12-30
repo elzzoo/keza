@@ -1,4 +1,5 @@
 // app/carte/page.tsx
+import { IllustrativeNotice } from "@/components/IllustrativeNotice";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DESTINATIONS } from "@/data/destinations";
@@ -31,16 +32,16 @@ function SearchFlightIcon({ className = "h-4 w-4" }: { className?: string }) {
 export const metadata: Metadata = {
   title: "Carte des destinations miles | Xalifly",
   description:
-    "Explorez 24 destinations en avion — carte interactive cash vs miles. Trouvez où vos points valent le plus.",
+    `Explorez ${DESTINATIONS.length} destinations en avion — carte interactive cash vs miles. Trouvez où vos points valent le plus.`,
   openGraph: {
     title: "Carte des destinations miles | Xalifly",
-    description: "24 destinations sur une carte interactive. Points colorés par recommandation Xalifly : miles gagnent, cash gagne.",
+    description: `${DESTINATIONS.length} destinations sur une carte interactive. Points colorés par recommandation Xalifly : miles gagnent, cash gagne.`,
     url: `${SITE_URL}/carte`,
   },
   twitter: {
     card: "summary_large_image",
     title: "Carte des destinations miles | Xalifly",
-    description: "24 destinations sur une carte interactive. Points colorés par recommandation Xalifly.",
+    description: `${DESTINATIONS.length} destinations sur une carte interactive. Points colorés par recommandation Xalifly.`,
   },
   alternates: {
     canonical: `${SITE_URL}/carte`,
@@ -57,17 +58,6 @@ const DESTINATIONS_WITH_REC: DestinationWithRec[] = DESTINATIONS.map((d) => {
   const cpm = computeDealRatio(d.cashEstimateUsd, d.milesEstimate);
   return { ...d, recommendation: classifyDeal(cpm), cpm };
 });
-
-// Stats for display
-const MILES_COUNT = DESTINATIONS_WITH_REC.filter(
-  (d) => d.recommendation === "USE_MILES"
-).length;
-const NEUTRAL_COUNT = DESTINATIONS_WITH_REC.filter(
-  (d) => d.recommendation === "NEUTRAL"
-).length;
-const CASH_COUNT = DESTINATIONS_WITH_REC.filter(
-  (d) => d.recommendation === "USE_CASH"
-).length;
 
 export default function CartePage() {
   return (
@@ -93,6 +83,8 @@ export default function CartePage() {
           </p>
         </div>
 
+        <IllustrativeNotice lang="fr" />
+
         {/* Map - wrapped in error boundary to catch any rendering errors */}
         <ErrorBoundary lang="fr" fallback={
           <div className="bg-surface rounded-2xl border border-border p-8 flex flex-col items-center gap-4 text-center min-h-96">
@@ -107,22 +99,6 @@ export default function CartePage() {
         }>
           <WorldMapClient destinations={DESTINATIONS_WITH_REC} lang="fr" />
         </ErrorBoundary>
-
-        {/* Stats bar */}
-        <div className="grid grid-cols-3 gap-3 mt-6">
-          <div className="bg-surface border border-border rounded-xl p-4 text-center">
-            <div className="text-2xl font-black text-primary">{MILES_COUNT}</div>
-            <div className="text-[11px] text-muted mt-0.5">Miles gagnent</div>
-          </div>
-          <div className="bg-surface border border-border rounded-xl p-4 text-center">
-            <div className="text-2xl font-black text-success">{NEUTRAL_COUNT}</div>
-            <div className="text-[11px] text-muted mt-0.5">Si vous avez les miles</div>
-          </div>
-          <div className="bg-surface border border-border rounded-xl p-4 text-center">
-            <div className="text-2xl font-black text-warning">{CASH_COUNT}</div>
-            <div className="text-[11px] text-muted mt-0.5">Cash gagne</div>
-          </div>
-        </div>
 
         {/* CTA back to search */}
         <div className="mt-6 text-center">

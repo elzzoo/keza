@@ -121,7 +121,7 @@ export default async function Image({ params }: Props) {
               {milesFormatted} pts
             </span>
             <span style={{ color: "#4b5563", fontSize: 18 }}>·</span>
-            <span style={{ color: "#a5b4fc", fontSize: 22 }}>~{priceEur}€</span>
+            <span style={{ color: "#a5b4fc", fontSize: 22 }}>{"repère ~" + priceEur + "€"}</span>
             <div
               style={{
                 display: "flex",

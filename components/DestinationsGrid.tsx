@@ -1,5 +1,6 @@
 "use client";
 
+import { IllustrativeNotice } from "@/components/IllustrativeNotice";
 import { useEffect, useState, useMemo } from "react";
 import { DESTINATIONS, type Destination, type Region } from "@/data/destinations";
 import { trackDestinationClick } from "@/lib/analytics";
@@ -24,8 +25,8 @@ const FILTERS: { key: Filter; labelFr: string; labelEn: string }[] = [
 ];
 
 const L = {
-  fr: { title: "Destinations à explorer", seeAll: "Voir tout →", from: "dès", pts: "pts" },
-  en: { title: "Destinations to explore", seeAll: "See all →",   from: "from", pts: "pts" },
+  fr: { title: "Destinations à explorer", seeAll: "Voir tout →", from: "repère", pts: "pts" },
+  en: { title: "Destinations to explore", seeAll: "See all →",   from: "ref.", pts: "pts" },
 };
 
 const photoCache = new Map<string, string | null>();
@@ -142,6 +143,8 @@ export function DestinationsGrid({ lang, onSelect }: Props) {
         <h2 className="text-sm font-black text-fg">{t.title}</h2>
         <a href={mapPath} className="text-xs text-primary font-semibold hover:text-primary/80 transition-colors">{t.seeAll}</a>
       </div>
+
+      <IllustrativeNotice lang={lang} />
 
       {/* Filters */}
       <div className="flex gap-2 overflow-x-auto pb-2 mb-4 scrollbar-none -mx-4 px-4">
