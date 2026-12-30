@@ -163,6 +163,7 @@ export function MilesAlertModal({
               {t.email}
             </label>
             <input
+              aria-label="E-mail"
               type="email"
               required
               value={email}
@@ -183,6 +184,7 @@ export function MilesAlertModal({
               </span>
             </div>
             <input
+              aria-label={lang === "fr" ? "Seuil en cents par mile" : "Threshold in cents per mile"}
               type="range"
               min="0.1"
               max="10"

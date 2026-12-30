@@ -199,3 +199,14 @@ export function iataToAirline(code: string): string | null {
 export function iataToAirlineOrCode(code: string): string {
   return iataToAirline(code) ?? code.toUpperCase();
 }
+
+/** Carriers whose basic fare usually sells checked (often cabin) baggage separately. */
+export const LOW_COST_AIRLINES: ReadonlySet<string> = new Set([
+  "Transavia", "Transavia France", "Air Arabia Maroc", "Vueling", "Ajet", "Ryanair",
+  "Wizz Air", "Wizz Air Abu Dhabi", "Wizz Air Malta", "Pegasus Airlines", "Volotea",
+  "easyJet", "Norwegian", "Norse Atlantic", "Eurowings", "Jet2", "French Bee",
+  "flynas", "flyadeal", "SalamAir", "IndiGo", "SpiceJet", "Air India Express",
+  "AirAsia", "AirAsia X", "Scoot", "VietJet Air", "Cebu Pacific", "Peach",
+  "Spring Airlines", "Jetstar", "Frontier", "Spirit", "Sun Country", "Allegiant",
+  "Flair Airlines", "Volaris", "Viva",
+]);

@@ -401,6 +401,7 @@ export function ProClient({
             <form onSubmit={handleCheckout} className="space-y-2">
               <div>
                 <input
+                  aria-label="E-mail"
                   type="email"
                   value={email}
                   onChange={(e) => handleEmailChange(e.target.value)}

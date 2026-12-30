@@ -62,6 +62,7 @@ export function NewsletterSignup({ lang, variant = "inline" }: Props) {
     return (
       <form onSubmit={submit} className="flex items-center gap-2">
         <input
+          aria-label="E-mail"
           type="email"
           value={email}
           onChange={e => setEmail(e.target.value)}
@@ -116,6 +117,7 @@ export function NewsletterSignup({ lang, variant = "inline" }: Props) {
 
       <form onSubmit={submit} className="flex flex-col sm:flex-row gap-2">
         <input
+          aria-label="E-mail"
           type="email"
           value={email}
           onChange={e => setEmail(e.target.value)}

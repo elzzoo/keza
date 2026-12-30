@@ -332,3 +332,13 @@ it("exposes every calculated acquisition method on a cash-winning itinerary", ()
   expect(screen.getByText("Achat de miles · Flying Blue")).toBeVisible();
   expect(screen.queryByText("Transfert de points · Amex MR")).not.toBeInTheDocument();
 });
+
+it("warns that a low-cost fare may not include baggage", () => {
+  render(<FlightCard flight={{ ...baseFlight, airlines: ["easyJet"] }} lang="fr" />);
+  expect(screen.getByText("easyJet : compagnie à bas coût, bagages souvent en supplément.")).toBeInTheDocument();
+});
+
+it("adds no baggage warning for a full-service airline", () => {
+  render(<FlightCard flight={baseFlight} lang="en" />);
+  expect(screen.queryByText(/low-cost airline/)).not.toBeInTheDocument();
+});

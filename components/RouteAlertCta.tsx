@@ -149,6 +149,7 @@ export function RouteAlertCta({ from, to, fromCity, toCity, lang }: Props) {
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input
+            aria-label="E-mail"
             type="email"
             required
             placeholder={fr ? "vous@exemple.com" : "your@email.com"}
@@ -159,6 +160,7 @@ export function RouteAlertCta({ from, to, fromCity, toCity, lang }: Props) {
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm font-semibold">$</span>
             <input
+              aria-label={fr ? "Prix cible en dollars" : "Target price in dollars"}
               type="number"
               required
               min={1}

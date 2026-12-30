@@ -84,6 +84,7 @@ export function SeatAlertForm({ lang = "en", onSuccess, onError }: SeatAlertForm
       <div>
         <label className="block text-sm font-medium mb-1">{fr ? "Tarif estimé maximal (USD)" : "Max estimated fare (USD)"}</label>
         <input
+          aria-label={fr ? "Tarif estimé maximal en dollars" : "Max estimated fare in dollars"}
           type="number"
           value={minPrice}
           onChange={(e) => setMinPrice(e.target.value)}

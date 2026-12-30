@@ -377,6 +377,7 @@ export function AlertesClient({ initialLang = "fr" }: { initialLang?: "fr" | "en
         {/* Email form */}
         <form onSubmit={handleFetch} className="flex gap-2 mt-4 mb-8">
           <input
+            aria-label="E-mail"
             type="email"
             required
             value={email}

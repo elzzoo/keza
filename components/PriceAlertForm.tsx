@@ -319,6 +319,7 @@ export function PriceAlertForm({ from, to, cabin, currentPrice, lang, formatPric
           <span>{t.target}</span>
           <span className="text-muted/60">$</span>
           <input
+            aria-label={lang === "fr" ? "Prix cible en dollars" : "Target price in dollars"}
             type="number"
             min={1}
             max={Math.round(currentPrice * 0.99)}
@@ -372,6 +373,7 @@ export function PriceAlertForm({ from, to, cabin, currentPrice, lang, formatPric
       {/* Email input + submit */}
       <div className="flex gap-2">
         <input
+          aria-label="E-mail"
           type="email"
           required
           value={email}

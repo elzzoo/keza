@@ -59,6 +59,7 @@ export function BalanceSliders({ onNext, onSkip }: Props) {
               </span>
             </div>
             <input
+              aria-label={program}
               type="range"
               min="0"
               max="500000"

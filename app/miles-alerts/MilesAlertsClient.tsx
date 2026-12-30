@@ -241,6 +241,7 @@ export function MilesAlertsClient({ initialLang = "fr" }: MilesAlertsClientProps
           <form onSubmit={handleSearch} className="bg-surface border border-border rounded-2xl p-5">
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
+                aria-label="E-mail"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

@@ -81,6 +81,7 @@ function ProgramRow({
           </span>
         )}
         <input
+          aria-label={name}
           type="number"
           min={0}
           step={1000}
@@ -121,6 +122,7 @@ function BankRow({
           </span>
         )}
         <input
+          aria-label={label}
           type="number"
           min={0}
           step={1000}

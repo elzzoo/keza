@@ -162,6 +162,7 @@ export function UpgradeModal({ lang, onClose, prefillEmail = "" }: Props) {
         <div className="px-6 pb-6 pt-3 border-t border-border space-y-3">
           <form onSubmit={handleUpgrade} className="space-y-2">
             <input
+              aria-label="E-mail"
               type="email"
               required
               value={email}

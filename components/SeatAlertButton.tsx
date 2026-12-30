@@ -165,6 +165,7 @@ export function SeatAlertButton({ from, to, cabin, currentPrice, lang }: SeatAle
                     {fr ? "Email" : "Email"}
                   </label>
                   <input
+                    aria-label="E-mail"
                     type="email"
                     required
                     value={email}
@@ -189,6 +190,7 @@ export function SeatAlertButton({ from, to, cabin, currentPrice, lang }: SeatAle
                   <div className="flex items-center gap-2">
                     <span className="text-muted">$</span>
                     <input
+                      aria-label={fr ? "Prix maximal en dollars" : "Maximum price in dollars"}
                       type="number"
                       required
                       min="1"

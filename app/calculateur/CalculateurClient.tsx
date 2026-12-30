@@ -24,6 +24,7 @@ export function CalculateurClient({ programs, forexRate, lang = "fr", asOfDate }
           {lang === "en" ? "Number of miles" : "Nombre de miles"}
         </label>
         <input
+          aria-label={lang === "fr" ? "Nombre de miles" : "Number of miles"}
           type="range" min={1000} max={500000} step={1000}
           value={miles}
           onChange={(e) => setMiles(parseInt(e.target.value, 10))}

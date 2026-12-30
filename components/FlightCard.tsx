@@ -1,6 +1,7 @@
 "use client";
 
 import clsx from "clsx";
+import { LOW_COST_AIRLINES } from "@/lib/iataAirlines";
 import { deferBrowserRead } from "@/lib/deferBrowserRead";
 import { useState, useEffect, useCallback, memo } from "react";
 import type { FlightResult } from "@/lib/engine";
@@ -237,6 +238,8 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
     .filter((a, i, arr) => arr.indexOf(a) === i)
     .filter(Boolean)
     .filter(a => !(a.length === 2 && /^[A-Z]{2}$/.test(a)));  // hide unresolved 2-letter IATA codes
+
+  const lowCost = airlines.filter(a => LOW_COST_AIRLINES.has(a));
 
   // Confidence badge for the miles estimate
   const confidence = bestOption?.confidence ?? "LOW";
@@ -624,6 +627,13 @@ export const FlightCard = memo(function FlightCard({ flight, lang, formatPrice, 
               {a}
             </span>
           ))}
+          {lowCost.length > 0 && (
+            <p className="w-full text-[10px] text-muted">
+              {fr
+                ? `${lowCost.join(", ")} : compagnie à bas coût, bagages souvent en supplément.`
+                : `${lowCost.join(", ")}: low-cost airline, baggage often costs extra.`}
+            </p>
+          )}
         </div>
       )}
 

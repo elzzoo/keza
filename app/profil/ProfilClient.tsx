@@ -573,6 +573,7 @@ export function ProfilClient({ lang = "fr" }: { lang?: "fr" | "en" }) {
                   ))}
                 </select>
                 <input
+                  aria-label={lang === "fr" ? "Solde" : "Balance"}
                   type="text"
                   inputMode="numeric"
                   placeholder="Miles"
@@ -630,6 +631,7 @@ export function ProfilClient({ lang = "fr" }: { lang?: "fr" | "en" }) {
                   ))}
                 </select>
                 <input
+                  aria-label={lang === "fr" ? "Solde" : "Balance"}
                   type="text"
                   inputMode="numeric"
                   placeholder="Points"
