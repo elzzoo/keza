@@ -160,11 +160,11 @@ function RecentSearchRow({ search, lang }: { search: RecentSearch; lang: "fr" | 
 
 // ─── Main component ────────────────────────────────────────────────────────────
 
-export function PortefeuilleClient() {
+export function PortefeuilleClient({ initialLang = "fr" }: { initialLang?: "fr" | "en" }) {
   const { profile, isLoaded, setBalances, setBankPoints } = useProfile();
   const { isActive: hasProAccess, daysLeft, loading } = useProAccess();
   const { data: session } = useSession();
-  const [lang, setLang] = useState<"fr" | "en">("fr");
+  const [lang, setLang] = useState<"fr" | "en">(initialLang);
   const [showOtherPrograms, setShowOtherPrograms] = useState(false);
 
   // ── Derived values ──────────────────────────────────────────────────────────

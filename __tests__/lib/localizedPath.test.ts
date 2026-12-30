@@ -28,3 +28,8 @@ describe("localizedPath", () => {
     expect(localizedPath("/deals", "fr")).toBe("/deals");
   });
 });
+
+it("maps the wallet page to its English address and back", () => {
+  expect(localizedPath("/portefeuille", "en")).toBe("/en/wallet");
+  expect(localizedPath("/en/wallet", "fr")).toBe("/portefeuille");
+});

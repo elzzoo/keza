@@ -7,6 +7,7 @@ const FR_TO_EN: Record<string, string> = {
   "/compte": "/en/profile",
   "/tarifs-speciaux": "/en/special-fares",
   "/astuces": "/en/savings-tools",
+  "/portefeuille": "/en/wallet",
 };
 
 const EN_TO_FR: Record<string, string> = {
@@ -15,6 +16,7 @@ const EN_TO_FR: Record<string, string> = {
   "/en/profile": "/profil",
   "/en/special-fares": "/tarifs-speciaux",
   "/en/savings-tools": "/astuces",
+  "/en/wallet": "/portefeuille",
 };
 
 const PARALLEL_ROOTS = new Set([
